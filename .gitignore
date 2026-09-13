@@ -1,1 +1,20 @@
+# Environment & Secrets
 .env
+.env.*
+*.env
+not_to share.env
+WEBSITE/*.env
+
+# Git & OS artifacts
+.git/
+.DS_Store
+Thumbs.db
+
+# Build outputs & Binaries
+*.apk
+*.aab
+APK/
+
+# Temporary / Log files
+*.log
+npm-debug.log*
