@@ -1,0 +1,386 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { doc, getDoc, addDoc, updateDoc, collection, getDocs, query, where, arrayRemove, setDoc, Timestamp, serverTimestamp, } from "firebase/firestore";
+import { auth, db } from "../firebase.js";
+import withTimeout from "../utils/withtimeout.js";
+import Avatar from "../components/avatar.js";
+import ChatCard from "../components/chatcard.js";
+import Toast from "../components/toast.js";
+import ConfirmModal from "../components/confirmmodal.js";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js";
+import { toMillis } from "../utils/time.js";
+import { compressAvatar } from "../utils/avatarimage.js";
+const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
+const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_GROUP_MEMBERS = 30;
+const isActiveNow = (profile) => {
+    const lastSeen = toMillis(profile?.lastSeen);
+    return Boolean(lastSeen) && Date.now() - lastSeen < ACTIVE_WINDOW_MS;
+};
+const profileCache = new Map();
+async function getCachedProfile(uid) {
+    if (profileCache.has(uid))
+        return profileCache.get(uid);
+    const userSnap = await withTimeout(getDoc(doc(db, "users", uid)), 10000, "chat partner lookup");
+    if (!userSnap.exists())
+        return null;
+    const profile = { ...userSnap.data(), uid };
+    profileCache.set(uid, profile);
+    return profile;
+}
+export default function Chat() {
+    const navigate = useNavigate();
+    const [searchId, setSearchId] = useState("SK-");
+    const [foundUser, setFoundUser] = useState(null);
+    const [chats, setChats] = useState([]);
+    const [loadingConnections, setLoadingConnections] = useState(false);
+    const [searching, setSearching] = useState(false);
+    const [toast, setToast] = useState(null);
+    const [confirmDelete, setConfirmDelete] = useState(null);
+    const [loadError, setLoadError] = useState(false);
+    const [showGroupModal, setShowGroupModal] = useState(false);
+    const [groupName, setGroupName] = useState("");
+    const [groupSkId, setGroupSkId] = useState("SK-");
+    const [groupMembers, setGroupMembers] = useState([]);
+    const [groupBusy, setGroupBusy] = useState(false);
+    const [groupPhotoURL, setGroupPhotoURL] = useState("");
+    const [groupPhotoBusy, setGroupPhotoBusy] = useState(false);
+    const didInitialConnectionsLoadRef = useRef(false);
+    const handleSearchInput = (value) => {
+        const upper = value.toUpperCase().replace(/\s+/g, "");
+        setSearchId(upper || "SK-");
+    };
+    const handleGroupSkInput = (value) => {
+        const upper = value.toUpperCase().replace(/\s+/g, "");
+        setGroupSkId(upper || "SK-");
+    };
+    const loadConnections = async () => {
+        const user = auth.currentUser;
+        if (!user) {
+            navigate("/");
+            return;
+        }
+        setLoadingConnections(true);
+        setLoadError(false);
+        try {
+            const q = query(collection(db, "conversations"), where("participants", "array-contains", user.uid));
+            const snap = await withTimeout(getDocs(q), 15000, "connections load");
+            const rows = await Promise.all(snap.docs.map(async (conversationDoc) => {
+                const convo = conversationDoc.data();
+                const blockedBy = Array.isArray(convo.blockedBy) ? convo.blockedBy : [];
+                const isGroup = convo.type === "group";
+                // V5.1 used hiddenFor when the user pressed Delete, which removed the
+                // person from the list and forced another SK-ID search. Private chats
+                // are restored automatically in V5.2+; the action now clears history
+                // for the current user while keeping the connection visible.
+                if (isGroup && convo.hiddenFor?.includes(user.uid))
+                    return null;
+                if (!isGroup && convo.hiddenFor?.includes(user.uid)) {
+                    updateDoc(doc(db, "conversations", conversationDoc.id), {
+                        hiddenFor: arrayRemove(user.uid),
+                    }).catch((err) => console.warn("Could not restore hidden private chat:", err));
+                }
+                const clearedAtMs = toMillis(convo.clearedAt?.[user.uid]);
+                const lastMessageAtMs = toMillis(convo.lastMessageAt);
+                const historyCleared = Boolean(clearedAtMs && (!lastMessageAtMs || lastMessageAtMs <= clearedAtMs));
+                const previewExpired = Boolean(lastMessageAtMs && lastMessageAtMs <= Date.now() - MESSAGE_RETENTION_MS);
+                const hidePreview = historyCleared || previewExpired;
+                if (isGroup) {
+                    return {
+                        conversationId: conversationDoc.id,
+                        type: "group",
+                        nickname: convo.name || "Untitled Group",
+                        skid: `Group • ${convo.participants?.length || 0} members`,
+                        photoURL: convo.photoURL || "",
+                        online: false,
+                        lastMessage: hidePreview ? "" : (convo.lastMessage || "No messages yet"),
+                        lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
+                        lastSenderId: convo.lastSenderId || "",
+                        unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),
+                        blockedBy,
+                    };
+                }
+                const otherUid = convo.participants?.find((participantUid) => participantUid !== user.uid);
+                if (!otherUid)
+                    return null;
+                const partner = await getCachedProfile(otherUid);
+                if (!partner)
+                    return null;
+                return {
+                    conversationId: conversationDoc.id,
+                    type: "private",
+                    lastMessage: hidePreview ? "" : (convo.lastMessage || ""),
+                    lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
+                    lastSenderId: convo.lastSenderId || "",
+                    unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),
+                    blockedBy,
+                    ...partner,
+                    online: isActiveNow(partner),
+                };
+            }));
+            const arr = rows.filter(Boolean);
+            arr.sort((a, b) => toMillis(b.lastMessageAt) - toMillis(a.lastMessageAt));
+            setChats(arr);
+        }
+        catch (err) {
+            console.error(err);
+            setLoadError(true);
+            setToast({ type: "error", message: "Could not load connections. Please try again." });
+        }
+        setLoadingConnections(false);
+    };
+    useEffect(() => {
+        if (didInitialConnectionsLoadRef.current)
+            return;
+        didInitialConnectionsLoadRef.current = true;
+        loadConnections();
+        // React Strict Mode runs effects twice in development; the ref prevents duplicate reads.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    const searchUser = async () => {
+        setFoundUser(null);
+        const id = normalizeSkId(searchId);
+        setSearchId(id || "SK-");
+        if (!id || id === "SK-") {
+            setToast({ type: "error", message: "Enter an SK-ID to search." });
+            return;
+        }
+        if (!isValidSkId(id)) {
+            setToast({ type: "error", message: "SK-ID must look like SK-ABC123." });
+            return;
+        }
+        setSearching(true);
+        try {
+            const skidSnap = await withTimeout(getDoc(doc(db, "skids", id)), 10000, "SK-ID search");
+            if (!skidSnap.exists()) {
+                setToast({ type: "error", message: "No user found with that SK-ID." });
+                setSearching(false);
+                return;
+            }
+            const targetUid = skidSnap.data().uid;
+            if (targetUid === auth.currentUser.uid) {
+                setToast({ type: "info", message: "That's your own SK-ID." });
+                setSearching(false);
+                return;
+            }
+            const userSnap = await withTimeout(getDoc(doc(db, "users", targetUid)), 10000, "user profile load");
+            if (!userSnap.exists()) {
+                setToast({ type: "error", message: "That profile no longer exists." });
+                setSearching(false);
+                return;
+            }
+            setFoundUser({ ...userSnap.data(), uid: targetUid });
+        }
+        catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Search failed. Please try again." });
+        }
+        setSearching(false);
+    };
+    const startChat = async () => {
+        if (!foundUser)
+            return;
+        try {
+            const myUid = auth.currentUser.uid;
+            const otherUid = foundUser.uid;
+            const q = query(collection(db, "conversations"), where("participants", "array-contains", myUid));
+            const existing = await withTimeout(getDocs(q), 10000, "existing chat lookup");
+            let conversationId = null;
+            let existingDoc = null;
+            existing.forEach((d) => {
+                const data = d.data();
+                const isPrivate = data.type !== "group" && Array.isArray(data.participants) && data.participants.length === 2;
+                if (isPrivate && data.participants.includes(otherUid)) {
+                    conversationId = d.id;
+                    existingDoc = data;
+                }
+            });
+            if (!conversationId) {
+                // Deterministic ID prevents duplicate private chats if both users start
+                // the same conversation at nearly the same time.
+                const deterministicId = [myUid, otherUid].sort().join("_");
+                const docRef = doc(db, "conversations", deterministicId);
+                const now = Timestamp.now();
+                await setDoc(docRef, {
+                    type: "private",
+                    participants: [myUid, otherUid],
+                    createdAt: now,
+                    lastMessage: "",
+                    lastMessageAt: null,
+                    lastMessageId: "",
+                    lastSenderId: "",
+                    unread: { [myUid]: 0, [otherUid]: 0 },
+                    readAt: { [myUid]: now, [otherUid]: null },
+                    clearedAt: { [myUid]: null, [otherUid]: null },
+                    hiddenFor: [],
+                    blockedBy: [],
+                });
+                conversationId = docRef.id;
+            }
+            else if (existingDoc?.hiddenFor?.includes(myUid)) {
+                await updateDoc(doc(db, "conversations", conversationId), {
+                    hiddenFor: arrayRemove(myUid),
+                });
+            }
+            navigate(`/chat/${conversationId}`);
+        }
+        catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Unable to start chat. Please try again." });
+        }
+    };
+    const addGroupMember = async () => {
+        const id = normalizeSkId(groupSkId);
+        setGroupSkId(id || "SK-");
+        if (!id || id === "SK-") {
+            setToast({ type: "error", message: "Enter an SK-ID to add." });
+            return;
+        }
+        if (!isValidSkId(id)) {
+            setToast({ type: "error", message: "SK-ID must look like SK-ABC123." });
+            return;
+        }
+        if (groupMembers.length >= MAX_GROUP_MEMBERS - 1) {
+            setToast({ type: "error", message: `Groups are limited to ${MAX_GROUP_MEMBERS} members for now.` });
+            return;
+        }
+        setGroupBusy(true);
+        try {
+            const skidSnap = await withTimeout(getDoc(doc(db, "skids", id)), 10000, "group SK-ID search");
+            if (!skidSnap.exists()) {
+                setToast({ type: "error", message: "No user found with that SK-ID." });
+                setGroupBusy(false);
+                return;
+            }
+            const targetUid = skidSnap.data().uid;
+            if (targetUid === auth.currentUser.uid) {
+                setToast({ type: "info", message: "You are already in the group." });
+                setGroupBusy(false);
+                return;
+            }
+            if (groupMembers.some((m) => m.uid === targetUid)) {
+                setToast({ type: "info", message: "This user is already added." });
+                setGroupBusy(false);
+                return;
+            }
+            const userSnap = await withTimeout(getDoc(doc(db, "users", targetUid)), 10000, "group member profile load");
+            if (!userSnap.exists()) {
+                setToast({ type: "error", message: "That profile no longer exists." });
+                setGroupBusy(false);
+                return;
+            }
+            setGroupMembers((arr) => [...arr, { ...userSnap.data(), uid: targetUid }]);
+            setGroupSkId("SK-");
+        }
+        catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Could not add member." });
+        }
+        setGroupBusy(false);
+    };
+    const createGroup = async () => {
+        const myUid = auth.currentUser?.uid;
+        const name = groupName.trim();
+        if (!myUid)
+            return;
+        if (name.length < 3) {
+            setToast({ type: "error", message: "Group name must be at least 3 characters." });
+            return;
+        }
+        if (groupMembers.length < 1) {
+            setToast({ type: "error", message: "Add at least one other user." });
+            return;
+        }
+        setGroupBusy(true);
+        try {
+            const participants = [...new Set([myUid, ...groupMembers.map((m) => m.uid)])];
+            const unread = {};
+            const readAt = {};
+            const now = Timestamp.now();
+            participants.forEach((uid) => {
+                unread[uid] = 0;
+                readAt[uid] = uid === myUid ? now : null;
+            });
+            const clearedAt = {};
+            participants.forEach((uid) => {
+                clearedAt[uid] = null;
+            });
+            const groupRef = await addDoc(collection(db, "conversations"), {
+                type: "group",
+                name,
+                photoURL: groupPhotoURL || "",
+                createdBy: myUid,
+                admins: [myUid],
+                participants,
+                createdAt: now,
+                lastMessage: "Group created",
+                lastMessageAt: now,
+                lastMessageId: "",
+                lastSenderId: myUid,
+                unread,
+                readAt,
+                clearedAt,
+                hiddenFor: [],
+                blockedBy: [],
+            });
+            setShowGroupModal(false);
+            setGroupName("");
+            setGroupSkId("SK-");
+            setGroupMembers([]);
+            setGroupPhotoURL("");
+            navigate(`/chat/${groupRef.id}`);
+        }
+        catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Could not create group. Check Firestore rules." });
+        }
+        setGroupBusy(false);
+    };
+    const chooseGroupPhoto = async (file) => {
+        if (!file)
+            return;
+        setGroupPhotoBusy(true);
+        try {
+            const compressed = await compressAvatar(file, { maxSize: 192, maxBytes: 80000 });
+            setGroupPhotoURL(compressed);
+        }
+        catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: err.message || "Could not prepare group picture." });
+        }
+        setGroupPhotoBusy(false);
+    };
+    const clearChat = async (conversationId) => {
+        try {
+            await updateDoc(doc(db, "conversations", conversationId), {
+                [`clearedAt.${auth.currentUser.uid}`]: serverTimestamp(),
+                [`unread.${auth.currentUser.uid}`]: 0,
+                [`readAt.${auth.currentUser.uid}`]: serverTimestamp(),
+            });
+            setChats((arr) => arr.map((chat) => (chat.conversationId === conversationId
+                ? { ...chat, lastMessage: "", lastMessageAt: 0, unreadCount: 0 }
+                : chat)));
+            setToast({ type: "info", message: "Chat history cleared for you. The person stays in your list." });
+        }
+        catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Could not clear chat. Please try again." });
+        }
+        setConfirmDelete(null);
+    };
+    const closeGroupModal = () => {
+        if (groupBusy || groupPhotoBusy)
+            return;
+        setShowGroupModal(false);
+        setGroupName("");
+        setGroupSkId("SK-");
+        setGroupMembers([]);
+        setGroupPhotoURL("");
+    };
+    return (_jsxs("div", { className: "chat-page", children: [_jsxs("div", { className: "chat-page-topbar", children: [_jsx("div", { className: "chat-page-title", children: "Chats" }), _jsx("div", { className: "chat-page-sub", children: "Search by SK-ID, create groups, and manage your saved chats." })] }), _jsxs("div", { className: "search-card", children: [_jsx("div", { className: "search-card-label", children: "Find someone" }), _jsxs("div", { className: "search-row", children: [_jsx("input", { value: searchId, onChange: (e) => handleSearchInput(e.target.value), onKeyDown: (e) => e.key === "Enter" && searchUser(), onBlur: () => setSearchId((v) => normalizeSkId(v) || "SK-"), placeholder: "SK-AAA111", maxLength: 9 }), _jsx("button", { onClick: searchUser, disabled: searching, children: searching ? "Searching…" : "Search" })] }), foundUser && (_jsxs("div", { className: "found-user-card", children: [_jsx(Avatar, { photoURL: foundUser.photoURL, nickname: foundUser.nickname, size: 44 }), _jsxs("div", { className: "found-user-info", children: [_jsx("div", { className: "found-user-name", children: foundUser.nickname }), _jsx("div", { className: "found-user-skid", children: foundUser.skid })] }), _jsx("button", { onClick: startChat, children: "Start Chat" })] }))] }), _jsxs("div", { className: "chats-list-area", children: [_jsxs("div", { className: "chats-section-head", children: [_jsxs("div", { children: [_jsx("div", { className: "chats-section-label", children: "Chats" }), _jsx("div", { className: "settings-note", children: "Clear removes your message history while keeping the person or group in this list." })] }), _jsx("div", { className: "chats-head-actions", children: _jsx("button", { className: "ghost", onClick: () => setShowGroupModal(true), children: "Create Group" }) })] }), loadingConnections ? (_jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) })) : loadError ? (_jsxs("div", { className: "load-error-box", children: [_jsx("div", { className: "load-error-icon", children: "\u26A0\uFE0F" }), _jsx("div", { className: "load-error-title", children: "Couldn't load your connections" }), _jsx("div", { className: "load-error-body", children: "Try again after a moment." }), _jsx("div", { className: "load-error-actions", children: _jsx("button", { onClick: loadConnections, children: "Retry" }) })] })) : chats.length === 0 ? (_jsxs("div", { className: "chat-empty", children: [_jsx("div", { className: "chat-empty-icon", children: "\uD83D\uDCAC" }), _jsx("div", { className: "chat-empty-title", children: "No connections yet" }), _jsx("div", { className: "chat-empty-sub", children: "Search for a friend's SK-ID or create a group to start." })] })) : (_jsx("div", { className: "chat-list", children: chats.map((chat) => (_jsx(ChatCard, { chat: chat, onClick: () => navigate(`/chat/${chat.conversationId}`), onDelete: () => setConfirmDelete(chat.conversationId) }, chat.conversationId))) }))] }), showGroupModal && (_jsx("div", { className: "modal-overlay", onClick: closeGroupModal, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Create Group" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoURL, nickname: groupName || "Group", size: 72 }), _jsxs("div", { className: "group-photo-actions", children: [_jsx("label", { className: "button-like ghost", htmlFor: "new-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose group picture" }), _jsx("input", { id: "new-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
+                                                        const file = e.target.files?.[0];
+                                                        e.target.value = "";
+                                                        chooseGroupPhoto(file);
+                                                    } }), groupPhotoURL && (_jsx("button", { className: "ghost", type: "button", disabled: groupBusy || groupPhotoBusy, onClick: () => setGroupPhotoURL(""), children: "Remove" })), _jsx("div", { className: "settings-note", children: "Compressed and stored in Firestore. Maximum source file: 5 MB." })] })] }), _jsxs("div", { className: "auth-field", children: [_jsx("label", { children: "Group name" }), _jsx("input", { value: groupName, onChange: (e) => setGroupName(e.target.value), placeholder: "Study Group", maxLength: 32, disabled: groupBusy })] }), _jsxs("div", { className: "auth-field", children: [_jsx("label", { children: "Add member by SK-ID" }), _jsxs("div", { className: "search-row compact", children: [_jsx("input", { value: groupSkId, onChange: (e) => handleGroupSkInput(e.target.value), onKeyDown: (e) => e.key === "Enter" && addGroupMember(), onBlur: () => setGroupSkId((v) => normalizeSkId(v) || "SK-"), placeholder: "SK-AAA111", maxLength: 9, disabled: groupBusy }), _jsx("button", { onClick: addGroupMember, disabled: groupBusy, children: "Add" })] })] }), _jsxs("div", { className: "group-member-list", children: [_jsxs("div", { className: "settings-note", children: ["Members: you + ", groupMembers.length] }), groupMembers.map((m) => (_jsxs("div", { className: "group-member-row", children: [_jsx(Avatar, { photoURL: m.photoURL, nickname: m.nickname, size: 32 }), _jsxs("div", { children: [_jsx("div", { className: "group-member-name", children: m.nickname }), _jsx("div", { className: "group-member-sub", children: m.skid })] }), _jsx("button", { className: "icon-btn danger icon-sm", onClick: () => setGroupMembers((arr) => arr.filter((x) => x.uid !== m.uid)), children: "\u00D7" })] }, m.uid)))] })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: groupBusy || groupPhotoBusy, onClick: closeGroupModal, children: "Cancel" }), _jsx("button", { disabled: groupBusy || groupPhotoBusy || groupName.trim().length < 3 || groupMembers.length < 1, onClick: createGroup, children: groupBusy ? "Working…" : "Create Group" })] })] }) })), confirmDelete && (_jsx(ConfirmModal, { title: "Clear this chat?", body: "This hides all current messages from your account but keeps the person or group in your chat list. New messages will appear normally.", confirmText: "Clear Chat", danger: true, onConfirm: () => clearChat(confirmDelete), onCancel: () => setConfirmDelete(null) })), toast && (_jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) }))] }));
+}
