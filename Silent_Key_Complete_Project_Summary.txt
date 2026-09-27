@@ -1,5 +1,5 @@
 SILENT KEY — COMPLETE PROJECT HISTORY & TECHNICAL SUMMARY
-Compiled: 31 August 2026
+Compiled: 25 September 2026 (Updated to v5.10.14)
 
 IMPORTANT SCOPE NOTE
 This document consolidates the Silent Key information available from the conversation/project context, the project’s current public information pages, and the available File Library evidence. It is intended as a project-history record, not as a claim that every historical source file or every conversation message is preserved here.
@@ -8,7 +8,7 @@ This document consolidates the Silent Key information available from the convers
 Silent Key is a browser-based messaging application centered on service-specific SK-IDs instead of exposing a user's phone number. The production site is hosted on Netlify and uses Firebase Authentication and Cloud Firestore as the core backend. The current public product documentation describes the service as temporary, moderated messaging and explicitly does NOT claim end-to-end encryption.
 
 Primary public site:
-silent-key.netlify.app
+silent-key.in (with 301 permanent redirect from silent-key.netlify.app)
 
 2. ORIGINAL PRODUCT DIRECTION
 The project evolved from a simple chat concept into a more structured messaging platform with:
@@ -341,10 +341,57 @@ The biggest architectural weaknesses/risks:
 • Firebase configuration/domain/rules mismatches can break otherwise-correct front-end builds.
 • A large feature set increases regression risk, especially around groups, previews, expiry and moderation.
 
-23. FINAL STATE SUMMARY
-Silent Key progressed from a basic SK-ID chat idea into a structured temporary messaging service with authentication, user profiles, one-to-one and group chat, moderation, lifecycle management, security hardening, and a separate native Android direction.
 
-The clearest major-version lineage available is:
-V1 → V2 → V3 → V4 → V5 → V5.3 → V5.5 → V5.8
+24. VERSION V5.10.12 (PRODUCTION HARDENING & BRAND OVERHAUL)
+Released: September 2026
+Key updates:
+• Complete brand asset suite (/assets/brand/) including high-resolution vector and raster marks, web logos, and social open-graph cards.
+• Comprehensive publication of 8 technical guides covering Firestore security basics, browser notification privacy, SK-ID vs phone number tradeoffs, temporary message lifecycle mechanics, and private chat security checklists.
+• Production Netlify deployment configuration with strict SPA routing rules in _redirects and security headers in _headers.
+• Linux/Netlify case-sensitive filesystem import resolution across all React components and utility modules.
 
-The project’s most important technical lesson is that privacy, temporary retention and moderation are product properties, while actual backend security depends on authentication, Firestore rules, configuration and deployment discipline.
+25. VERSION V5.10.13 (PRIVATE ADVERTISEMENT MANAGEMENT SYSTEM)
+Released: September 2026
+Key updates:
+• Private advertisement management system integrated directly into the Admin Panel, enabling campaign activation, custom creative URLs, destination links, impression tracking, and click analytics.
+• Non-intrusive 15-minute 3-second timed spotlight ad overlay with real-time countdown badge and manual dismissal option.
+• Intelligent typing and chatting activity guard: continuously tracks input events and defers ad display if the user has typed within the last 20 seconds or is actively composing.
+• Firestore security rules updated to protect appConfig and advertisement collection schemas against unauthorized modifications while permitting read access for active campaigns.
+
+26. VERSION V5.10.14 (CONTACT SYSTEM RESOLUTION & OWNER DIRECT CHANNEL)
+Released: September 2026
+Key updates:
+• Netlify form submission 404 error fix: resolved the /contact-success.html route mismatch by providing explicit 200 rewrite rules for clean URLs in _redirects and implementing progressive enhancement AJAX form submission fallback.
+• Direct Owner Communication Channel: published official Owner SK-ID ADM999 prominently on the Contact and Advertising pages with one-click clipboard copying and direct in-app chat launch instructions.
+• Dedicated Advertising & Sponsorship Portal: launched /advertise.html providing transparent specifications for spotlight cards, in-app banners, and homepage sponsorships, accompanied by a dedicated proposal form.
+• Complete Project Repository Packaging: transitioned deployment packaging to deliver the entire SILENT-KEY repository (including Android/Capacitor configuration files, Gradle scripts, APK documentation, and technical documentation) ensuring full project continuity.
+
+27. FINAL STATE SUMMARY
+Silent Key progressed from a basic SK-ID chat idea into a structured temporary messaging service with authentication, user profiles, one-to-one and group chat, moderation, lifecycle management, security hardening, an integrated privacy-first advertising engine, and a separate native Android direction.
+
+The complete major-version lineage is:
+V1 → V2 → V3 → V4 → V5 → V5.3 → V5.5 → V5.8 → V5.10.12 → V5.10.13 → V5.10.14
+
+The platform maintains its core philosophy: privacy-oriented identity separation, temporary data retention, administrative accountability, and respect for user focus without intrusive cross-site tracking or deceptive security claims.
+
+
+16. REPOSITORY STREAMLINING (v5.10.14)
+Legacy Capacitor and Android wrapper directories (app/ and www/) alongside obsolete root Gradle build files have been formally deprecated and excised from the core repository. The Silent Key project is now packaged as a pure, lightweight, production-ready static web application (WEBSITE/) with dedicated documentation, comprehensive security manifests, and cryptographic checksums. Native Android development is maintained independently as a standalone native Android Studio project.
+
+
+17. ADVERTISEMENT SYSTEM EXTENSIONS & ADMIN APPLICATIONS HUB
+- Admin Applications Section: Inquiries submitted through advertise.html and contact.html are synchronized directly to Firestore (adApplications collection) alongside Netlify Forms. Admin receives a real-time notification banner and tab badge in the Admin Portal, with full review/contacted/rejected workflows.
+- Sidebar Sponsored Card: Positioned cleanly inside the navigation sidebar directly below the Admin button, appropriately scaled to fit the sidebar width.
+- Forced 5-Second Avatar Ad: When updating profile photos (custom upload or Google Photo), users view an unskippable 5-second sponsored interstitial modal with an animated progress bar before the photo is committed.
+
+18. SIDEBAR AD RESTYLING, DYNAMIC TOGGLING & ADVERTISING SK-ID SUPPORT
+- Sidebar Ad Card Dimensions: Strict container constraints (max-width 236px, height 72px) ensure zero horizontal bleed across sidebar borders.
+- Live Disable Synchronization: SidebarAdCard dynamically checks Firestore advertisements status and local overrides, instantly hiding when disabled in the Admin portal.
+- Mobile Responsiveness: Hidden on mobile (<640px) to preserve compact 54px icon-only navigation without layout shifts.
+- Multi-Channel Application Pipeline: Contact and advertising forms extract all inputs (including SK-ID) and synchronize to Firestore, LocalStorage fallback (for localhost:5500 testing), and Netlify Forms.
+
+19. DOMAIN MIGRATION TO SILENT-KEY.IN & 301 PERMANENT REDIRECTS
+- Permanent 301 Redirect: Implemented forced 301 redirect rule in _redirects (https://silent-key.netlify.app/* https://silent-key.in/:splat 301!) transferring all search ranking authority and link juice to silent-key.in.
+- Canonical URLs & OpenGraph: Updated canonical tags across all 25 HTML pages, sitemap.xml, robots.txt, and structured JSON-LD schemas to point exclusively to https://silent-key.in.
+- Sitemap & Search Console: Updated all 22 sitemap URLs with current lastmod (2026-09-27) for Google Search Console Change of Address and Sitemap submission.
+- Firebase Auth & Google Sign-In: Configured environment references for silent-key.in domain authorization.

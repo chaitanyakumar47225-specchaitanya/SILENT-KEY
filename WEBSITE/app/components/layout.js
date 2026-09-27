@@ -7,6 +7,7 @@ import { auth, db } from "../firebase.js";
 import Sidebar from "./sidebar.js";
 import WelcomeTutorial from "./welcometutorial.js";
 import AnnouncementBar from "./announcementbar.js";
+import TimedAd from "./timedad.js";
 const HEARTBEAT_MS = 10 * 60 * 1000; // update lastSeen every 10 minutes to keep Firestore writes low
 export default function Layout() {
     const [profile, setProfile] = useState(null);
@@ -88,5 +89,5 @@ export default function Layout() {
             clearInterval(interval);
         };
     }, []);
-    return (_jsxs("div", { className: "app-shell", children: [_jsx(Sidebar, { profile: profile }), _jsxs("div", { className: "main-content", children: [_jsx(AnnouncementBar, {}), _jsx("div", { className: "route-content", children: _jsx(Outlet, {}) })] }), showTutorial && _jsx(WelcomeTutorial, { onDone: finishTutorial })] }));
+    return (_jsxs("div", { className: "app-shell", children: [_jsx(Sidebar, { profile: profile }), _jsxs("div", { className: "main-content", children: [_jsx(AnnouncementBar, {}), _jsx("div", { className: "route-content", children: _jsx(Outlet, {}) })] }), showTutorial && _jsx(WelcomeTutorial, { onDone: finishTutorial }), _jsx(TimedAd, {})] }));
 }

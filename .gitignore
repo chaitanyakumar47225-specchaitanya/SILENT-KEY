@@ -1,20 +1,42 @@
-# Environment & Secrets
+# =======================================================
+# Environment Variables & Secrets
+# =======================================================
 .env
-.env.*
+.env.local
+.env.*.local
 *.env
-not_to share.env
-WEBSITE/*.env
 
-# Git & OS artifacts
-.git/
-.DS_Store
-Thumbs.db
-
-# Build outputs & Binaries
+# =======================================================
+# Android & Gradle Build Artifacts (APKs, Bundles, Cache)
+# =======================================================
+.gradle/
+build/
+**/build/
+app/build/
 *.apk
 *.aab
-APK/
+*.ap_
+output-metadata.json
 
-# Temporary / Log files
-*.log
+# Local SDK configuration & Signing Keystores
+local.properties
+*.keystore
+*.jks
+
+# =======================================================
+# Dependencies & Package Managers
+# =======================================================
+node_modules/
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =======================================================
+# IDE & System Files
+# =======================================================
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

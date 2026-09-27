@@ -1,2 +1,2 @@
-Silent Key v5.9.0
-Brand refresh and public content expansion for AdSense review.
+Silent Key v5.10.14
+Contact Us form resolution, Owner direct contact with SK-ID ADM999, dedicated Advertising & Sponsorship portal (advertise.html), Netlify form 404 fix, and full project repository packaging.

@@ -29,6 +29,7 @@ async function getCachedProfile(uid) {
     profileCache.set(uid, profile);
     return profile;
 }
+
 export default function Chat() {
     const navigate = useNavigate();
     const [searchId, setSearchId] = useState("SK-");

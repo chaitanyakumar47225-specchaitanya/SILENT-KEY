@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
-import withTimeout from "../utils/withtimeout.js";
-import generateSkId from "../utils/generateid.js";
-import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js";
-import Avatar from "../components/avatar.js";
+import withTimeout from "../utils/withTimeout.js";
+import generateSkId from "../utils/generateId.js";
+import { getGoogleProfilePhoto } from "../utils/googleProfilePhoto.js";
+import Avatar from "../components/Avatar.js";
 
 function normalizeNickname(value) {
     return String(value || "").replace(/\s+/g, " ").trim();

@@ -1,9 +1,13 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { auth } from "../firebase.js";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../firebase.js";
 import Avatar from "./avatar.js";
+
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
+
 /* ── tiny inline SVG icons ───────────────────────────────── */
 function Icon({ d, d2, circle, viewBox = "0 0 24 24" }) {
     return (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: viewBox, fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [circle && _jsx("circle", { cx: circle.cx, cy: circle.cy, r: circle.r }), d && _jsx("path", { d: d }), d2 && _jsx("path", { d: d2 })] }));
@@ -15,6 +19,168 @@ const ICONS = {
     admin: (_jsx(Icon, { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" })),
     logout: (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [_jsx("path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" }), _jsx("polyline", { points: "16 17 21 12 16 7" }), _jsx("line", { x1: "21", y1: "12", x2: "9", y2: "12" })] })),
 };
+
+function SidebarAdCard() {
+    const [adConfig, setAdConfig] = useState(null);
+    const [enabled, setEnabled] = useState(true);
+
+    const checkStatus = async () => {
+        // 1. Check local storage override first (immediate sync when admin toggles)
+        const localOverride = typeof localStorage !== "undefined" ? localStorage.getItem("silentkey_twincraft_ad_disabled") : null;
+        if (localOverride === "true") {
+            setEnabled(false);
+            return;
+        }
+
+        // 2. Fetch from Firestore
+        try {
+            const snap = await getDoc(doc(db, "advertisements", "twincraft"));
+            if (snap.exists()) {
+                const data = snap.data();
+                if (data.enabled === false) {
+                    setEnabled(false);
+                    return;
+                }
+                setAdConfig(data);
+                setEnabled(true);
+            } else {
+                // Default active if not configured
+                setEnabled(true);
+            }
+        } catch (err) {
+            // If offline, check local flag
+            if (localOverride === "true") {
+                setEnabled(false);
+            } else {
+                setEnabled(true);
+            }
+        }
+    };
+
+    useEffect(() => {
+        checkStatus();
+        const onAdUpdated = () => checkStatus();
+        window.addEventListener("silentkey:ad-updated", onAdUpdated);
+        return () => window.removeEventListener("silentkey:ad-updated", onAdUpdated);
+    }, []);
+
+    if (!enabled) {
+        return null;
+    }
+
+    const title = adConfig?.title || "TwinCraft Studio";
+    const dest = adConfig?.destinationUrl || "https://twincraft.netlify.app/";
+    const thumb = (adConfig?.creatives && adConfig.creatives[0]) || "/assets/advertisements/twincraft/twincraft_banner.jpg";
+
+    return (
+        _jsxs("div", {
+            className: "sidebar-ad-card",
+            style: {
+                width: "100%",
+                maxWidth: "100%",
+                boxSizing: "border-box",
+                overflow: "hidden",
+                margin: "12px 0 6px 0"
+            },
+            children: [
+                _jsxs("div", {
+                    className: "sidebar-ad-header",
+                    style: {
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "5px 10px",
+                        boxSizing: "border-box"
+                    },
+                    children: [
+                        _jsx("span", {
+                            className: "sidebar-ad-pill",
+                            style: { fontSize: "9px", padding: "2px 6px" },
+                            children: "Sponsored"
+                        }),
+                        _jsx("a", {
+                            href: "/advertise.html",
+                            className: "sidebar-ad-info-link",
+                            style: { fontSize: "10px", textDecoration: "none" },
+                            children: "Ad ↗"
+                        })
+                    ]
+                }),
+                _jsxs("a", {
+                    href: dest,
+                    target: "_blank",
+                    rel: "noopener noreferrer sponsored",
+                    className: "sidebar-ad-link",
+                    style: {
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                        padding: "8px 10px",
+                        textDecoration: "none",
+                        boxSizing: "border-box",
+                        overflow: "hidden"
+                    },
+                    children: [
+                        _jsx("div", {
+                            className: "sidebar-ad-thumb",
+                            style: {
+                                width: "100%",
+                                height: "72px",
+                                overflow: "hidden",
+                                borderRadius: "4px",
+                                background: "#090b0e"
+                            },
+                            children: _jsx("img", {
+                                src: thumb,
+                                alt: title,
+                                style: {
+                                    width: "100%",
+                                    height: "100%",
+                                    objectFit: "cover",
+                                    display: "block"
+                                }
+                            })
+                        }),
+                        _jsxs("div", {
+                            className: "sidebar-ad-details",
+                            style: { display: "flex", flexDirection: "column", gap: "2px", overflow: "hidden" },
+                            children: [
+                                _jsx("div", {
+                                    className: "sidebar-ad-title",
+                                    style: {
+                                        fontSize: "12px",
+                                        fontWeight: 700,
+                                        whiteSpace: "nowrap",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis"
+                                    },
+                                    children: title
+                                }),
+                                _jsx("div", {
+                                    className: "sidebar-ad-sub",
+                                    style: {
+                                        fontSize: "11px",
+                                        color: "var(--text-muted, #94a3b8)",
+                                        whiteSpace: "nowrap",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis"
+                                    },
+                                    children: "Custom 3D Art & Scale Models"
+                                }),
+                                _jsx("div", {
+                                    className: "sidebar-ad-cta",
+                                    style: { fontSize: "11px", fontWeight: 600, color: "#60a5fa", marginTop: "2px" },
+                                    children: "Visit Partner ↗"
+                                })
+                            ]
+                        })
+                    ]
+                })
+            ]
+        })
+    );
+}
+
 export default function Sidebar({ profile }) {
     const navigate = useNavigate();
     const { pathname } = useLocation();
@@ -30,5 +196,30 @@ export default function Sidebar({ profile }) {
             console.error("Logout error:", err);
         }
     };
-    return (_jsxs("aside", { className: "sidebar", children: [_jsxs("div", { className: "sidebar-brand", children: [_jsx("img", { className: "sidebar-brand-mark", src: "/assets/brand/silent-key-mark-160.png", alt: "", width: "42", height: "42" }), _jsxs("div", { children: [_jsx("div", { className: "sidebar-brand-name", children: "Silent Key" }), _jsx("div", { className: "sidebar-brand-sub", children: "Private messaging" })] })] }), profile && (_jsxs("div", { className: "sidebar-profile", children: [_jsx(Avatar, { photoURL: profile.photoURL, nickname: profile.nickname, size: 34, online: true }), _jsxs("div", { className: "sidebar-profile-info", children: [_jsx("div", { className: "sidebar-profile-name", children: profile.nickname }), _jsx("div", { className: "sidebar-profile-skid", children: profile.skid })] })] })), _jsxs("nav", { className: "sidebar-nav", children: [_jsxs("button", { className: `sidebar-nav-item ${at("/chat") ? "active" : ""}`, onClick: () => go("/chat"), children: [ICONS.chats, _jsx("span", { children: "Chats" })] }), _jsxs("button", { className: `sidebar-nav-item ${at("/settings") ? "active" : ""}`, onClick: () => go("/settings"), children: [ICONS.settings, _jsx("span", { children: "Settings" })] }), _jsxs("button", { className: `sidebar-nav-item ${at("/avatar") ? "active" : ""}`, onClick: () => go("/avatar"), children: [ICONS.profile, _jsx("span", { children: "Profile Photo" })] }), isAdmin && (_jsxs("button", { className: `sidebar-nav-item nav-admin ${at("/admin") ? "active" : ""}`, onClick: () => go("/admin"), children: [ICONS.admin, _jsx("span", { children: "Admin" })] }))] }), _jsx("div", { className: "sidebar-footer", children: _jsxs("button", { className: "sidebar-nav-item nav-danger sidebar-nav-full", onClick: handleLogout, children: [ICONS.logout, _jsx("span", { children: "Logout" })] }) })] }));
+    return (
+        _jsxs("aside", { className: "sidebar", children: [
+            _jsxs("div", { className: "sidebar-brand", children: [
+                _jsx("img", { className: "sidebar-brand-mark", src: "/assets/brand/silent-key-mark-160.png", alt: "", width: "42", height: "42" }),
+                _jsxs("div", { children: [
+                    _jsx("div", { className: "sidebar-brand-name", children: "Silent Key" }),
+                    _jsx("div", { className: "sidebar-brand-sub", children: "Private messaging" })
+                ] })
+            ] }),
+            profile && (_jsxs("div", { className: "sidebar-profile", children: [
+                _jsx(Avatar, { photoURL: profile.photoURL, nickname: profile.nickname, size: 34, online: true }),
+                _jsxs("div", { className: "sidebar-profile-info", children: [
+                    _jsx("div", { className: "sidebar-profile-name", children: profile.nickname }),
+                    _jsx("div", { className: "sidebar-profile-skid", children: profile.skid })
+                ] })
+            ] })),
+            _jsxs("nav", { className: "sidebar-nav", children: [
+                _jsxs("button", { className: `sidebar-nav-item ${at("/chat") ? "active" : ""}`, onClick: () => go("/chat"), children: [ICONS.chats, _jsx("span", { children: "Chats" })] }),
+                _jsxs("button", { className: `sidebar-nav-item ${at("/settings") ? "active" : ""}`, onClick: () => go("/settings"), children: [ICONS.settings, _jsx("span", { children: "Settings" })] }),
+                _jsxs("button", { className: `sidebar-nav-item ${at("/avatar") ? "active" : ""}`, onClick: () => go("/avatar"), children: [ICONS.profile, _jsx("span", { children: "Profile Photo" })] }),
+                isAdmin && (_jsxs("button", { className: `sidebar-nav-item nav-admin ${at("/admin") ? "active" : ""}`, onClick: () => go("/admin"), children: [ICONS.admin, _jsx("span", { children: "Admin" })] })),
+                _jsx(SidebarAdCard, {})
+            ] }),
+            _jsx("div", { className: "sidebar-footer", children: _jsxs("button", { className: "sidebar-nav-item nav-danger sidebar-nav-full", onClick: handleLogout, children: [ICONS.logout, _jsx("span", { children: "Logout" })] }) })
+        ] })
+    );
 }

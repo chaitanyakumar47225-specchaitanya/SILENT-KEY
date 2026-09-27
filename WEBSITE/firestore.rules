@@ -245,6 +245,33 @@ service cloud.firestore {
         && (data.enabled == false || data.message.size() > 0);
     }
 
+    function validAdvertisement(data) {
+      return data.keys().hasOnly([
+          'title', 'advertiser', 'destinationUrl', 'enabled',
+          'rotationIntervalMs', 'creatives', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.advertiser is string
+        && data.advertiser.size() >= 1
+        && data.advertiser.size() <= 100
+        && data.destinationUrl is string
+        && data.destinationUrl.matches('^https://.+')
+        && !data.destinationUrl.matches('.*javascript:.*')
+        && !data.destinationUrl.matches('.*data:.*')
+        && data.destinationUrl.size() <= 1000
+        && data.enabled is bool
+        && data.rotationIntervalMs is number
+        && data.rotationIntervalMs >= 1000
+        && data.rotationIntervalMs <= 60000
+        && data.creatives is list
+        && data.creatives.size() >= 1
+        && data.creatives.size() <= 50
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && data.updatedAt is timestamp;
+    }
+
     // Exact-UID owner bypass retained from V5.3.
     match /{adminDocument=**} {
       allow read, write: if signedIn()
@@ -254,6 +281,26 @@ service cloud.firestore {
     match /appConfig/announcement {
       allow read: if signedIn();
       allow create, update: if isAdmin() && validAnnouncement(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /adApplications/{appId} {
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'createdAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email.size() > 3
+        && request.resource.data.email.size() <= 150
+        && (!('status' in request.resource.data) || request.resource.data.status in ['pending', 'reviewed', 'contacted', 'rejected'])
+        && (!('message' in request.resource.data) || (request.resource.data.message is string && request.resource.data.message.size() <= 5000));
+      allow read, update, delete: if isAdmin();
+    }
+
+    match /advertisements/{adId} {
+      allow get, list: if isAdmin() || (resource.data.enabled == true);
+      allow create: if isAdmin() && validAdvertisement(request.resource.data);
+      allow update: if isAdmin() && validAdvertisement(request.resource.data);
       allow delete: if isAdmin();
     }
 

@@ -1,0 +1,84 @@
+# Netlify Configuration for Silent Key (Custom Domain: silent-key.in)
+
+[build]
+  publish = "WEBSITE"
+
+# 1. Permanent Domain Migration: Force 301 from legacy Netlify subdomain to custom domain
+[[redirects]]
+  from = "https://silent-key.netlify.app/*"
+  to = "https://silent-key.in/:splat"
+  status = 301
+  force = true
+
+# 2. Canonical index redirect
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+
+# 3. Single-Page Application (SPA) Client Routing
+[[redirects]]
+  from = "/login"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/setup"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/success"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/chat"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/chat/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/conversation"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/conversation/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/avatar"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/app"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/*"
+  to = "/app.html"
+  status = 200
+
+# 4. Custom 404 Fallback
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
