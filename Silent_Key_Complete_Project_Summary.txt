@@ -395,3 +395,9 @@ Legacy Capacitor and Android wrapper directories (app/ and www/) alongside obsol
 - Canonical URLs & OpenGraph: Updated canonical tags across all 25 HTML pages, sitemap.xml, robots.txt, and structured JSON-LD schemas to point exclusively to https://silent-key.in.
 - Sitemap & Search Console: Updated all 22 sitemap URLs with current lastmod (2026-09-27) for Google Search Console Change of Address and Sitemap submission.
 - Firebase Auth & Google Sign-In: Configured environment references for silent-key.in domain authorization.
+
+20. GOOGLE SEARCH CONSOLE SAMPLE PAGE 301 RESOLUTION & 7-HOUR SOAK TEST ENGINE
+- Explicit Page-Level 301 Rules: Created explicit, high-priority 301 redirect rules in _redirects and netlify.toml for all 21 public pages and 8 SPA routes across both HTTP and HTTPS protocols.
+- GSC Sample Pages Fixed: Specifically resolved redirects for firebase-chat-security-basics.html, sk-id-vs-phone-number.html, privacy.html, security, and firebase-chat-security-basics, routing directly to canonical destinations.
+- Client-Side Fallback: Embedded lightweight instant redirection in <head> of all HTML pages to catch any edge-cached requests.
+- Continuous Soak Test Runner: Built run_7hr_soak_test.py supporting continuous 7-hour endurance runs with automated cycle logging, memory profiling, and JSON/TXT reporting.
