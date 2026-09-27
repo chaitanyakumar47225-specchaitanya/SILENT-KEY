@@ -1,7 +1,7 @@
 # Netlify Configuration for Silent Key (Custom Domain: silent-key.in)
 
 [build]
-  publish = "WEBSITE"
+  publish = "."
 
 # 1. Permanent Domain Migration: Force 301 from legacy Netlify subdomain to custom domain
 [[redirects]]
