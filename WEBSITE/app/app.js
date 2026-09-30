@@ -1,6 +1,6 @@
 import { ensureUserCryptoKey } from "./utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, lazy, Suspense, Component } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
@@ -31,6 +31,38 @@ function AuthErrorScreen() {
         _jsx("button", { type: "button", onClick: () => window.location.reload(), children: "Refresh" }),
         _jsx("button", { type: "button", className: "auth-submit-secondary", onClick: () => { window.location.href = "/login"; }, children: "Return to sign in" }),
     ] }) }));
+}
+
+class ErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false, error: null };
+    }
+    static getDerivedStateFromError(error) {
+        return { hasError: true, error };
+    }
+    componentDidCatch(error, errorInfo) {
+        console.error("[Silent Key] UI render crash caught by ErrorBoundary:", error, errorInfo);
+    }
+    render() {
+        if (this.state.hasError) {
+            return _jsxs("div", {
+                className: "page",
+                style: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "80vh", padding: "24px", textAlign: "center" },
+                children: [
+                    _jsx("div", { style: { fontSize: "48px", marginBottom: "16px" }, children: "⚠️" }),
+                    _jsx("h2", { style: { color: "var(--text)", fontSize: "1.4rem", marginBottom: "8px" }, children: "Something went wrong loading this screen" }),
+                    _jsx("p", { style: { color: "var(--text-muted)", maxWidth: "420px", marginBottom: "20px" }, children: "A rendering issue occurred. Click refresh or return to your chats." }),
+                    _jsxs("div", { style: { display: "flex", gap: "10px" }, children: [
+                        _jsx("button", { type: "button", className: "primary", onClick: () => window.location.reload(), children: "Refresh Page" }),
+                        _jsx("button", { type: "button", className: "secondary", onClick: () => { window.location.href = "/chat"; }, children: "Back to Chats" })
+                    ] }),
+                    this.state.error && _jsx("pre", { style: { marginTop: "24px", padding: "12px", background: "rgba(0,0,0,0.5)", borderRadius: "8px", fontSize: "0.75rem", color: "#f87171", maxWidth: "90vw", overflowX: "auto" }, children: String(this.state.error.stack || this.state.error) })
+                ]
+            });
+        }
+        return this.props.children;
+    }
 }
 
 function Loading() {
@@ -226,14 +258,14 @@ export default function App() {
         return _jsx(AuthErrorScreen, {});
 
     if (authState === "setup") {
-        return (_jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
+        return (_jsx(ErrorBoundary, { children: _jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
             _jsx(Route, { path: "/setup", element: user ? _jsx(Setup, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
             _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
             _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/setup", replace: true }) }),
-        ] }) }));
+        ] }) }) }));
     }
 
-    return (_jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
+    return (_jsx(ErrorBoundary, { children: _jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
         _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
         _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
@@ -245,5 +277,5 @@ export default function App() {
             _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
         ] }),
         _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
-    ] }) }));
+    ] }) }) }));
 }

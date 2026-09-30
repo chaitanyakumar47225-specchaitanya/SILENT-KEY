@@ -1,4 +1,3 @@
-const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
@@ -8,6 +7,8 @@ import Sidebar from "./sidebar.js";
 import WelcomeTutorial from "./welcometutorial.js";
 import AnnouncementBar from "./announcementbar.js";
 import TimedAd from "./timedad.js";
+
+const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
 const HEARTBEAT_MS = 10 * 60 * 1000; // update lastSeen every 10 minutes to keep Firestore writes low
 export default function Layout() {
     const [profile, setProfile] = useState(null);

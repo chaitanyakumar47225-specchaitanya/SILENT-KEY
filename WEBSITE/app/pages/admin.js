@@ -1671,10 +1671,11 @@ function AdvertisementsTab() {
         }
     };
 
-    const confirmDeleteAd = (ad) => {
+    const deleteAd = (ad) => {
+        if (!ad) return;
         setConfirmModal({
             title: `Delete Advertisement?`,
-            body: `Are you sure you want to permanently delete "${ad.title}" (${ad.advertiser})? This action cannot be undone.`,
+            body: `Are you sure you want to permanently delete "${ad.title || 'this campaign'}" (${ad.advertiser || 'Advertiser'})? This action cannot be undone.`,
             confirmText: "Delete",
             danger: true,
             onConfirm: async () => {
@@ -1682,7 +1683,7 @@ function AdvertisementsTab() {
                 try {
                     await withTimeout(deleteDoc(doc(db, "advertisements", ad.id)), 10000, "delete advertisement");
                     setAds(prev => prev.filter(item => item.id !== ad.id));
-                    setToast({ type: "success", message: `Advertisement "${ad.title}" deleted.` });
+                    setToast({ type: "success", message: `Advertisement "${ad.title || 'Campaign'}" deleted.` });
                 } catch (err) {
                     console.error("Delete advertisement failed:", err);
                     setToast({ type: "error", message: "Failed to delete advertisement: " + (err.message || err) });
@@ -1691,6 +1692,7 @@ function AdvertisementsTab() {
             onCancel: () => setConfirmModal(null)
         });
     };
+    const confirmDeleteAd = deleteAd;
 
     const openCreateModal = () => {
         setEditingAd(null);

@@ -7,6 +7,14 @@ import { auth, db } from "../firebase.js";
 import withTimeout from "../utils/withtimeout.js";
 import { showMessageNotification } from "../utils/notifications.js";
 import Avatar from "../components/avatar.js";
+import EmojiPicker from "../components/emojipicker.js";
+import RetentionModal from "../components/retentionmodal.js";
+import { formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js";
+import CustomNicknameModal from "../components/customnicknamemodal.js";
+import { getCustomNickname, getEffectiveNickname } from "../utils/customnicknames.js";
+
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js";
+
 import Toast from "../components/toast.js";
 import ConfirmModal from "../components/confirmmodal.js";
 import MessageMenu from "../components/messagemenu.js";
@@ -20,10 +28,11 @@ const MESSAGE_RETENTION_MS = MESSAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 const EDIT_WINDOW_MS = 15 * 60 * 1000;
 const TYPING_WRITE_INTERVAL_MS = 3000;
 const TYPING_IDLE_CLEAR_MS = 2500;
-const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "😮", "😢"]);
+const isAllowedReaction = (emoji) => typeof emoji === "string" && emoji.trim().length > 0 && emoji.length <= 16;
+const ALLOWED_REACTIONS = { has: (e) => isAllowedReaction(e) };
 const toMs = toMillis;
 const isActiveNow = (profile) => Date.now() - toMs(profile?.lastSeen) < ACTIVE_WINDOW_MS;
-const getMessageExpiry = () => Timestamp.fromMillis(Date.now() + MESSAGE_RETENTION_MS);
+const getMessageExpiry = (customMs) => Timestamp.fromMillis(Date.now() + (customMs || MESSAGE_RETENTION_MS));
 const isExpiredMessage = (message) => message?.expiresAt && toMs(message.expiresAt) <= Date.now();
 function sortMessagesAsc(arr) {
     return [...arr].sort((a, b) => {
@@ -401,7 +410,7 @@ export default function Conversation() {
                     ? { messageId: replyTarget.id, senderId: replyTarget.senderId }
                     : null,
                 createdAt: serverTimestamp(),
-                expiresAt: getMessageExpiry(),
+                expiresAt: getMessageExpiry(retentionMs),
                 deletedFor: [],
                 reactions: {},
                 editedAt: null,
@@ -869,11 +878,18 @@ export default function Conversation() {
     }
     if (loading)
         return _jsx("div", { className: "loading-center loading-full", children: _jsx("div", { className: "spinner" }) });
-    const headerTitle = isGroup ? (conversation?.name || "Group") : (otherUser?.nickname || "Chat");
+    const customAlias = otherUser ? (getCustomNickname(otherUser.skid) || getCustomNickname(otherUser.uid)) : "";
+    const effectiveOtherName = customAlias || otherUser?.nickname || "Chat";
+    const headerTitle = isGroup ? (conversation?.name || "Group") : effectiveOtherName;
     const headerSub = isGroup
         ? (typingUser && !chatBlocked ? "someone is typing…" : `${participants.length} members`)
         : (typingUser && !chatBlocked ? "typing…" : otherUser?.skid);
-    return (_jsxs("div", { className: "conv-shell", children: [_jsxs("div", { className: "conv-header", children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsx("div", { className: "conv-header-name", children: otherUser.nickname }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
+    return (_jsxs("div", { className: "conv-shell", style: { position: "relative", overflow: "hidden" }, children: [
+        chatWallpaper?.url && _jsx("div", { className: "conv-custom-bg", style: { backgroundImage: `url(${chatWallpaper.url})`, opacity: chatWallpaper.opacity !== undefined ? chatWallpaper.opacity : 0.25, filter: `blur(${chatWallpaper.blur || 0}px)` } }),_jsxs("div", { className: "conv-header", children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsxs("div", { className: "conv-header-name", style: { display: "flex", alignItems: "center", gap: "6px" }, children: [
+                    effectiveOtherName,
+                    customAlias && _jsx("span", { style: { fontSize: "10px", background: "rgba(37,99,235,0.2)", color: "#60a5fa", padding: "1px 6px", borderRadius: "4px", fontWeight: "normal" }, title: `Original: ${otherUser.nickname}`, children: "Private Alias" }),
+                    _jsx("button", { type: "button", className: "icon-btn icon-sm", onClick: (e) => { e.stopPropagation(); setShowNicknameModal(true); }, title: "Set private nickname for this user", style: { fontSize: "12px", padding: "2px", opacity: 0.8 }, children: "✏️" })
+                ] }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
 isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
@@ -920,7 +936,9 @@ isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
-                })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), _jsxs("div", { className: "conv-input-row", children: [_jsx("input", { ref: inputRef, value: text, onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); }, onKeyDown: (e) => {
+                })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (e) => insertEmoji(e), onClose: () => setShowEmojiPicker(false) }),
+            _jsxs("div", { className: "conv-input-row", children: [
+                _jsx("button", { type: "button", className: "conv-emoji-btn", onClick: () => setShowEmojiPicker(!showEmojiPicker), title: "Emoji Picker", children: "😊" }),_jsx("input", { ref: inputRef, value: text, onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); }, onKeyDown: (e) => {
                             if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
                                 e.preventDefault();
                                 sendMessage();
@@ -946,5 +964,8 @@ isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title
                     }).join("\n"),
                 submitting: submittingReport,
                 onSubmit: submitReport,
-                onCancel: () => setReportTarget(null) })), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
+                onCancel: () => setReportTarget(null) })), showWallpaperModal && _jsx(ChatWallpaperModal, { onClose: () => setShowWallpaperModal(false) }),
+            showNicknameModal && otherUser && _jsx(CustomNicknameModal, { targetUser: otherUser, onClose: () => setShowNicknameModal(false) }),
+            showRetentionModal && _jsx(RetentionModal, { currentRetentionMs: retentionMs, onSave: handleSaveRetention, onClose: () => setShowRetentionModal(false) }),
+            toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

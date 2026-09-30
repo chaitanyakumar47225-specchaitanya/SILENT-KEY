@@ -8,6 +8,10 @@ import withTimeout from "../utils/withtimeout.js";
 import Avatar from "../components/avatar.js";
 import Toast from "../components/toast.js";
 import QrCodeModal from "../components/qrcodemodal.js";
+import ChatWallpaperModal from "../components/chatwallpapermodal.js";
+import RetentionModal from "../components/retentionmodal.js";
+import { formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js";
+import { AVAILABLE_THEMES, getStoredTheme, applyTheme } from "../utils/theme.js";
 import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, getNotificationPreviewsEnabled, setNotificationPreviewsEnabled } from "../utils/notifications.js";
 const REVIEW_TYPES = ["Feedback", "Bug", "Feature request", "Complaint"];
 export default function Settings() {
@@ -20,6 +24,16 @@ export default function Settings() {
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [notificationStatus, setNotificationStatus] = useState(notificationStatusText());
 const [showQrModal, setShowQrModal] = useState(false);
+    const [showWallpaperModal, setShowWallpaperModal] = useState(false);
+    const [showRetentionModal, setShowRetentionModal] = useState(false);
+    const [defaultRetentionMs, setDefaultRetentionMs] = useState(() => {
+        if (typeof localStorage !== "undefined") {
+            const saved = localStorage.getItem("silentKeyDefaultRetentionMs");
+            if (saved) return Number(saved);
+        }
+        return DEFAULT_RETENTION_MS;
+    });
+    const [currentTheme, setCurrentTheme] = useState(getStoredTheme());
     const [reviewRating, setReviewRating] = useState(5);
     const [reviewType, setReviewType] = useState("Feedback");
     const [reviewText, setReviewText] = useState("");
@@ -261,6 +275,65 @@ const [showQrModal, setShowQrModal] = useState(false);
                 ] }),
                 _jsx("button", { type: "button", className: "ghost sm", onClick: togglePreviews, children: previewsEnabled ? "Previews: ON" : "Previews: OFF (Private)" })
             ] })
-        ] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Message Retention" }), _jsx("p", { className: "settings-note", children: "Messages receive a 7-day expiry timestamp. Because Firestore TTL needs billing, admin cleanup removes expired messages from the server in batches." }), _jsxs("div", { className: "settings-status-row", children: [_jsx("span", { children: "Retention" }), _jsx("strong", { children: "7 days" })] })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Account" }), _jsx("p", { className: "settings-note", children: "Silent Key uses Google Sign-In, so there's no separate password to manage here." }), _jsx("button", { className: "danger", onClick: logout, children: "Logout" })] }), showQrModal && profile && _jsx(QrCodeModal, { skid: profile.skid, nickname: profile.nickname, onClose: () => setShowQrModal(false) }),
+        ] }), _jsxs("div", { className: "card", children: [
+            _jsx("div", { className: "card-title", children: "🎨 App Theme & Appearance" }),
+            _jsx("p", { className: "settings-note", children: "Select your preferred color scheme across the application." }),
+            _jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "10px", marginTop: "12px" }, children: AVAILABLE_THEMES.map((th) => (
+                _jsxs("button", {
+                    type: "button",
+                    key: th.id,
+                    className: `ghost sm ${currentTheme === th.id ? 'active' : ''}`,
+                    onClick: () => {
+                        applyTheme(th.id);
+                        setCurrentTheme(th.id);
+                        setToast({ type: "success", message: `Switched to ${th.name}` });
+                    },
+                    style: {
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        padding: "8px 12px",
+                        border: currentTheme === th.id ? `2px solid ${th.primary}` : "1px solid var(--border)",
+                        background: currentTheme === th.id ? "var(--surface-hover)" : "var(--surface)",
+                        textAlign: "left"
+                    },
+                    children: [
+                        _jsx("span", { style: { width: "14px", height: "14px", borderRadius: "50%", background: th.primary, display: "inline-block", flexShrink: 0 } }),
+                        _jsxs("div", { style: { overflow: "hidden" }, children: [
+                            _jsx("div", { style: { fontWeight: 600, fontSize: "0.85rem", color: "var(--text)" }, children: th.name }),
+                            _jsx("div", { style: { fontSize: "0.72rem", color: "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: th.id })
+                        ] })
+                    ]
+                }, th.id)
+            )) }),
+            _jsxs("div", { style: { marginTop: "16px", paddingTop: "14px", borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+                _jsxs("div", { children: [
+                    _jsx("div", { style: { fontWeight: 600, fontSize: "13px" }, children: "🖼️ Chat Background & Wallpaper" }),
+                    _jsx("div", { className: "settings-note", style: { margin: "2px 0 0", fontSize: "12px" }, children: "Fetch from web, browse presets, or enter any web image URL." })
+                ] }),
+                _jsx("button", { type: "button", className: "ghost sm", onClick: () => setShowWallpaperModal(true), children: "Customize Wallpaper" })
+            ] })
+        ] }), _jsxs("div", { className: "card", children: [
+            _jsx("div", { className: "card-title", children: "⏱️ Message Retention & Disappearing Timer" }),
+            _jsx("p", { className: "settings-note", children: "Set how long new messages remain visible before automatically expiring. You can set a global default here or customize per-chat using the ⏱️ timer button inside any conversation." }),
+            _jsxs("div", { className: "settings-status-row", children: [
+                _jsx("span", { children: "Default Disappearing Timer" }),
+                _jsx("strong", { children: formatRetentionLabel(defaultRetentionMs) })
+            ] }),
+            _jsx("div", { style: { marginTop: "12px" }, children: _jsx("button", {
+                type: "button",
+                className: "ghost sm",
+                onClick: () => setShowRetentionModal(true),
+                children: "Edit Disappearing Timer"
+            }) })
+        ] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Account" }), _jsx("p", { className: "settings-note", children: "Silent Key uses Google Sign-In, so there's no separate password to manage here." }), _jsx("button", { className: "danger", onClick: logout, children: "Logout" })] }), showQrModal && profile && _jsx(QrCodeModal, { skid: profile.skid, nickname: profile.nickname, onClose: () => setShowQrModal(false) }),
+        showWallpaperModal && _jsx(ChatWallpaperModal, { onClose: () => setShowWallpaperModal(false) }),
+        showRetentionModal && _jsx(RetentionModal, { currentRetentionMs: defaultRetentionMs, onSave: (newMs) => {
+            setDefaultRetentionMs(newMs);
+            if (typeof localStorage !== "undefined") {
+                localStorage.setItem("silentKeyDefaultRetentionMs", newMs);
+            }
+            setToast({ type: "success", message: `Default disappearing timer set to ${formatRetentionLabel(newMs)}.` });
+        }, onClose: () => setShowRetentionModal(false) }),
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

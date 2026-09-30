@@ -4,7 +4,7 @@
  * Uses Network-First for JavaScript scripts to prevent stale-cache lockups.
  */
 
-const CACHE_NAME = 'silent-key-pwa-v7.1.0';
+const CACHE_NAME = 'silent-key-pwa-v7.2.0';
 const PRECACHE_ASSETS = [
   '/',
   '/app.html',
