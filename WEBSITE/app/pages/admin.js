@@ -2,13 +2,13 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
 import { db, auth } from "../firebase.js";
-import withTimeout from "../utils/withTimeout.js";
-import Avatar from "../components/Avatar.js";
-import Toast from "../components/Toast.js";
-import ConfirmModal from "../components/ConfirmModal.js";
+import withTimeout from "../utils/withtimeout.js";
+import Avatar from "../components/avatar.js";
+import Toast from "../components/toast.js";
+import ConfirmModal from "../components/confirmmodal.js";
 import { normalizeSkId, isValidSkId } from "../utils/skid.js";
 import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js";
-import { firebaseErrorCode } from "../utils/firebaseError.js";
+import { firebaseErrorCode } from "../utils/firebaseerror.js";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1138,7 +1138,25 @@ function ReportsTab() {
     };
     if (loading)
         return _jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) });
-    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", children: ["\u201C", r.note, "\u201D"] }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id)))) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
+    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", children: ["\u201C", r.note, "\u201D"] }),
+                r.reportedPlaintext && _jsxs("div", {
+                    className: "admin-report-plaintext",
+                    style: {
+                        background: "rgba(239, 68, 68, 0.08)",
+                        border: "1px solid rgba(239, 68, 68, 0.25)",
+                        borderRadius: "6px",
+                        padding: "8px 12px",
+                        margin: "8px 0",
+                        color: "#fca5a5",
+                        fontSize: "0.88rem",
+                        wordBreak: "break-word",
+                        whiteSpace: "pre-wrap"
+                    },
+                    children: [
+                        _jsx("strong", { style: { color: "#f87171", display: "block", marginBottom: "4px" }, children: "Reported Content (Decrypted Evidence):" }),
+                        `“${r.reportedPlaintext}”`
+                    ]
+                }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block Account" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id)))) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }
 /* ════════════════════════════════════════════════════════════
    APPEALS TAB — one appeal per moderation action

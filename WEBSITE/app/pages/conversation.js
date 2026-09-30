@@ -1,18 +1,21 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
+import { addDoc, collection, onSnapshot, query, where, limit, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
+import { encryptMessage, decryptMessage, getCachedPublicKey } from "../utils/crypto.js";
 import { auth, db } from "../firebase.js";
-import withTimeout from "../utils/withTimeout.js";
+import withTimeout from "../utils/withtimeout.js";
 import { showMessageNotification } from "../utils/notifications.js";
-import Avatar from "../components/Avatar.js";
-import Toast from "../components/Toast.js";
-import ConfirmModal from "../components/ConfirmModal.js";
-import MessageMenu from "../components/MessageMenu.js";
-import ReportModal from "../components/ReportModal.js";
+import Avatar from "../components/avatar.js";
+import Toast from "../components/toast.js";
+import ConfirmModal from "../components/confirmmodal.js";
+import MessageMenu from "../components/messagemenu.js";
+import ReportModal from "../components/reportmodal.js";
+import RetentionModal from "../components/retentionmodal.js";
+import { computeMessageExpiry, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js";
 import { normalizeSkId, isValidSkId } from "../utils/skid.js";
 import { formatMessageDateTime, toMillis } from "../utils/time.js";
-import { compressAvatar } from "../utils/avatarImage.js";
+import { compressAvatar } from "../utils/avatarimage.js";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const MESSAGE_RETENTION_MS = MESSAGE_RETENTION_DAYS * 24 * 60 * 60 * 1000;
@@ -58,12 +61,16 @@ export default function Conversation() {
     const [pendingBlock, setPendingBlock] = useState(null);
     const [reportTarget, setReportTarget] = useState(null);
     const [submittingReport, setSubmittingReport] = useState(false);
+    const [showRetentionModal, setShowRetentionModal] = useState(false);
+    const [savingRetention, setSavingRetention] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [editText, setEditText] = useState("");
     const [savingEdit, setSavingEdit] = useState(false);
     const [replyTarget, setReplyTarget] = useState(null);
     const [highlightedMessageId, setHighlightedMessageId] = useState(null);
     const [sending, setSending] = useState(false);
+    const lastSendTimeRef = useRef(0);
+    const decryptedCacheRef = useRef(new Map());
     const [toast, setToast] = useState(null);
     const [groupInfoOpen, setGroupInfoOpen] = useState(false);
     const [groupNameDraft, setGroupNameDraft] = useState("");
@@ -235,11 +242,30 @@ export default function Conversation() {
         if (!conversationReady)
             return undefined;
         firstMessagesSnapshotRef.current = true;
-        const q = query(collection(db, "messages"), where("conversationId", "==", id));
+        const q = query(collection(db, "messages"), where("conversationId", "==", id), limit(50));
         const unsub = onSnapshot(q, async (snap) => {
             const arr = [];
             snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
-            setMessages(sortMessagesAsc(arr));
+            
+            // Native E2EE Asynchronous Decryption
+            let peerKey = otherUserRef.current?.publicKey || memberProfilesRef.current[otherUid]?.publicKey;
+            if (!peerKey && otherUid) {
+                peerKey = await getCachedPublicKey(otherUid, db);
+            }
+            const decryptedArr = await Promise.all(arr.map(async (m) => {
+                if (!m.ciphertext || !m.iv) {
+                    return m;
+                }
+                const cacheKey = `${m.id}_${m.ciphertext.slice(0, 16)}`;
+                if (decryptedCacheRef.current.has(cacheKey)) {
+                    return { ...m, text: decryptedCacheRef.current.get(cacheKey) };
+                }
+                const plain = await decryptMessage(peerKey, m);
+                decryptedCacheRef.current.set(cacheKey, plain);
+                return { ...m, text: plain };
+            }));
+
+            setMessages(sortMessagesAsc(decryptedArr));
             const isFirstSnapshot = firstMessagesSnapshotRef.current;
             firstMessagesSnapshotRef.current = false;
             const incomingAdded = snap.docChanges().some((change) => {
@@ -256,10 +282,12 @@ export default function Conversation() {
                     .sort((a, b) => (toMs(b.createdAt) || 0) - (toMs(a.createdAt) || 0))[0];
                 const latestConversation = conversationStateRef.current;
                 const latestOtherUser = otherUserRef.current;
+                const senderDisplayName = latestConversation?.type === "group"
+                    ? (latestConversation?.name || "Silent Key Group")
+                    : (latestOtherUser?.nickname || "Friend");
                 showMessageNotification({
-                    title: latestConversation?.type === "group"
-                        ? (latestConversation?.name || "Silent Key Group")
-                        : (latestOtherUser?.nickname || "Silent Key"),
+                    title: "Silent Key",
+                    senderName: senderDisplayName,
                     body: newestIncoming?.unsent
                         ? "Message unsent"
                         : (newestIncoming?.text || "New message"),
@@ -330,6 +358,14 @@ export default function Conversation() {
             setToast({ type: "error", message: "This conversation is not ready yet. Please try again." });
             return;
         }
+        // Client-side rate limiting: 1 message per second
+        const now = Date.now();
+        if (now - lastSendTimeRef.current < 1000) {
+            setToast({ type: "warning", message: "Please wait a moment before sending another message." });
+            return;
+        }
+        lastSendTimeRef.current = now;
+
         if (outgoingText.length > 4000) {
             setToast({ type: "error", message: "Messages are limited to 4,000 characters." });
             return;
@@ -342,23 +378,53 @@ export default function Conversation() {
         try {
             const messageRef = doc(collection(db, "messages"));
             const conversationRef = doc(db, "conversations", id);
-            const batch = writeBatch(db);
-            batch.set(messageRef, {
+
+            // E2EE Encryption
+            let ciphertext = null;
+            let iv = null;
+            let peerKey = otherUserRef.current?.publicKey || memberProfilesRef.current[otherUid]?.publicKey;
+            if (!peerKey && otherUid) {
+                peerKey = await getCachedPublicKey(otherUid, db);
+            }
+
+            if (peerKey) {
+                try {
+                    const enc = await encryptMessage(peerKey, outgoingText);
+                    ciphertext = enc.ciphertext;
+                    iv = enc.iv;
+                } catch (e) {
+                    console.warn("[E2EE] Encryption fallback:", e);
+                }
+            }
+
+            const messageDoc = {
                 conversationId: id,
                 senderId: myUid,
-                text: outgoingText,
+                senderUid: myUid,
                 replyTo: replyTarget
                     ? { messageId: replyTarget.id, senderId: replyTarget.senderId }
                     : null,
                 createdAt: serverTimestamp(),
-                expiresAt: getMessageExpiry(),
+                expiresAt: computeMessageExpiry(conversationStateRef.current?.retentionMs || DEFAULT_RETENTION_MS),
                 deletedFor: [],
                 reactions: {},
                 editedAt: null,
                 unsent: false,
-            });
+            };
+
+            if (ciphertext && iv) {
+                messageDoc.ciphertext = ciphertext;
+                messageDoc.iv = iv;
+                messageDoc.text = "[Encrypted Message]";
+                decryptedCacheRef.current.set(`${messageRef.id}_${ciphertext.slice(0, 16)}`, outgoingText);
+            } else {
+                messageDoc.text = outgoingText;
+            }
+
+            const batch = writeBatch(db);
+            batch.set(messageRef, messageDoc);
             const conversationPatch = {
-                lastMessage: outgoingText,
+                lastMessage: ciphertext ? "[Encrypted Message]" : outgoingText,
                 lastMessageAt: serverTimestamp(),
                 lastMessageId: messageRef.id,
                 lastSenderId: myUid,
@@ -671,6 +737,22 @@ export default function Conversation() {
         }
         setGroupBusy(false);
     };
+    const saveRetention = async (newRetentionMs, newPolicy) => {
+        setSavingRetention(true);
+        try {
+            await updateDoc(doc(db, "conversations", id), {
+                retentionMs: newRetentionMs,
+                expirationPolicy: newPolicy,
+            });
+            setToast({ type: "success", message: `Message timer updated to ${formatRetentionLabel(newRetentionMs)}.` });
+            setShowRetentionModal(false);
+        } catch (err) {
+            console.error("Failed to update retention:", err);
+            setToast({ type: "error", message: "Could not update expiration settings." });
+        }
+        setSavingRetention(false);
+    };
+
     const submitReport = async (reason, note) => {
         setSubmittingReport(true);
         try {
@@ -686,19 +768,33 @@ export default function Conversation() {
             const reportedSkid = reportTarget === "user"
                 ? (otherUserRef.current?.skid || null)
                 : (reportedMessageProfile?.skid || (isGroup ? conversationStateRef.current?.name || "Group" : null));
+            let reportedPlaintext = "";
+            if (reportedMessage) {
+                reportedPlaintext = reportedMessage.text || "";
+            } else {
+                reportedPlaintext = allMessages.slice(-5).map(m => {
+                    const sName = memberProfilesRef.current[m.senderId]?.nickname || (m.senderId === myUid ? "You" : (otherUserRef.current?.nickname || "Them"));
+                    return `[${sName}]: ${m.text || "[empty]"}`;
+                }).join("\n");
+            }
+
             await addDoc(collection(db, "reports"), {
                 reporterId: myUid,
+                reportingUserId: myUid,
                 reporterSkid: myProfile?.skid || "",
                 reportedUid,
+                reportedUserId: reportedUid,
                 reportedSkid,
                 conversationId: id,
                 messageId: reportTarget?.messageId || null,
+                reportedPlaintext,
                 reason,
                 note,
                 status: "pending",
                 actionTaken: "",
                 reviewedAt: null,
                 reviewedBy: null,
+                timestamp: serverTimestamp(),
                 createdAt: serverTimestamp(),
             });
             setToast({ type: "success", message: "Report submitted. Our team will review it." });
@@ -797,7 +893,14 @@ export default function Conversation() {
     const headerSub = isGroup
         ? (typingUser && !chatBlocked ? "someone is typing…" : `${participants.length} members`)
         : (typingUser && !chatBlocked ? "typing…" : otherUser?.skid);
-    return (_jsxs("div", { className: "conv-shell", children: [_jsxs("div", { className: "conv-header", children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsx("div", { className: "conv-header-name", children: otherUser.nickname }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
+    return (_jsxs("div", { className: "conv-shell", children: [_jsxs("div", { className: "conv-header", children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsx("div", { className: "conv-header-name", children: otherUser.nickname }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
+                    _jsx("button", {
+                        className: "ghost sm",
+                        style: { padding: "4px 8px", fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px", borderRadius: "4px" },
+                        onClick: () => setShowRetentionModal(true),
+                        title: "Configure disappearing message timer",
+                        children: `⏱️ ${formatRetentionLabel(conversation?.retentionMs)}`
+                    }),isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
                     const unsent = msg.unsent === true;
@@ -850,7 +953,14 @@ export default function Conversation() {
                             }
                         }, placeholder: chatBlocked ? "Blocked chat" : "Type a message…", maxLength: 4000, disabled: chatBlocked || sending }), _jsx("button", { className: "conv-send-btn", onClick: sendMessage, title: "Send", disabled: chatBlocked || sending || !text.trim(), children: sending ? "…" : "➤" })] }), pendingDelete && (_jsx(ConfirmModal, { title: pendingDelete.mode === "unsend" ? "Unsend this message?" : "Delete for you?", body: pendingDelete.mode === "unsend"
                     ? "This replaces the message with an unsent notice for everyone. This is available only for 15 minutes after sending."
-                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", { className: "modal-overlay", onClick: closeGroupInfo, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Group Info" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoDraft, nickname: headerTitle, size: 76 }), _jsx("div", { className: "group-photo-actions", children: isGroupAdmin ? (_jsxs(_Fragment, { children: [_jsx("label", { className: "button-like ghost", htmlFor: "edit-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose picture" }), _jsx("input", { id: "edit-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
+                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), showRetentionModal && (_jsx(RetentionModal, {
+                currentRetentionMs: conversation?.retentionMs,
+                currentPolicy: conversation?.expirationPolicy,
+                onSave: saveRetention,
+                onClose: () => setShowRetentionModal(false),
+                saving: savingRetention
+            })),
+            editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", { className: "modal-overlay", onClick: closeGroupInfo, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Group Info" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoDraft, nickname: headerTitle, size: 76 }), _jsx("div", { className: "group-photo-actions", children: isGroupAdmin ? (_jsxs(_Fragment, { children: [_jsx("label", { className: "button-like ghost", htmlFor: "edit-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose picture" }), _jsx("input", { id: "edit-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
                                                             const file = e.target.files?.[0];
                                                             e.target.value = "";
                                                             chooseGroupPhoto(file);
@@ -860,5 +970,14 @@ export default function Conversation() {
                                             return (_jsxs("div", { className: "group-member-row", children: [_jsx(Avatar, { photoURL: profile?.photoURL, nickname: profile?.nickname || "?", size: 32 }), _jsxs("div", { children: [_jsxs("div", { className: "group-member-name", children: [profile?.nickname || "Unknown member", " ", uid === myUid ? "(You)" : ""] }), _jsxs("div", { className: "group-member-sub", children: [profile?.skid || "", " ", isAdminMember ? "• Admin" : ""] })] }), isGroupAdmin && uid !== myUid && (_jsx("button", { className: "icon-btn danger icon-sm", onClick: () => removeGroupMember(uid), disabled: groupBusy, children: "\u00D7" }))] }, uid));
                                         })] })] }), conversation?.createdBy === myUid && (_jsx("div", { className: "settings-note", children: "The group creator cannot leave until ownership-transfer support is added." })), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "danger", disabled: groupBusy || conversation?.createdBy === myUid, onClick: leaveGroup, title: conversation?.createdBy === myUid ? "Group creator cannot leave" : "Leave group", children: "Leave Group" }), _jsx("button", { className: "ghost", disabled: groupBusy || groupPhotoBusy, onClick: closeGroupInfo, children: "Close" })] })] }) })), pendingBlock && (_jsx(ConfirmModal, { title: pendingBlock === "block" ? "Block this user?" : "Unblock this user?", body: pendingBlock === "block"
                     ? "This stops both sides from sending messages in this chat until you unblock them. The old messages stay visible."
-                    : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
+                    : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message",
+                reportedPlaintext: reportTarget?.messageId
+                    ? (allMessages.find((m) => m.id === reportTarget.messageId)?.text || "")
+                    : allMessages.slice(-5).map(m => {
+                        const sName = memberProfilesRef.current[m.senderId]?.nickname || (m.senderId === myUid ? "You" : (otherUserRef.current?.nickname || "Them"));
+                        return `[${sName}]: ${m.text || "[empty]"}`;
+                    }).join("\n"),
+                submitting: submittingReport,
+                onSubmit: submitReport,
+                onCancel: () => setReportTarget(null) })), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

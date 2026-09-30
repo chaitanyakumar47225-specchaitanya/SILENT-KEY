@@ -1,12 +1,13 @@
+import { ensureUserCryptoKey } from "./utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "./firebase.js";
-import withTimeout from "./utils/withTimeout.js";
-import { getGoogleProfilePhoto } from "./utils/googleProfilePhoto.js";
-import Login from "./pages/Login.js";
+import withTimeout from "./utils/withtimeout.js";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js";
+import Login from "./pages/login.js";
 
 const Layout = lazy(() => import("./components/Layout.js"));
 const ModerationScreen = lazy(() => import("./components/ModerationScreen.js"));
@@ -161,6 +162,7 @@ export default function App() {
                 if (googlePhotoURL && !data.photoURL)
                     profilePatch.photoURL = googlePhotoURL;
 
+                ensureUserCryptoKey(firebaseUser.uid, data, db).catch((err) => console.warn("[E2EE] Key sync error:", err));
                 updateDoc(userRef, profilePatch).catch((error) => {
                     console.warn("Profile presence update failed:", error);
                 });

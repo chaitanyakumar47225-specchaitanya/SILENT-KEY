@@ -401,3 +401,20 @@ Legacy Capacitor and Android wrapper directories (app/ and www/) alongside obsol
 - GSC Sample Pages Fixed: Specifically resolved redirects for firebase-chat-security-basics.html, sk-id-vs-phone-number.html, privacy.html, security, and firebase-chat-security-basics, routing directly to canonical destinations.
 - Client-Side Fallback: Embedded lightweight instant redirection in <head> of all HTML pages to catch any edge-cached requests.
 - Continuous Soak Test Runner: Built run_7hr_soak_test.py supporting continuous 7-hour endurance runs with automated cycle logging, memory profiling, and JSON/TXT reporting.
+
+21. NATIVE END-TO-END ENCRYPTION (E2EE), CLIENT-SIDE ABUSE REPORTING & PWA
+- Native Cryptographic Engine: Created app/utils/crypto.js using browser SubtleCrypto. Generates NIST P-256 ECDH identity keypairs, exports public keys as JWK to users/{uid}/publicKey, and stores private keys strictly in client-side IndexedDB (silentkey_keystore).
+- Message Encryption & Decryption: Uses ECDH Diffie-Hellman to derive a shared secret, extracts a 256-bit AES-GCM key via HKDF-SHA256, and encrypts text into Base64 ciphertext with unique 96-bit random IVs. Provides seamless fallback for legacy unencrypted messages.
+- Client-Side Abuse Reporting Pipeline: When reporting harassment or spam, the client extracts the decrypted plaintext of the offending message (or last 5 messages for context) and submits it to reports/{reportId} as reportedPlaintext for administrator review.
+- Admin Review Integration: In the Admin Reports portal, reportedPlaintext is rendered in a dedicated evidence card alongside the offender's SK-ID and one-click "Suspend" or "Block Account" moderation controls.
+- PWA Support: Upgraded site.webmanifest with standalone display, dark theme tokens (#0a0a0c), and high-resolution icons. Created root Service Worker (sw.js) for cache-first asset loading and native desktop/mobile installability.
+- Rate Limiting: Enforced 1-second anti-spam throttle on Conversation send actions with user-friendly warning toasts.
+- Updated Policy & Documentation: Synchronized security.html, privacy.html, and how-it-works.html to document client-side E2EE and moderated reporting boundaries.
+
+22. PERMANENT SK-ID IDENTITY PRESERVATION, QR CODE DISCOVERY & CONFIGURABLE RETENTION
+- Critical Identity Protection: Verified and enforced strict immutability of the randomly generated SK-ID format across all Google logins, retries, and devices. Existing users restore their original SK-ID with zero risk of duplication.
+- Mutable Nickname Presentation: Users can change their nickname freely in Settings without affecting their permanent SK-ID, existing conversations, friend relationships, or message history.
+- Offline QR Code Generator: Created app/utils/qrcode.js and app/components/qrcodemodal.js. Generates zero-dependency SVG QR codes for shareable profile links (https://silent-key.in/app.html#/chat?find=SK-ID) with native share and clipboard support.
+- Deep Link Friend Discovery: Enhanced app/pages/chat.js to parse incoming ?find= and ?skid= URL parameters and initiate instant one-click chat creation with friends.
+- Configurable Disappearing Message Retention: Created app/utils/retention.js and app/components/retentionmodal.js. Empowers conversation participants to configure message timers (1 min, 10 min, 1 hour, 6 hours, 24 hours, 3 days, 7 days default, 30 days) and inactivity policies with full architectural transparency regarding UI expiry, storage purges, and cache clearing.
+- Notification Privacy Shield: Upgraded app/utils/notifications.js with user-configurable preview toggles. By default, incoming alerts display generic notifications ("New message from Alex") to prevent lock screen disclosure of confidential communication.

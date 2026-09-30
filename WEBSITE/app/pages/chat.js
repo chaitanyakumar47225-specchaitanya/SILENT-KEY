@@ -136,7 +136,39 @@ export default function Chat() {
             return;
         didInitialConnectionsLoadRef.current = true;
         loadConnections();
-        // React Strict Mode runs effects twice in development; the ref prevents duplicate reads.
+        
+        // Handle deep-link SK-ID search via URL parameters (e.g. #/chat?find=SK-ABC123)
+        try {
+            const hashParts = (window.location.hash || "").split("?");
+            const queryStr = hashParts[1] || window.location.search?.slice(1) || "";
+            const params = new URLSearchParams(queryStr);
+            const findParam = params.get("find") || params.get("skid");
+            if (findParam && isValidSkId(normalizeSkId(findParam))) {
+                const norm = normalizeSkId(findParam);
+                setSearchId(norm);
+                (async () => {
+                    setSearching(true);
+                    try {
+                        const snap = await withTimeout(getDoc(doc(db, "skids", norm)), 10000, "SK-ID link lookup");
+                        if (snap.exists()) {
+                            const targetUid = snap.data().uid;
+                            if (targetUid !== auth.currentUser?.uid) {
+                                const uSnap = await withTimeout(getDoc(doc(db, "users", targetUid)), 10000, "user profile fetch");
+                                if (uSnap.exists()) {
+                                    setFoundUser({ uid: targetUid, skid: norm, ...uSnap.data() });
+                                }
+                            }
+                        }
+                    } catch (e) {
+                        console.warn("[Chat] Auto-search from link error:", e);
+                    } finally {
+                        setSearching(false);
+                    }
+                })();
+            }
+        } catch {
+            // Ignore URL parse errors
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
     const searchUser = async () => {

@@ -4,7 +4,7 @@
 <head><script>(function(){if(location.hostname==="silent-key.netlify.app"){location.replace("https://silent-key.in"+location.pathname+location.search+location.hash);}})();</script><link href="/favicon.ico" rel="icon" sizes="any"/><link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/><link href="/favicon-16.png" rel="icon" sizes="16x16" type="image/png"/><link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<meta content="#0f1115" name="theme-color"/>
+<meta content="#090a0d" name="theme-color"/>
 <title>Silent Key App</title>
 <meta content="Sign in to the private Silent Key messaging application." name="description"/>
 <meta content="noindex, nofollow, noarchive" name="robots"/>
@@ -36,5 +36,12 @@
   }
   </script>
 <script src="/app/main.js" type="module"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((e) => console.debug('SW reg:', e));
+  });
+}
+</script>
 </body>
 </html>

@@ -205,11 +205,11 @@ export default function Sidebar({ profile }) {
                     _jsx("div", { className: "sidebar-brand-sub", children: "Private messaging" })
                 ] })
             ] }),
-            profile && (_jsxs("div", { className: "sidebar-profile", children: [
+            profile && (_jsxs("div", { className: "sidebar-profile", title: `Nickname: ${profile.nickname} (mutable) · SK-ID: ${profile.skid} (permanent)`, children: [
                 _jsx(Avatar, { photoURL: profile.photoURL, nickname: profile.nickname, size: 34, online: true }),
                 _jsxs("div", { className: "sidebar-profile-info", children: [
-                    _jsx("div", { className: "sidebar-profile-name", children: profile.nickname }),
-                    _jsx("div", { className: "sidebar-profile-skid", children: profile.skid })
+                    _jsx("div", { className: "sidebar-profile-name", title: "Nickname", children: profile.nickname }),
+                    _jsx("div", { className: "sidebar-profile-skid", title: "Permanent SK-ID", children: profile.skid })
                 ] })
             ] })),
             _jsxs("nav", { className: "sidebar-nav", children: [
