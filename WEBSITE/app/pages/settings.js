@@ -7,8 +7,8 @@ import { auth, db } from "../firebase.js";
 import withTimeout from "../utils/withtimeout.js";
 import Avatar from "../components/avatar.js";
 import Toast from "../components/toast.js";
-import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, getNotificationPreviewsEnabled, setNotificationPreviewsEnabled } from "../utils/notifications.js";
 import QrCodeModal from "../components/qrcodemodal.js";
+import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, getNotificationPreviewsEnabled, setNotificationPreviewsEnabled } from "../utils/notifications.js";
 const REVIEW_TYPES = ["Feedback", "Bug", "Feature request", "Complaint"];
 export default function Settings() {
     const navigate = useNavigate();
@@ -19,6 +19,7 @@ export default function Settings() {
     const [loadError, setLoadError] = useState(false);
     const [loadAttempt, setLoadAttempt] = useState(0);
     const [notificationStatus, setNotificationStatus] = useState(notificationStatusText());
+const [showQrModal, setShowQrModal] = useState(false);
     const [reviewRating, setReviewRating] = useState(5);
     const [reviewType, setReviewType] = useState("Feedback");
     const [reviewText, setReviewText] = useState("");
@@ -26,8 +27,7 @@ export default function Settings() {
     const [blockedUsers, setBlockedUsers] = useState([]);
     const [loadingBlocked, setLoadingBlocked] = useState(false);
     const [blockedLoaded, setBlockedLoaded] = useState(false);
-    const [showQrModal, setShowQrModal] = useState(false);
-    const [previewsEnabled, setPreviewsEnabled] = useState(getNotificationPreviewsEnabled());
+        const [previewsEnabled, setPreviewsEnabled] = useState(getNotificationPreviewsEnabled());
     useEffect(() => {
         let cancelled = false;
         const load = async () => {
@@ -237,6 +237,7 @@ export default function Settings() {
                 _jsxs("div", { style: { display: "flex", gap: "8px", justifyContent: "center", marginTop: "14px", flexWrap: "wrap" }, children: [
                     _jsx("button", { type: "button", className: "ghost sm", onClick: copySkid, children: "Copy SK-ID" }),
                     _jsx("button", { type: "button", className: "ghost sm", onClick: () => setShowQrModal(true), children: "Show QR Code" }),
+                    
                     _jsx("button", { type: "button", className: "ghost sm", onClick: shareSkid, children: "Share SK-ID" }),
                     _jsx("button", { type: "button", className: "ghost sm", onClick: () => navigate("/avatar"), children: "Change Photo" })
                 ] }),

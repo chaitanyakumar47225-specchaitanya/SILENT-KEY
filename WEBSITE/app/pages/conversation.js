@@ -11,8 +11,6 @@ import Toast from "../components/toast.js";
 import ConfirmModal from "../components/confirmmodal.js";
 import MessageMenu from "../components/messagemenu.js";
 import ReportModal from "../components/reportmodal.js";
-import RetentionModal from "../components/retentionmodal.js";
-import { computeMessageExpiry, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js";
 import { normalizeSkId, isValidSkId } from "../utils/skid.js";
 import { formatMessageDateTime, toMillis } from "../utils/time.js";
 import { compressAvatar } from "../utils/avatarimage.js";
@@ -61,8 +59,6 @@ export default function Conversation() {
     const [pendingBlock, setPendingBlock] = useState(null);
     const [reportTarget, setReportTarget] = useState(null);
     const [submittingReport, setSubmittingReport] = useState(false);
-    const [showRetentionModal, setShowRetentionModal] = useState(false);
-    const [savingRetention, setSavingRetention] = useState(false);
     const [editTarget, setEditTarget] = useState(null);
     const [editText, setEditText] = useState("");
     const [savingEdit, setSavingEdit] = useState(false);
@@ -405,7 +401,7 @@ export default function Conversation() {
                     ? { messageId: replyTarget.id, senderId: replyTarget.senderId }
                     : null,
                 createdAt: serverTimestamp(),
-                expiresAt: computeMessageExpiry(conversationStateRef.current?.retentionMs || DEFAULT_RETENTION_MS),
+                expiresAt: getMessageExpiry(),
                 deletedFor: [],
                 reactions: {},
                 editedAt: null,
@@ -737,22 +733,6 @@ export default function Conversation() {
         }
         setGroupBusy(false);
     };
-    const saveRetention = async (newRetentionMs, newPolicy) => {
-        setSavingRetention(true);
-        try {
-            await updateDoc(doc(db, "conversations", id), {
-                retentionMs: newRetentionMs,
-                expirationPolicy: newPolicy,
-            });
-            setToast({ type: "success", message: `Message timer updated to ${formatRetentionLabel(newRetentionMs)}.` });
-            setShowRetentionModal(false);
-        } catch (err) {
-            console.error("Failed to update retention:", err);
-            setToast({ type: "error", message: "Could not update expiration settings." });
-        }
-        setSavingRetention(false);
-    };
-
     const submitReport = async (reason, note) => {
         setSubmittingReport(true);
         try {
@@ -894,13 +874,7 @@ export default function Conversation() {
         ? (typingUser && !chatBlocked ? "someone is typing…" : `${participants.length} members`)
         : (typingUser && !chatBlocked ? "typing…" : otherUser?.skid);
     return (_jsxs("div", { className: "conv-shell", children: [_jsxs("div", { className: "conv-header", children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsx("div", { className: "conv-header-name", children: otherUser.nickname }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
-                    _jsx("button", {
-                        className: "ghost sm",
-                        style: { padding: "4px 8px", fontSize: "11px", display: "inline-flex", alignItems: "center", gap: "4px", borderRadius: "4px" },
-                        onClick: () => setShowRetentionModal(true),
-                        title: "Configure disappearing message timer",
-                        children: `⏱️ ${formatRetentionLabel(conversation?.retentionMs)}`
-                    }),isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
+isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
                     const unsent = msg.unsent === true;
@@ -953,14 +927,7 @@ export default function Conversation() {
                             }
                         }, placeholder: chatBlocked ? "Blocked chat" : "Type a message…", maxLength: 4000, disabled: chatBlocked || sending }), _jsx("button", { className: "conv-send-btn", onClick: sendMessage, title: "Send", disabled: chatBlocked || sending || !text.trim(), children: sending ? "…" : "➤" })] }), pendingDelete && (_jsx(ConfirmModal, { title: pendingDelete.mode === "unsend" ? "Unsend this message?" : "Delete for you?", body: pendingDelete.mode === "unsend"
                     ? "This replaces the message with an unsent notice for everyone. This is available only for 15 minutes after sending."
-                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), showRetentionModal && (_jsx(RetentionModal, {
-                currentRetentionMs: conversation?.retentionMs,
-                currentPolicy: conversation?.expirationPolicy,
-                onSave: saveRetention,
-                onClose: () => setShowRetentionModal(false),
-                saving: savingRetention
-            })),
-            editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", { className: "modal-overlay", onClick: closeGroupInfo, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Group Info" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoDraft, nickname: headerTitle, size: 76 }), _jsx("div", { className: "group-photo-actions", children: isGroupAdmin ? (_jsxs(_Fragment, { children: [_jsx("label", { className: "button-like ghost", htmlFor: "edit-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose picture" }), _jsx("input", { id: "edit-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
+                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", { className: "modal-overlay", onClick: closeGroupInfo, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Group Info" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoDraft, nickname: headerTitle, size: 76 }), _jsx("div", { className: "group-photo-actions", children: isGroupAdmin ? (_jsxs(_Fragment, { children: [_jsx("label", { className: "button-like ghost", htmlFor: "edit-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose picture" }), _jsx("input", { id: "edit-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
                                                             const file = e.target.files?.[0];
                                                             e.target.value = "";
                                                             chooseGroupPhoto(file);
