@@ -4,7 +4,7 @@
  * Uses Network-First for JavaScript scripts to prevent stale-cache lockups.
  */
 
-const CACHE_NAME = 'silent-key-pwa-v7.2.0';
+const CACHE_NAME = 'silent-key-pwa-v7.3.0';
 const PRECACHE_ASSETS = [
   '/',
   '/app.html',
@@ -41,17 +41,19 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // HTML navigation fallback (with SPA 404 fallback for localhost and offline)
+  // HTML navigation fallback (with SPA 404 & MIME-type fallback for localhost and offline)
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
         .then((networkRes) => {
-          if (!networkRes || networkRes.status === 404) {
-            return caches.match('/app.html').then((cached) => cached || networkRes);
+          const contentType = networkRes ? (networkRes.headers.get('content-type') || '') : '';
+          const isHtml = contentType.includes('text/html');
+          if (!networkRes || networkRes.status === 404 || !isHtml) {
+            return caches.match('/app.html').then((cached) => cached || fetch('/app.html'));
           }
           return networkRes;
         })
-        .catch(() => caches.match('/app.html').then((cached) => cached || caches.match('/')))
+        .catch(() => caches.match('/app.html').then((cached) => cached || fetch('/app.html')))
     );
     return;
   }

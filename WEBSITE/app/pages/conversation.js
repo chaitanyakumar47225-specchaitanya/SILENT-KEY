@@ -9,6 +9,7 @@ import { showMessageNotification } from "../utils/notifications.js";
 import Avatar from "../components/avatar.js";
 import EmojiPicker from "../components/emojipicker.js";
 import RetentionModal from "../components/retentionmodal.js";
+import WikipediaThemeModal from "../components/wikipediathememodal.js";
 import { formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js";
 import CustomNicknameModal from "../components/customnicknamemodal.js";
 import { getCustomNickname, getEffectiveNickname } from "../utils/customnicknames.js";
@@ -966,6 +967,22 @@ isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title
                 onSubmit: submitReport,
                 onCancel: () => setReportTarget(null) })), showWallpaperModal && _jsx(ChatWallpaperModal, { onClose: () => setShowWallpaperModal(false) }),
             showNicknameModal && otherUser && _jsx(CustomNicknameModal, { targetUser: otherUser, onClose: () => setShowNicknameModal(false) }),
+            showE2eeModal && _jsx("div", { className: "modal-overlay", onClick: () => setShowE2eeModal(false), children: _jsxs("div", { className: "modal e2ee-verify-modal", style: { maxWidth: "480px" }, onClick: (e) => e.stopPropagation(), children: [
+                _jsxs("div", { className: "modal-title", style: { display: "flex", alignItems: "center", gap: "8px", color: "#10b981" }, children: [
+                    _jsx("span", { children: "🔒" }),
+                    _jsx("span", { children: "End-to-End Encryption Verified" })
+                ] }),
+                _jsx("p", { className: "modal-body", style: { margin: "8px 0 16px 0", fontSize: "0.9rem", color: "var(--text)" }, children: "This conversation is secured with browser-native Web Crypto API end-to-end encryption. Only participants hold the private decryption keys." }),
+                _jsxs("div", { style: { display: "grid", gap: "8px", background: "var(--bg)", padding: "14px", borderRadius: "8px", border: "1px solid var(--border)", fontSize: "0.84rem", marginBottom: "16px" }, children: [
+                    _jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [_jsx("span", { style: { color: "var(--text-muted)" }, children: "Key Agreement:" }), _jsx("strong", { style: { color: "#38bdf8" }, children: "ECDH NIST P-256" })] }),
+                    _jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [_jsx("span", { style: { color: "var(--text-muted)" }, children: "Symmetric Cipher:" }), _jsx("strong", { style: { color: "#34d399" }, children: "AES-GCM 256-bit" })] }),
+                    _jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [_jsx("span", { style: { color: "var(--text-muted)" }, children: "Key Derivation:" }), _jsx("strong", { style: { color: "#a78bfa" }, children: "HKDF-SHA256" })] }),
+                    _jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [_jsx("span", { style: { color: "var(--text-muted)" }, children: "Keystore Isolation:" }), _jsx("strong", { style: { color: "#f59e0b" }, children: "Local IndexedDB" })] }),
+                    _jsxs("div", { style: { display: "flex", justifyContent: "space-between" }, children: [_jsx("span", { style: { color: "var(--text-muted)" }, children: "Server Access:" }), _jsx("strong", { style: { color: "#ef4444" }, children: "Zero Plaintext Visibility" })] })
+                ] }),
+                _jsx("div", { className: "modal-actions", children: _jsx("button", { type: "button", className: "button", onClick: () => setShowE2eeModal(false), children: "Done" }) })
+            ] }) }),
+            showWikiModal && _jsx(WikipediaThemeModal, { conversationId: id, onClose: () => setShowWikiModal(false), onApplied: () => setToast({ type: "success", message: "Custom Wikipedia theme updated for this chat." }) }),
             showRetentionModal && _jsx(RetentionModal, { currentRetentionMs: retentionMs, onSave: handleSaveRetention, onClose: () => setShowRetentionModal(false) }),
             toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

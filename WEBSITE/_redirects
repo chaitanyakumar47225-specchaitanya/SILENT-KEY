@@ -135,13 +135,20 @@ http://silent-key.netlify.app/*  https://silent-key.in/:splat 301!
 # ==============================================================================
 # 3. SINGLE-PAGE APPLICATION (SPA) ROUTES
 # ==============================================================================
+/login.html                     /app.html                   200
+/chat.html                      /app.html                   200
+/settings.html                  /app.html                   200
+/admin.html                     /app.html                   200
+/avatar.html                    /app.html                   200
+/setup.html                     /app.html                   200
+/success.html                   /app.html                   200
 /login                          /app.html                   200
 /setup                          /app.html                   200
 /success                        /app.html                   200
 /chat                           /app.html                   200
 /chat/*                         /app.html                   200
-/conversation                  /app.html                   200
-/conversation/*                /app.html                   200
+/conversation                   /app.html                   200
+/conversation/*                 /app.html                   200
 /settings                       /app.html                   200
 /avatar                         /app.html                   200
 /admin                          /app.html                   200

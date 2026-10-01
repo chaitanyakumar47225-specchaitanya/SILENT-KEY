@@ -139,6 +139,26 @@ def main():
             if "https://silent-key.in/" not in s_txt:
                 failed_assertions += 1
 
+            # 4. Test AEO, GEO & Structured Data on Homepage
+            with open(os.path.join(web_dir, "index.html"), "r", encoding="utf-8") as fp:
+                idx_txt = fp.read()
+            total_assertions += 4
+            if "application/ld+json" not in idx_txt:
+                failed_assertions += 1
+            if "SoftwareApplication" not in idx_txt:
+                failed_assertions += 1
+            if "FAQPage" not in idx_txt:
+                failed_assertions += 1
+            if 'name="geo.region"' not in idx_txt:
+                failed_assertions += 1
+
+            # 5. Test JavaScript Core Utilities
+            for util in ["customnicknames.js", "emojis.js", "theme.js", "qrcode.js", "retention.js"]:
+                up = os.path.join(web_dir, "app/utils", util)
+                total_assertions += 1
+                if not os.path.exists(up) or os.path.getsize(up) == 0:
+                    failed_assertions += 1
+
             elapsed = time.time() - start_time
             remaining = max(0, total_seconds - elapsed)
             elapsed_str = str(timedelta(seconds=int(elapsed)))

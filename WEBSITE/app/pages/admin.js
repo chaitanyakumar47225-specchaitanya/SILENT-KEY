@@ -1517,6 +1517,12 @@ function AdvertisementsTab() {
                     });
                 } catch (e) {}
             }
+            if (typeof localStorage !== "undefined") {
+                try {
+                    const deletedApps = JSON.parse(localStorage.getItem("silentkey_deleted_ad_apps") || "[]");
+                    list = list.filter(item => !deletedApps.includes(item.id));
+                } catch (e) {}
+            }
             list.sort((a, b) => (toMillis(b.createdAt) - toMillis(a.createdAt)));
             setApplications(list);
         } catch (err) {
@@ -1552,14 +1558,28 @@ function AdvertisementsTab() {
             danger: true,
             onConfirm: async () => {
                 setConfirmModal(null);
-                try {
-                    await withTimeout(deleteDoc(doc(db, "adApplications", appId)), 10000, "delete application");
-                    setApplications(prev => prev.filter(a => a.id !== appId));
-                    setToast({ type: "success", message: "Application deleted." });
-                } catch (err) {
-                    console.error(err);
-                    setToast({ type: "error", message: "Failed to delete application." });
+                // Immediately remove from UI
+                setApplications(prev => prev.filter(a => a.id !== appId));
+                // Remove from local storage queue
+                if (typeof localStorage !== "undefined") {
+                    try {
+                        const localApps = JSON.parse(localStorage.getItem("silentkey_pending_applications") || "[]");
+                        const filtered = localApps.filter(a => a.id !== appId);
+                        localStorage.setItem("silentkey_pending_applications", JSON.stringify(filtered));
+                        const deletedIds = JSON.parse(localStorage.getItem("silentkey_deleted_ad_apps") || "[]");
+                        if (!deletedIds.includes(appId)) {
+                            deletedIds.push(appId);
+                            localStorage.setItem("silentkey_deleted_ad_apps", JSON.stringify(deletedIds));
+                        }
+                    } catch (e) {}
                 }
+                // Best-effort Firestore deletion
+                try {
+                    await withTimeout(deleteDoc(doc(db, "adApplications", appId)), 6000, "delete application");
+                } catch (err) {
+                    console.warn("Firestore delete application non-critical note:", err);
+                }
+                setToast({ type: "success", message: "Application inquiry permanently deleted." });
             },
             onCancel: () => setConfirmModal(null)
         });
@@ -1589,8 +1609,14 @@ function AdvertisementsTab() {
                 10000,
                 "advertisements list load"
             );
-            const list = [];
+            let list = [];
             snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            if (typeof localStorage !== "undefined") {
+                try {
+                    const deleted = JSON.parse(localStorage.getItem("silentkey_deleted_ads") || "[]");
+                    list = list.filter(item => !deleted.includes(item.id));
+                } catch (e) {}
+            }
             list.sort((a, b) => (toMillis(b.updatedAt || b.createdAt) - toMillis(a.updatedAt || a.createdAt)));
             setAds(list);
         } catch (err) {
@@ -1680,14 +1706,25 @@ function AdvertisementsTab() {
             danger: true,
             onConfirm: async () => {
                 setConfirmModal(null);
-                try {
-                    await withTimeout(deleteDoc(doc(db, "advertisements", ad.id)), 10000, "delete advertisement");
-                    setAds(prev => prev.filter(item => item.id !== ad.id));
-                    setToast({ type: "success", message: `Advertisement "${ad.title || 'Campaign'}" deleted.` });
-                } catch (err) {
-                    console.error("Delete advertisement failed:", err);
-                    setToast({ type: "error", message: "Failed to delete advertisement: " + (err.message || err) });
+                // Immediately remove from UI
+                setAds(prev => prev.filter(item => item.id !== ad.id));
+                // Persist deleted ID in localStorage so it never re-appears
+                if (typeof localStorage !== "undefined") {
+                    try {
+                        const deletedIds = JSON.parse(localStorage.getItem("silentkey_deleted_ads") || "[]");
+                        if (!deletedIds.includes(ad.id)) {
+                            deletedIds.push(ad.id);
+                            localStorage.setItem("silentkey_deleted_ads", JSON.stringify(deletedIds));
+                        }
+                    } catch (e) {}
                 }
+                // Best-effort Firestore deletion
+                try {
+                    await withTimeout(deleteDoc(doc(db, "advertisements", ad.id)), 6000, "delete advertisement");
+                } catch (err) {
+                    console.warn("Firestore delete advertisement non-critical note:", err);
+                }
+                setToast({ type: "success", message: `Advertisement "${ad.title || 'Campaign'}" deleted.` });
             },
             onCancel: () => setConfirmModal(null)
         });

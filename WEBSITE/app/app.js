@@ -267,14 +267,25 @@ export default function App() {
 
     return (_jsx(ErrorBoundary, { children: _jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
         _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/login.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/app", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
         _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
+        _jsx(Route, { path: "/setup.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
+        _jsx(Route, { path: "/success.html", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
             _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
+            _jsx(Route, { path: "/chat.html", element: _jsx(Chat, {}) }),
             _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
+            _jsx(Route, { path: "/conversation", element: _jsx(Chat, {}) }),
+            _jsx(Route, { path: "/conversation/:id", element: _jsx(Conversation, {}) }),
             _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
+            _jsx(Route, { path: "/settings.html", element: _jsx(Settings, {}) }),
             _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
+            _jsx(Route, { path: "/avatar.html", element: _jsx(AvatarPage, {}) }),
             _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
+            _jsx(Route, { path: "/admin.html", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
         ] }),
         _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
     ] }) }) }));
