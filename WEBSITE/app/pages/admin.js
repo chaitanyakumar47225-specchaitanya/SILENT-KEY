@@ -126,6 +126,10 @@ function runExpiredMessageCleanupBatch() {
         for (const messageDoc of snap.docs) {
             scanned += 1;
             const message = messageDoc.data();
+            // Core Rule: Unseen messages MUST NOT be deleted!
+            if (!message.seenAt && !message.readAt) {
+                continue;
+            }
             const conversationId = message.conversationId || "";
             if (conversationId) {
                 const removedIds = removedByConversation.get(conversationId) || [];
@@ -1925,7 +1929,7 @@ function AdvertisementsTab() {
                                 _jsxs("span", { children: ["Rotation: ", _jsx("strong", { children: `${ad.rotationIntervalMs || 5000}ms` })] })
                             ] }),
                             _jsxs("div", { className: "admin-ad-actions", children: [
-                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => openPreviewModal(ad), children: "👁 Preview Live" }),
+                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => openPreview(ad), children: "👁 Preview Live" }),
                                 _jsx("button", { type: "button", className: "ghost sm", onClick: () => openEditModal(ad), children: "✏ Edit" }),
                                 _jsx("button", { type: "button", className: "danger sm", onClick: () => deleteAd(ad), children: "🗑 Delete" })
                             ] })

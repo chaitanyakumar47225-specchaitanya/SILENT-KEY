@@ -529,14 +529,15 @@ with open(qr_path, 'r', encoding='utf-8') as f:
 test('qrcode.js exports generateQrSvg', 'export function generateQrSvg' in qr_code_txt)
 test('qrcode.js has default export', 'export default' in qr_code_txt)
 
-# Test qrcodemodal.js and QrCodeModal.js
-for modal_name in ['qrcodemodal.js', 'QrCodeModal.js']:
-    mp = os.path.join(web_dir, 'app/components', modal_name)
-    test(f'app/components/{modal_name} exists', os.path.exists(mp))
-    with open(mp, 'r', encoding='utf-8') as f:
-        m_txt = f.read()
-    test(f'{modal_name} imports generateQrSvg', 'generateQrSvg' in m_txt)
-    test(f'{modal_name} has default export', 'export default function QrCodeModal' in m_txt)
+# Test qrcodemodal.js and canonical case-safety
+modal_name = 'qrcodemodal.js'
+mp = os.path.join(web_dir, 'app/components', modal_name)
+test(f'app/components/{modal_name} exists', os.path.exists(mp))
+with open(mp, 'r', encoding='utf-8') as f:
+    m_txt = f.read()
+test(f'{modal_name} imports generateQrSvg', 'generateQrSvg' in m_txt)
+test(f'{modal_name} has default export', 'export default function QrCodeModal' in m_txt)
+test('Case-duplicate elimination: QrCodeModal.js removed', not os.path.exists(os.path.join(web_dir, 'app/components/QrCodeModal.js')))
 
 # Test retentionmodal.js and retention.js
 ret_p = os.path.join(web_dir, 'app/utils/retention.js')
@@ -546,12 +547,13 @@ with open(ret_p, 'r', encoding='utf-8') as f:
 test('retention.js exports computeMessageExpiry', 'export function computeMessageExpiry' in ret_txt)
 test('retention.js exports formatRetentionLabel', 'export function formatRetentionLabel' in ret_txt)
 
-for rmodal_name in ['retentionmodal.js', 'RetentionModal.js']:
-    rmp = os.path.join(web_dir, 'app/components', rmodal_name)
-    test(f'app/components/{rmodal_name} exists', os.path.exists(rmp))
-    with open(rmp, 'r', encoding='utf-8') as f:
-        rm_txt = f.read()
-    test(f'{rmodal_name} has default export', 'export default function RetentionModal' in rm_txt)
+rmodal_name = 'retentionmodal.js'
+rmp = os.path.join(web_dir, 'app/components', rmodal_name)
+test(f'app/components/{rmodal_name} exists', os.path.exists(rmp))
+with open(rmp, 'r', encoding='utf-8') as f:
+    rm_txt = f.read()
+test(f'{rmodal_name} has default export', 'export default function RetentionModal' in rm_txt)
+test('Case-duplicate elimination: RetentionModal.js removed', not os.path.exists(os.path.join(web_dir, 'app/components/RetentionModal.js')))
 
 # Generate 500 deterministic SVG QR codes via node simulation
 qr_test_script = '''

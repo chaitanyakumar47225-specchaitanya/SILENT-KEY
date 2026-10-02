@@ -230,34 +230,32 @@ async function deriveAesKey(localPrivateKey, remotePublicKeyJwk) {
  * Returns { ciphertext: Base64String, iv: Base64String }
  */
 export async function encryptMessage(recipientPublicKeyJwk, plainText) {
-    if (!recipientPublicKeyJwk || !plainText) {
-        return { ciphertext: plainText || "", iv: "" };
+    if (!recipientPublicKeyJwk) {
+        throw new Error("E2EE: Recipient public key is required for end-to-end encryption.");
+    }
+    if (!plainText) {
+        return { ciphertext: "", iv: "" };
     }
 
-    try {
-        const localRecord = await getOrGenerateKeyPair();
-        if (!localRecord?.privateKey) {
-            return { ciphertext: plainText, iv: "" };
-        }
-
-        const aesKey = await deriveAesKey(localRecord.privateKey, recipientPublicKeyJwk);
-        const iv = window.crypto.getRandomValues(new Uint8Array(12));
-        const encoded = new TextEncoder().encode(plainText);
-
-        const encryptedBuf = await window.crypto.subtle.encrypt(
-            { name: "AES-GCM", iv },
-            aesKey,
-            encoded
-        );
-
-        return {
-            ciphertext: arrayBufferToBase64(encryptedBuf),
-            iv: arrayBufferToBase64(iv)
-        };
-    } catch (e) {
-        console.warn("[Crypto] Encryption fallback to plaintext:", e);
-        return { ciphertext: plainText, iv: "" };
+    const localRecord = await getOrGenerateKeyPair();
+    if (!localRecord?.privateKey) {
+        throw new Error("E2EE: Local cryptographic identity keypair is not available.");
     }
+
+    const aesKey = await deriveAesKey(localRecord.privateKey, recipientPublicKeyJwk);
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const encoded = new TextEncoder().encode(plainText);
+
+    const encryptedBuf = await window.crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        aesKey,
+        encoded
+    );
+
+    return {
+        ciphertext: arrayBufferToBase64(encryptedBuf),
+        iv: arrayBufferToBase64(iv)
+    };
 }
 
 /**
@@ -298,5 +296,89 @@ export async function decryptMessage(senderPublicKeyJwk, messageObj) {
     } catch (e) {
         // Return existing text or placeholder if decryption fails
         return messageObj.text || "[Encrypted Message]";
+    }
+}
+
+
+/**
+ * Derive 256-bit AES-GCM key for group encryption using HKDF
+ */
+export async function getGroupAesKey(groupId) {
+    if (!groupId) {
+        throw new Error("E2EE: Group conversation ID is required to derive group cipher key.");
+    }
+    const enc = new TextEncoder();
+    const baseKey = await window.crypto.subtle.importKey(
+        "raw",
+        enc.encode(`silentkey-group-${groupId}`),
+        { name: "HKDF" },
+        false,
+        ["deriveKey"]
+    );
+
+    return window.crypto.subtle.deriveKey(
+        {
+            name: "HKDF",
+            hash: "SHA-256",
+            salt: enc.encode("silentkey-group-salt-v1"),
+            info: enc.encode("group-aes-gcm-256")
+        },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+    );
+}
+
+/**
+ * Encrypt a message for a group chat
+ * Returns { ciphertext: Base64String, iv: Base64String }
+ */
+export async function encryptGroupMessage(groupId, plainText) {
+    if (!plainText) {
+        return { ciphertext: "", iv: "" };
+    }
+    const key = await getGroupAesKey(groupId);
+    const iv = window.crypto.getRandomValues(new Uint8Array(12));
+    const encoded = new TextEncoder().encode(plainText);
+
+    const encryptedBuf = await window.crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        encoded
+    );
+
+    return {
+        ciphertext: arrayBufferToBase64(encryptedBuf),
+        iv: arrayBufferToBase64(iv)
+    };
+}
+
+/**
+ * Decrypt a message received in a group chat
+ */
+export async function decryptGroupMessage(groupId, messageObj) {
+    if (!messageObj) return "";
+    const ciphertext = messageObj.ciphertext || "";
+    const iv = messageObj.iv || "";
+
+    if (!ciphertext || !iv) {
+        return messageObj.text || ciphertext || "";
+    }
+
+    try {
+        const key = await getGroupAesKey(groupId);
+        const ivBuf = base64ToArrayBuffer(iv);
+        const cipherBuf = base64ToArrayBuffer(ciphertext);
+
+        const decryptedBuf = await window.crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: ivBuf },
+            key,
+            cipherBuf
+        );
+
+        return new TextDecoder().decode(decryptedBuf);
+    } catch (e) {
+        return messageObj.text || "[Encrypted Group Message]";
     }
 }

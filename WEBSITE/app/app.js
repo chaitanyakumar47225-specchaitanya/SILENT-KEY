@@ -9,15 +9,15 @@ import withTimeout from "./utils/withtimeout.js";
 import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js";
 import Login from "./pages/login.js";
 
-const Layout = lazy(() => import("./components/Layout.js"));
-const ModerationScreen = lazy(() => import("./components/ModerationScreen.js"));
-const Setup = lazy(() => import("./pages/Setup.js"));
-const Success = lazy(() => import("./pages/Success.js"));
-const Chat = lazy(() => import("./pages/Chat.js"));
-const Conversation = lazy(() => import("./pages/Conversation.js"));
-const Settings = lazy(() => import("./pages/Settings.js"));
-const AvatarPage = lazy(() => import("./pages/AvatarPage.js"));
-const Admin = lazy(() => import("./pages/Admin.js"));
+const Layout = lazy(() => import("./components/layout.js"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js"));
+const Setup = lazy(() => import("./pages/setup.js"));
+const Success = lazy(() => import("./pages/success.js"));
+const Chat = lazy(() => import("./pages/chat.js"));
+const Conversation = lazy(() => import("./pages/conversation.js"));
+const Settings = lazy(() => import("./pages/settings.js"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js"));
+const Admin = lazy(() => import("./pages/admin.js"));
 
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
 const AUTH_STARTUP_FALLBACK_MS = 12000;
@@ -267,25 +267,17 @@ export default function App() {
 
     return (_jsx(ErrorBoundary, { children: _jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
         _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
-        _jsx(Route, { path: "/login.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
         _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
-        _jsx(Route, { path: "/app", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
         _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
-        _jsx(Route, { path: "/setup.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
-        _jsx(Route, { path: "/success.html", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
             _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
-            _jsx(Route, { path: "/chat.html", element: _jsx(Chat, {}) }),
             _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
             _jsx(Route, { path: "/conversation", element: _jsx(Chat, {}) }),
             _jsx(Route, { path: "/conversation/:id", element: _jsx(Conversation, {}) }),
             _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
-            _jsx(Route, { path: "/settings.html", element: _jsx(Settings, {}) }),
             _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
-            _jsx(Route, { path: "/avatar.html", element: _jsx(AvatarPage, {}) }),
             _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
-            _jsx(Route, { path: "/admin.html", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
         ] }),
         _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
     ] }) }) }));

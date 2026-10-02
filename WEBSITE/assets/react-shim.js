@@ -1,19 +1,41 @@
 import { c as ReactNS } from "./react-d7boyqcx.js";
+
 export default ReactNS;
+
+export const Activity = ReactNS.Activity;
 export const Children = ReactNS.Children;
+export const Component = ReactNS.Component;
 export const Fragment = ReactNS.Fragment;
+export const Profiler = ReactNS.Profiler;
+export const PureComponent = ReactNS.PureComponent;
 export const StrictMode = ReactNS.StrictMode;
-export const createElement = ReactNS.createElement;
+export const Suspense = ReactNS.Suspense;
+export const cloneElement = ReactNS.cloneElement;
 export const createContext = ReactNS.createContext;
+export const createElement = ReactNS.createElement;
+export const createRef = ReactNS.createRef;
 export const forwardRef = ReactNS.forwardRef;
+export const isValidElement = ReactNS.isValidElement;
+export const lazy = ReactNS.lazy;
 export const memo = ReactNS.memo;
+export const startTransition = ReactNS.startTransition;
+export const use = ReactNS.use;
+export const useActionState = ReactNS.useActionState;
 export const useCallback = ReactNS.useCallback;
 export const useContext = ReactNS.useContext;
+export const useDebugValue = ReactNS.useDebugValue;
+export const useDeferredValue = ReactNS.useDeferredValue;
 export const useEffect = ReactNS.useEffect;
+export const useEffectEvent = ReactNS.useEffectEvent;
+export const useId = ReactNS.useId;
+export const useImperativeHandle = ReactNS.useImperativeHandle;
+export const useInsertionEffect = ReactNS.useInsertionEffect;
 export const useLayoutEffect = ReactNS.useLayoutEffect;
 export const useMemo = ReactNS.useMemo;
+export const useOptimistic = ReactNS.useOptimistic;
+export const useReducer = ReactNS.useReducer;
 export const useRef = ReactNS.useRef;
 export const useState = ReactNS.useState;
-
-export const lazy = ReactNS.lazy;
-export const Suspense = ReactNS.Suspense;
+export const useSyncExternalStore = ReactNS.useSyncExternalStore;
+export const useTransition = ReactNS.useTransition;
+export const version = ReactNS.version;

@@ -1,12 +1,25 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { RETENTION_OPTIONS, formatRetentionLabel } from "../utils/retention.js";
+import { RETENTION_OPTIONS, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js";
 
 export default function RetentionModal({ currentRetentionMs, onSave, onClose }) {
-  const [selectedMs, setSelectedMs] = useState(currentRetentionMs || (7 * 24 * 60 * 60 * 1000));
+  const [selectedMs, setSelectedMs] = useState(currentRetentionMs || DEFAULT_RETENTION_MS);
+  const [customValue, setCustomValue] = useState("");
+  const [customUnit, setCustomUnit] = useState("seconds");
+  const [isCustom, setIsCustom] = useState(() => !RETENTION_OPTIONS.some(opt => opt.value === currentRetentionMs));
 
   const handleSave = () => {
-    if (onSave) onSave(selectedMs);
+    let finalMs = selectedMs;
+    if (isCustom) {
+      const num = parseInt(customValue, 10);
+      if (num && num > 0) {
+        if (customUnit === "seconds") finalMs = num * 1000;
+        else if (customUnit === "minutes") finalMs = num * 60 * 1000;
+        else if (customUnit === "hours") finalMs = num * 60 * 60 * 1000;
+        else if (customUnit === "days") finalMs = num * 24 * 60 * 60 * 1000;
+      }
+    }
+    if (onSave) onSave(finalMs);
     if (onClose) onClose();
   };
 
@@ -16,11 +29,12 @@ export default function RetentionModal({ currentRetentionMs, onSave, onClose }) 
     children: _jsxs("div", {
       className: "modal-card",
       onClick: (e) => e.stopPropagation(),
+      style: { maxWidth: "480px" },
       children: [
         _jsxs("div", {
           className: "modal-header",
           children: [
-            _jsx("h3", { children: "Message Disappearing Timer" }),
+            _jsx("h3", { children: "⏱️ Disappearing Messages Timer" }),
             _jsx("button", {
               type: "button",
               className: "ghost sm icon-only",
@@ -35,35 +49,103 @@ export default function RetentionModal({ currentRetentionMs, onSave, onClose }) 
           style: { display: "flex", flexDirection: "column", gap: "12px", padding: "16px 0" },
           children: [
             _jsx("p", {
-              style: { fontSize: "0.88rem", color: "#94a3b8", margin: 0 },
-              children: "Choose how long new messages remain visible before being automatically purged:"
+              style: { fontSize: "0.85rem", color: "#94a3b8", margin: 0, lineHeight: 1.5 },
+              children: "Messages will disappear after being read/seen by the recipient. The retention timer strictly begins at seenAt/readAt, NOT at send time."
             }),
-            _jsx("div", {
-              style: { display: "flex", flexDirection: "column", gap: "8px", marginTop: "8px" },
-              children: RETENTION_OPTIONS.map((opt) => (
+            _jsxs("div", {
+              style: { display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" },
+              children: [
+                ...RETENTION_OPTIONS.map((opt) => (
+                  _jsxs("label", {
+                    key: opt.value,
+                    style: {
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "10px 14px",
+                      borderRadius: "8px",
+                      background: (!isCustom && selectedMs === opt.value) ? "rgba(37,99,235,0.15)" : "#14171d",
+                      border: `1px solid ${(!isCustom && selectedMs === opt.value) ? "#2563eb" : "rgba(255,255,255,0.08)"}`,
+                      cursor: "pointer"
+                    },
+                    children: [
+                      _jsx("span", { style: { fontWeight: 500, color: "#f8fafc", fontSize: "0.9rem" }, children: opt.label }),
+                      _jsx("input", {
+                        type: "radio",
+                        name: "retention_timer",
+                        checked: !isCustom && selectedMs === opt.value,
+                        onChange: () => {
+                          setSelectedMs(opt.value);
+                          setIsCustom(false);
+                        }
+                      })
+                    ]
+                  })
+                )),
                 _jsxs("label", {
-                  key: opt.value,
                   style: {
                     display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    padding: "12px 14px",
+                    flexDirection: "column",
+                    gap: "8px",
+                    padding: "10px 14px",
                     borderRadius: "8px",
-                    background: selectedMs === opt.value ? "rgba(37,99,235,0.15)" : "#14171d",
-                    border: `1px solid ${selectedMs === opt.value ? "#2563eb" : "rgba(255,255,255,0.08)"}`,
+                    background: isCustom ? "rgba(37,99,235,0.15)" : "#14171d",
+                    border: `1px solid ${isCustom ? "#2563eb" : "rgba(255,255,255,0.08)"}`,
                     cursor: "pointer"
                   },
                   children: [
-                    _jsx("span", { style: { fontWeight: 500, color: "#f8fafc" }, children: opt.label }),
-                    _jsx("input", {
-                      type: "radio",
-                      name: "retention_timer",
-                      checked: selectedMs === opt.value,
-                      onChange: () => setSelectedMs(opt.value)
+                    _jsxs("div", {
+                      style: { display: "flex", alignItems: "center", justifyContent: "space-between" },
+                      children: [
+                        _jsx("span", { style: { fontWeight: 500, color: "#f8fafc", fontSize: "0.9rem" }, children: "Custom duration" }),
+                        _jsx("input", {
+                          type: "radio",
+                          name: "retention_timer",
+                          checked: isCustom,
+                          onChange: () => setIsCustom(true)
+                        })
+                      ]
+                    }),
+                    isCustom && _jsxs("div", {
+                      style: { display: "flex", gap: "8px", marginTop: "4px" },
+                      children: [
+                        _jsx("input", {
+                          type: "number",
+                          min: "1",
+                          placeholder: "e.g. 10",
+                          value: customValue,
+                          onChange: (e) => setCustomValue(e.target.value),
+                          style: {
+                            flex: 1,
+                            padding: "8px 10px",
+                            background: "#0b0e14",
+                            border: "1px solid var(--border)",
+                            borderRadius: "6px",
+                            color: "var(--text)"
+                          }
+                        }),
+                        _jsxs("select", {
+                          value: customUnit,
+                          onChange: (e) => setCustomUnit(e.target.value),
+                          style: {
+                            padding: "8px 10px",
+                            background: "#0b0e14",
+                            border: "1px solid var(--border)",
+                            borderRadius: "6px",
+                            color: "var(--text)"
+                          },
+                          children: [
+                            _jsx("option", { value: "seconds", children: "Seconds" }),
+                            _jsx("option", { value: "minutes", children: "Minutes" }),
+                            _jsx("option", { value: "hours", children: "Hours" }),
+                            _jsx("option", { value: "days", children: "Days" })
+                          ]
+                        })
+                      ]
                     })
                   ]
                 })
-              ))
+              ]
             })
           ]
         }),
@@ -80,7 +162,7 @@ export default function RetentionModal({ currentRetentionMs, onSave, onClose }) 
               type: "button",
               className: "primary",
               onClick: handleSave,
-              children: "Apply Setting"
+              children: "Apply Timer"
             })
           ]
         })
