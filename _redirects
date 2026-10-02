@@ -133,6 +133,7 @@ http://silent-key.netlify.app/*  https://silent-key.in/:splat 301!
 /index.html                     /                           301
 
 # ==============================================================================
+# ==============================================================================
 # 3. SINGLE-PAGE APPLICATION (SPA) ROUTES
 # ==============================================================================
 /login                          /app.html                   200
@@ -140,15 +141,14 @@ http://silent-key.netlify.app/*  https://silent-key.in/:splat 301!
 /success                        /app.html                   200
 /chat                           /app.html                   200
 /chat/*                         /app.html                   200
-/conversation                  /app.html                   200
-/conversation/*                /app.html                   200
+/conversation                   /app.html                   200
+/conversation/*                 /app.html                   200
 /settings                       /app.html                   200
 /avatar                         /app.html                   200
 /admin                          /app.html                   200
 /app                            /app.html                   200
 /app/*                          /app.html                   200
 
-# ==============================================================================
 # 4. PUBLIC PAGES & CLEAN URL ROUTING (Resolves both /page and /page.html)
 # ==============================================================================
 /contact                        /contact.html               200

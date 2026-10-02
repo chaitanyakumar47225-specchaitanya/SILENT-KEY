@@ -70,9 +70,13 @@ service cloud.firestore {
     }
 
     function validMessageExpiry() {
-      return request.resource.data.expiresAt is timestamp
-        && request.resource.data.expiresAt > request.time
-        && request.resource.data.expiresAt <= request.time + duration.value(8, 'd');
+      return (!('expiresAt' in request.resource.data)
+        || request.resource.data.expiresAt == null
+        || (
+          request.resource.data.expiresAt is timestamp
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(31, 'd')
+        ));
     }
 
     function messageWithinEditWindow() {
@@ -83,7 +87,7 @@ service cloud.firestore {
     function validReactionChange() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
         && request.resource.data.reactions is map
-        && request.resource.data.reactions[uid()] in ['👍', '❤️', '😂', '😮', '😢']
+        && request.resource.data.reactions[uid()] is string && request.resource.data.reactions[uid()].size() > 0 && request.resource.data.reactions[uid()].size() <= 32
         && (
           (!('reactions' in resource.data)
             && request.resource.data.reactions.keys().hasOnly([uid()]))
@@ -150,7 +154,8 @@ service cloud.firestore {
         && (!('clearedAt' in request.resource.data) || request.resource.data.clearedAt is map)
         && request.resource.data.keys().hasOnly([
           'type', 'participants', 'createdAt', 'lastMessage', 'lastMessageAt',
-          'lastSenderId', 'lastMessageId', 'unread', 'readAt', 'clearedAt', 'hiddenFor', 'blockedBy'
+          'lastSenderId', 'lastMessageId', 'unread', 'readAt', 'clearedAt', 'hiddenFor', 'blockedBy',
+          'retentionMs', 'expirationPolicy'
         ]);
     }
 
@@ -177,7 +182,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly([
           'type', 'name', 'photoURL', 'createdBy', 'admins', 'participants', 'createdAt',
           'lastMessage', 'lastMessageAt', 'lastMessageId', 'lastSenderId', 'unread', 'readAt',
-          'clearedAt', 'hiddenFor', 'blockedBy'
+          'clearedAt', 'hiddenFor', 'blockedBy', 'groupKeys', 'retentionMs', 'expirationPolicy'
         ]);
     }
 
@@ -202,6 +207,7 @@ service cloud.firestore {
         && request.resource.data.unread is map
         && request.resource.data.readAt is map
         && (!('clearedAt' in request.resource.data) || request.resource.data.clearedAt is map)
+        && (!('groupKeys' in request.resource.data) || request.resource.data.groupKeys is map)
         && validGroupPhoto(request.resource.data);
     }
 
@@ -219,9 +225,10 @@ service cloud.firestore {
         && data.lastSeen is timestamp
         && data.lastLogin is timestamp
         && data.online is bool
+        && (!('publicKey' in data) || data.publicKey is map)
         && data.keys().hasOnly([
           'uid', 'email', 'photoURL', 'nickname', 'skid', 'blocked',
-          'suspendedUntil', 'hasSeenTutorial', 'createdAt', 'lastSeen', 'lastLogin', 'online'
+          'suspendedUntil', 'hasSeenTutorial', 'createdAt', 'lastSeen', 'lastLogin', 'online', 'publicKey'
         ]);
     }
 
@@ -324,7 +331,7 @@ service cloud.firestore {
         && userId == uid()
         && accountAllowed()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'nickname', 'photoURL', 'hasSeenTutorial', 'lastSeen', 'lastLogin', 'online'
+          'nickname', 'photoURL', 'hasSeenTutorial', 'lastSeen', 'lastLogin', 'online', 'publicKey'
         ])
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nickname'])
@@ -366,8 +373,15 @@ service cloud.firestore {
         && request.resource.data.participants == resource.data.participants
         && request.resource.data.type == resource.data.type
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'hiddenFor', 'lastMessage', 'lastMessageAt', 'lastMessageId', 'lastSenderId', 'unread', 'readAt'
-        ]);
+          'hiddenFor', 'lastMessage', 'lastMessageAt', 'lastMessageId', 'lastSenderId', 'unread', 'readAt', 'retentionMs', 'expirationPolicy'
+        ])
+        && (!('lastMessage' in request.resource.data) || (request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 4000))
+        && (!('lastSenderId' in request.resource.data) || (request.resource.data.lastSenderId is string && request.resource.data.lastSenderId in resource.data.participants))
+        && (!('lastMessageId' in request.resource.data) || (request.resource.data.lastMessageId is string && request.resource.data.lastMessageId.size() <= 128))
+        && (!('hiddenFor' in request.resource.data) || (request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() <= 30))
+        && (!('unread' in request.resource.data) || request.resource.data.unread is map)
+        && (!('readAt' in request.resource.data) || request.resource.data.readAt is map)
+        && (!('retentionMs' in request.resource.data) || (request.resource.data.retentionMs is int && request.resource.data.retentionMs >= 0));
 
       allow update: if signedIn()
         && accountAllowed()
@@ -449,20 +463,37 @@ service cloud.firestore {
         && request.resource.data.senderId == uid()
         && participant(request.resource.data.conversationId)
         && conversationOpen(request.resource.data.conversationId)
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 4000
+        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000))
+        && (!('ciphertext' in request.resource.data) || (request.resource.data.ciphertext is string && request.resource.data.ciphertext.size() <= 20000))
+        && (!('iv' in request.resource.data) || (request.resource.data.iv is string && request.resource.data.iv.size() <= 100))
+        && (!('senderUid' in request.resource.data) || request.resource.data.senderUid == uid())
+        && (('text' in request.resource.data) || ('ciphertext' in request.resource.data))
         && request.resource.data.deletedFor is list
         && request.resource.data.deletedFor.size() == 0
         && request.resource.data.reactions is map
         && request.resource.data.unsent == false
         && request.resource.data.editedAt == null
+        && (!('retentionMs' in request.resource.data) || (request.resource.data.retentionMs is int && request.resource.data.retentionMs >= 0))
+        && (!('seenAt' in request.resource.data) || request.resource.data.seenAt == null)
+        && (!('readAt' in request.resource.data) || request.resource.data.readAt == null)
         && validMessageExpiry()
         && validReplyReference()
         && request.resource.data.keys().hasOnly([
-          'conversationId', 'senderId', 'text', 'createdAt', 'expiresAt',
-          'deletedFor', 'reactions', 'editedAt', 'unsent', 'replyTo'
+          'conversationId', 'senderId', 'senderUid', 'text', 'ciphertext', 'iv', 'createdAt', 'expiresAt',
+          'retentionMs', 'seenAt', 'readAt', 'deletedFor', 'reactions', 'editedAt', 'unsent', 'replyTo'
         ]);
+
+      // Recipient marks message as seen/read, activating the retention countdown
+      allow update: if signedIn()
+        && accountAllowed()
+        && participant(resource.data.conversationId)
+        && resource.data.senderId != uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seenAt', 'readAt', 'expiresAt'])
+        && (!('seenAt' in resource.data) || resource.data.seenAt == null)
+        && request.resource.data.seenAt is timestamp
+        && request.resource.data.readAt is timestamp
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time;
 
       allow update, delete: if isAdmin();
 
@@ -486,10 +517,10 @@ service cloud.firestore {
         && participant(resource.data.conversationId)
         && resource.data.senderId == uid()
         && messageWithinEditWindow()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
-        && request.resource.data.text is string
-        && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 4000
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'ciphertext', 'iv', 'editedAt'])
+        && (!('text' in request.resource.data) || (request.resource.data.text is string && request.resource.data.text.size() <= 4000))
+        && (!('ciphertext' in request.resource.data) || (request.resource.data.ciphertext is string && request.resource.data.ciphertext.size() <= 20000))
+        && (!('iv' in request.resource.data) || (request.resource.data.iv is string && request.resource.data.iv.size() <= 100))
         && request.resource.data.editedAt is timestamp;
 
       allow update: if signedIn()
@@ -526,11 +557,13 @@ service cloud.firestore {
     match /reports/{reportId} {
       allow create: if signedIn()
         && accountAllowed()
-        && request.resource.data.reporterId == uid()
+        && (request.resource.data.reporterId == uid() || request.resource.data.reportingUserId == uid())
+        && (!('reportedPlaintext' in request.resource.data) || (request.resource.data.reportedPlaintext is string && request.resource.data.reportedPlaintext.size() <= 50000))
+        && (!('timestamp' in request.resource.data) || request.resource.data.timestamp is timestamp)
         && request.resource.data.keys().hasOnly([
-          'reporterId', 'reporterSkid', 'reportedUid', 'reportedSkid',
+          'reporterId', 'reportingUserId', 'reporterSkid', 'reportedUid', 'reportedUserId', 'reportedSkid',
           'conversationId', 'messageId', 'reason', 'note', 'status',
-          'actionTaken', 'reviewedAt', 'reviewedBy', 'createdAt'
+          'actionTaken', 'reviewedAt', 'reviewedBy', 'createdAt', 'timestamp', 'reportedPlaintext'
         ]);
 
       allow read, update, delete: if isAdmin();

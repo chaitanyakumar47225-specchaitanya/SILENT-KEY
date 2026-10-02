@@ -1,12 +1,13 @@
+import { getOrGenerateKeyPair } from "../utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
-import withTimeout from "../utils/withTimeout.js";
-import generateSkId from "../utils/generateId.js";
-import { getGoogleProfilePhoto } from "../utils/googleProfilePhoto.js";
-import Avatar from "../components/Avatar.js";
+import withTimeout from "../utils/withtimeout.js";
+import generateSkId from "../utils/generateid.js";
+import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js";
+import Avatar from "../components/avatar.js";
 
 function normalizeNickname(value) {
     return String(value || "").replace(/\s+/g, " ").trim();
@@ -121,7 +122,9 @@ export default function Setup() {
             }
 
             const skid = await getUniqueSkId();
+            const keyPair = await getOrGenerateKeyPair().catch(() => null);
             const profileData = {
+                publicKey: keyPair?.publicKeyJwk || null,
                 uid: user.uid,
                 email: user.email || existingData.email || "",
                 photoURL: googlePhotoURL || existingData.photoURL || "",

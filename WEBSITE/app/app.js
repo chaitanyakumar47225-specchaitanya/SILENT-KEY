@@ -1,22 +1,23 @@
+import { ensureUserCryptoKey } from "./utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, lazy, Suspense, Component } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db } from "./firebase.js";
-import withTimeout from "./utils/withTimeout.js";
-import { getGoogleProfilePhoto } from "./utils/googleProfilePhoto.js";
-import Login from "./pages/Login.js";
+import withTimeout from "./utils/withtimeout.js";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js";
+import Login from "./pages/login.js";
 
-const Layout = lazy(() => import("./components/Layout.js"));
-const ModerationScreen = lazy(() => import("./components/ModerationScreen.js"));
-const Setup = lazy(() => import("./pages/Setup.js"));
-const Success = lazy(() => import("./pages/Success.js"));
-const Chat = lazy(() => import("./pages/Chat.js"));
-const Conversation = lazy(() => import("./pages/Conversation.js"));
-const Settings = lazy(() => import("./pages/Settings.js"));
-const AvatarPage = lazy(() => import("./pages/AvatarPage.js"));
-const Admin = lazy(() => import("./pages/Admin.js"));
+const Layout = lazy(() => import("./components/layout.js"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js"));
+const Setup = lazy(() => import("./pages/setup.js"));
+const Success = lazy(() => import("./pages/success.js"));
+const Chat = lazy(() => import("./pages/chat.js"));
+const Conversation = lazy(() => import("./pages/conversation.js"));
+const Settings = lazy(() => import("./pages/settings.js"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js"));
+const Admin = lazy(() => import("./pages/admin.js"));
 
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
 const AUTH_STARTUP_FALLBACK_MS = 12000;
@@ -30,6 +31,38 @@ function AuthErrorScreen() {
         _jsx("button", { type: "button", onClick: () => window.location.reload(), children: "Refresh" }),
         _jsx("button", { type: "button", className: "auth-submit-secondary", onClick: () => { window.location.href = "/login"; }, children: "Return to sign in" }),
     ] }) }));
+}
+
+class ErrorBoundary extends Component {
+    constructor(props) {
+        super(props);
+        this.state = { hasError: false, error: null };
+    }
+    static getDerivedStateFromError(error) {
+        return { hasError: true, error };
+    }
+    componentDidCatch(error, errorInfo) {
+        console.error("[Silent Key] UI render crash caught by ErrorBoundary:", error, errorInfo);
+    }
+    render() {
+        if (this.state.hasError) {
+            return _jsxs("div", {
+                className: "page",
+                style: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minHeight: "80vh", padding: "24px", textAlign: "center" },
+                children: [
+                    _jsx("div", { style: { fontSize: "48px", marginBottom: "16px" }, children: "⚠️" }),
+                    _jsx("h2", { style: { color: "var(--text)", fontSize: "1.4rem", marginBottom: "8px" }, children: "Something went wrong loading this screen" }),
+                    _jsx("p", { style: { color: "var(--text-muted)", maxWidth: "420px", marginBottom: "20px" }, children: "A rendering issue occurred. Click refresh or return to your chats." }),
+                    _jsxs("div", { style: { display: "flex", gap: "10px" }, children: [
+                        _jsx("button", { type: "button", className: "primary", onClick: () => window.location.reload(), children: "Refresh Page" }),
+                        _jsx("button", { type: "button", className: "secondary", onClick: () => { window.location.href = "/chat"; }, children: "Back to Chats" })
+                    ] }),
+                    this.state.error && _jsx("pre", { style: { marginTop: "24px", padding: "12px", background: "rgba(0,0,0,0.5)", borderRadius: "8px", fontSize: "0.75rem", color: "#f87171", maxWidth: "90vw", overflowX: "auto" }, children: String(this.state.error.stack || this.state.error) })
+                ]
+            });
+        }
+        return this.props.children;
+    }
 }
 
 function Loading() {
@@ -161,6 +194,7 @@ export default function App() {
                 if (googlePhotoURL && !data.photoURL)
                     profilePatch.photoURL = googlePhotoURL;
 
+                ensureUserCryptoKey(firebaseUser.uid, data, db).catch((err) => console.warn("[E2EE] Key sync error:", err));
                 updateDoc(userRef, profilePatch).catch((error) => {
                     console.warn("Profile presence update failed:", error);
                 });
@@ -224,24 +258,27 @@ export default function App() {
         return _jsx(AuthErrorScreen, {});
 
     if (authState === "setup") {
-        return (_jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
+        return (_jsx(ErrorBoundary, { children: _jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
             _jsx(Route, { path: "/setup", element: user ? _jsx(Setup, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
             _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
             _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/setup", replace: true }) }),
-        ] }) }));
+        ] }) }) }));
     }
 
-    return (_jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
+    return (_jsx(ErrorBoundary, { children: _jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
         _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Login, {}) }),
         _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: "/chat", replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
         _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
             _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
             _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
+            _jsx(Route, { path: "/conversation", element: _jsx(Chat, {}) }),
+            _jsx(Route, { path: "/conversation/:id", element: _jsx(Conversation, {}) }),
             _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
             _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
             _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
         ] }),
         _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
-    ] }) }));
+    ] }) }) }));
 }

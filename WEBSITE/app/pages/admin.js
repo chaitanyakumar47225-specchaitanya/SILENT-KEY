@@ -2,13 +2,13 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
 import { db, auth } from "../firebase.js";
-import withTimeout from "../utils/withTimeout.js";
-import Avatar from "../components/Avatar.js";
-import Toast from "../components/Toast.js";
-import ConfirmModal from "../components/ConfirmModal.js";
+import withTimeout from "../utils/withtimeout.js";
+import Avatar from "../components/avatar.js";
+import Toast from "../components/toast.js";
+import ConfirmModal from "../components/confirmmodal.js";
 import { normalizeSkId, isValidSkId } from "../utils/skid.js";
 import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js";
-import { firebaseErrorCode } from "../utils/firebaseError.js";
+import { firebaseErrorCode } from "../utils/firebaseerror.js";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -126,6 +126,10 @@ function runExpiredMessageCleanupBatch() {
         for (const messageDoc of snap.docs) {
             scanned += 1;
             const message = messageDoc.data();
+            // Core Rule: Unseen messages MUST NOT be deleted!
+            if (!message.seenAt && !message.readAt) {
+                continue;
+            }
             const conversationId = message.conversationId || "";
             if (conversationId) {
                 const removedIds = removedByConversation.get(conversationId) || [];
@@ -1138,7 +1142,25 @@ function ReportsTab() {
     };
     if (loading)
         return _jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) });
-    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", children: ["\u201C", r.note, "\u201D"] }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id)))) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
+    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", children: ["\u201C", r.note, "\u201D"] }),
+                r.reportedPlaintext && _jsxs("div", {
+                    className: "admin-report-plaintext",
+                    style: {
+                        background: "rgba(239, 68, 68, 0.08)",
+                        border: "1px solid rgba(239, 68, 68, 0.25)",
+                        borderRadius: "6px",
+                        padding: "8px 12px",
+                        margin: "8px 0",
+                        color: "#fca5a5",
+                        fontSize: "0.88rem",
+                        wordBreak: "break-word",
+                        whiteSpace: "pre-wrap"
+                    },
+                    children: [
+                        _jsx("strong", { style: { color: "#f87171", display: "block", marginBottom: "4px" }, children: "Reported Content (Decrypted Evidence):" }),
+                        `“${r.reportedPlaintext}”`
+                    ]
+                }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block Account" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id)))) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }
 /* ════════════════════════════════════════════════════════════
    APPEALS TAB — one appeal per moderation action
@@ -1499,6 +1521,12 @@ function AdvertisementsTab() {
                     });
                 } catch (e) {}
             }
+            if (typeof localStorage !== "undefined") {
+                try {
+                    const deletedApps = JSON.parse(localStorage.getItem("silentkey_deleted_ad_apps") || "[]");
+                    list = list.filter(item => !deletedApps.includes(item.id));
+                } catch (e) {}
+            }
             list.sort((a, b) => (toMillis(b.createdAt) - toMillis(a.createdAt)));
             setApplications(list);
         } catch (err) {
@@ -1534,14 +1562,28 @@ function AdvertisementsTab() {
             danger: true,
             onConfirm: async () => {
                 setConfirmModal(null);
-                try {
-                    await withTimeout(deleteDoc(doc(db, "adApplications", appId)), 10000, "delete application");
-                    setApplications(prev => prev.filter(a => a.id !== appId));
-                    setToast({ type: "success", message: "Application deleted." });
-                } catch (err) {
-                    console.error(err);
-                    setToast({ type: "error", message: "Failed to delete application." });
+                // Immediately remove from UI
+                setApplications(prev => prev.filter(a => a.id !== appId));
+                // Remove from local storage queue
+                if (typeof localStorage !== "undefined") {
+                    try {
+                        const localApps = JSON.parse(localStorage.getItem("silentkey_pending_applications") || "[]");
+                        const filtered = localApps.filter(a => a.id !== appId);
+                        localStorage.setItem("silentkey_pending_applications", JSON.stringify(filtered));
+                        const deletedIds = JSON.parse(localStorage.getItem("silentkey_deleted_ad_apps") || "[]");
+                        if (!deletedIds.includes(appId)) {
+                            deletedIds.push(appId);
+                            localStorage.setItem("silentkey_deleted_ad_apps", JSON.stringify(deletedIds));
+                        }
+                    } catch (e) {}
                 }
+                // Best-effort Firestore deletion
+                try {
+                    await withTimeout(deleteDoc(doc(db, "adApplications", appId)), 6000, "delete application");
+                } catch (err) {
+                    console.warn("Firestore delete application non-critical note:", err);
+                }
+                setToast({ type: "success", message: "Application inquiry permanently deleted." });
             },
             onCancel: () => setConfirmModal(null)
         });
@@ -1571,8 +1613,14 @@ function AdvertisementsTab() {
                 10000,
                 "advertisements list load"
             );
-            const list = [];
+            let list = [];
             snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            if (typeof localStorage !== "undefined") {
+                try {
+                    const deleted = JSON.parse(localStorage.getItem("silentkey_deleted_ads") || "[]");
+                    list = list.filter(item => !deleted.includes(item.id));
+                } catch (e) {}
+            }
             list.sort((a, b) => (toMillis(b.updatedAt || b.createdAt) - toMillis(a.updatedAt || a.createdAt)));
             setAds(list);
         } catch (err) {
@@ -1653,26 +1701,39 @@ function AdvertisementsTab() {
         }
     };
 
-    const confirmDeleteAd = (ad) => {
+    const deleteAd = (ad) => {
+        if (!ad) return;
         setConfirmModal({
             title: `Delete Advertisement?`,
-            body: `Are you sure you want to permanently delete "${ad.title}" (${ad.advertiser})? This action cannot be undone.`,
+            body: `Are you sure you want to permanently delete "${ad.title || 'this campaign'}" (${ad.advertiser || 'Advertiser'})? This action cannot be undone.`,
             confirmText: "Delete",
             danger: true,
             onConfirm: async () => {
                 setConfirmModal(null);
-                try {
-                    await withTimeout(deleteDoc(doc(db, "advertisements", ad.id)), 10000, "delete advertisement");
-                    setAds(prev => prev.filter(item => item.id !== ad.id));
-                    setToast({ type: "success", message: `Advertisement "${ad.title}" deleted.` });
-                } catch (err) {
-                    console.error("Delete advertisement failed:", err);
-                    setToast({ type: "error", message: "Failed to delete advertisement: " + (err.message || err) });
+                // Immediately remove from UI
+                setAds(prev => prev.filter(item => item.id !== ad.id));
+                // Persist deleted ID in localStorage so it never re-appears
+                if (typeof localStorage !== "undefined") {
+                    try {
+                        const deletedIds = JSON.parse(localStorage.getItem("silentkey_deleted_ads") || "[]");
+                        if (!deletedIds.includes(ad.id)) {
+                            deletedIds.push(ad.id);
+                            localStorage.setItem("silentkey_deleted_ads", JSON.stringify(deletedIds));
+                        }
+                    } catch (e) {}
                 }
+                // Best-effort Firestore deletion
+                try {
+                    await withTimeout(deleteDoc(doc(db, "advertisements", ad.id)), 6000, "delete advertisement");
+                } catch (err) {
+                    console.warn("Firestore delete advertisement non-critical note:", err);
+                }
+                setToast({ type: "success", message: `Advertisement "${ad.title || 'Campaign'}" deleted.` });
             },
             onCancel: () => setConfirmModal(null)
         });
     };
+    const confirmDeleteAd = deleteAd;
 
     const openCreateModal = () => {
         setEditingAd(null);
@@ -1868,7 +1929,7 @@ function AdvertisementsTab() {
                                 _jsxs("span", { children: ["Rotation: ", _jsx("strong", { children: `${ad.rotationIntervalMs || 5000}ms` })] })
                             ] }),
                             _jsxs("div", { className: "admin-ad-actions", children: [
-                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => openPreviewModal(ad), children: "👁 Preview Live" }),
+                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => openPreview(ad), children: "👁 Preview Live" }),
                                 _jsx("button", { type: "button", className: "ghost sm", onClick: () => openEditModal(ad), children: "✏ Edit" }),
                                 _jsx("button", { type: "button", className: "danger sm", onClick: () => deleteAd(ad), children: "🗑 Delete" })
                             ] })

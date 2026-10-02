@@ -5,6 +5,7 @@ import { signOut } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
 import Avatar from "./avatar.js";
+import { cycleNextTheme } from "../utils/theme.js";
 
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
 
@@ -205,11 +206,11 @@ export default function Sidebar({ profile }) {
                     _jsx("div", { className: "sidebar-brand-sub", children: "Private messaging" })
                 ] })
             ] }),
-            profile && (_jsxs("div", { className: "sidebar-profile", children: [
+            profile && (_jsxs("div", { className: "sidebar-profile", title: `Nickname: ${profile.nickname} (mutable) · SK-ID: ${profile.skid} (permanent)`, children: [
                 _jsx(Avatar, { photoURL: profile.photoURL, nickname: profile.nickname, size: 34, online: true }),
                 _jsxs("div", { className: "sidebar-profile-info", children: [
-                    _jsx("div", { className: "sidebar-profile-name", children: profile.nickname }),
-                    _jsx("div", { className: "sidebar-profile-skid", children: profile.skid })
+                    _jsx("div", { className: "sidebar-profile-name", title: "Nickname", children: profile.nickname }),
+                    _jsx("div", { className: "sidebar-profile-skid", title: "Permanent SK-ID", children: profile.skid })
                 ] })
             ] })),
             _jsxs("nav", { className: "sidebar-nav", children: [
@@ -217,6 +218,7 @@ export default function Sidebar({ profile }) {
                 _jsxs("button", { className: `sidebar-nav-item ${at("/settings") ? "active" : ""}`, onClick: () => go("/settings"), children: [ICONS.settings, _jsx("span", { children: "Settings" })] }),
                 _jsxs("button", { className: `sidebar-nav-item ${at("/avatar") ? "active" : ""}`, onClick: () => go("/avatar"), children: [ICONS.profile, _jsx("span", { children: "Profile Photo" })] }),
                 isAdmin && (_jsxs("button", { className: `sidebar-nav-item nav-admin ${at("/admin") ? "active" : ""}`, onClick: () => go("/admin"), children: [ICONS.admin, _jsx("span", { children: "Admin" })] })),
+                _jsxs("button", { type: "button", className: "sidebar-nav-item", onClick: cycleNextTheme, title: "Cycle App Theme", children: [_jsx("span", { style: { fontSize: "16px" }, children: "🎨" }), _jsx("span", { children: "Theme" })] }),
                 _jsx(SidebarAdCard, {})
             ] }),
             _jsx("div", { className: "sidebar-footer", children: _jsxs("button", { className: "sidebar-nav-item nav-danger sidebar-nav-full", onClick: handleLogout, children: [ICONS.logout, _jsx("span", { children: "Logout" })] }) })
