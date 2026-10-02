@@ -613,7 +613,7 @@ export default function Conversation() {
             const batch = writeBatch(db);
             batch.set(messageRef, messageDoc);
             const conversationPatch = {
-                lastMessage: ciphertext ? "[Encrypted Message]" : outgoingText,
+                lastMessage: isGroup ? "[Encrypted Group Message]" : "[Encrypted Message]",
                 lastMessageAt: serverTimestamp(),
                 lastMessageId: messageRef.id,
                 lastSenderId: myUid,
@@ -797,7 +797,7 @@ export default function Conversation() {
             batch.update(doc(db, "messages", editTarget.id), updatedFields);
             if (shouldUpdatePreview) {
                 batch.update(doc(db, "conversations", id), {
-                    lastMessage: isEncrypted ? "[Encrypted Message]" : trimmed,
+                    lastMessage: isGroup ? "[Encrypted Group Message]" : "[Encrypted Message]",
                     lastMessageAt: serverTimestamp()
                 });
             }
