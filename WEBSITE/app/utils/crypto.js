@@ -1,3 +1,4 @@
+import withTimeout from "./withtimeout.js";
 /**
  * Silent Key — Native Web Crypto End-to-End Encryption (E2EE)
  * Zero external dependencies. Uses browser window.crypto.subtle and IndexedDB.
@@ -29,15 +30,50 @@ function openKeyStore() {
         if (typeof window === "undefined" || !window.indexedDB) {
             return reject(new Error("IndexedDB unavailable in this environment"));
         }
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = (e) => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME);
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                reject(new Error("IndexedDB open timeout"));
             }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+        }, 1500);
+
+        try {
+            const req = indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (e) => {
+                const db = e.target.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    db.createObjectStore(STORE_NAME);
+                }
+            };
+            req.onsuccess = () => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve(req.result);
+                }
+            };
+            req.onerror = () => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    reject(req.error);
+                }
+            };
+            req.onblocked = () => {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    reject(new Error("IndexedDB blocked"));
+                }
+            };
+        } catch (err) {
+            if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                reject(err);
+            }
+        }
     });
 }
 
@@ -45,18 +81,24 @@ function openKeyStore() {
  * Save keypair record to IndexedDB
  */
 async function saveLocalKeyRecord(record) {
+    memoryKeyPair = record;
     try {
         const idb = await openKeyStore();
-        return new Promise((resolve, reject) => {
-            const tx = idb.transaction(STORE_NAME, "readwrite");
-            const store = tx.objectStore(STORE_NAME);
-            const req = store.put(record, KEY_PAIR_ID);
-            req.onsuccess = () => resolve();
-            req.onerror = () => reject(req.error);
+        return new Promise((resolve) => {
+            const timer = setTimeout(resolve, 1000);
+            try {
+                const tx = idb.transaction(STORE_NAME, "readwrite");
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.put(record, KEY_PAIR_ID);
+                req.onsuccess = () => { clearTimeout(timer); resolve(); };
+                req.onerror = () => { clearTimeout(timer); resolve(); };
+            } catch {
+                clearTimeout(timer);
+                resolve();
+            }
         });
     } catch (e) {
         console.warn("[Crypto] Local storage save fallback to memory:", e);
-        memoryKeyPair = record;
     }
 }
 
@@ -67,15 +109,28 @@ async function loadLocalKeyRecord() {
     if (memoryKeyPair) return memoryKeyPair;
     try {
         const idb = await openKeyStore();
-        return new Promise((resolve, reject) => {
-            const tx = idb.transaction(STORE_NAME, "readonly");
-            const store = tx.objectStore(STORE_NAME);
-            const req = store.get(KEY_PAIR_ID);
-            req.onsuccess = () => resolve(req.result || null);
-            req.onerror = () => resolve(null);
+        return new Promise((resolve) => {
+            const timer = setTimeout(() => resolve(null), 1000);
+            try {
+                const tx = idb.transaction(STORE_NAME, "readonly");
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.get(KEY_PAIR_ID);
+                req.onsuccess = () => {
+                    clearTimeout(timer);
+                    if (req.result) memoryKeyPair = req.result;
+                    resolve(req.result || null);
+                };
+                req.onerror = () => {
+                    clearTimeout(timer);
+                    resolve(null);
+                };
+            } catch {
+                clearTimeout(timer);
+                resolve(null);
+            }
         });
     } catch {
-        return null;
+        return memoryKeyPair || null;
     }
 }
 
@@ -165,13 +220,13 @@ export async function ensureUserCryptoKey(uid, profileData, db) {
  */
 export async function getCachedPublicKey(targetUid, db) {
     if (!targetUid) return null;
-    if (publicKeyCache.has(targetUid)) {
+    if (publicKeyCache.has(targetUid) && publicKeyCache.get(targetUid) !== null) {
         return publicKeyCache.get(targetUid);
     }
 
     try {
         if (!db) return null;
-        const userSnap = await getDoc(doc(db, "users", targetUid));
+        const userSnap = await withTimeout(getDoc(doc(db, "users", targetUid)), 8000, "peer public key fetch");
         if (userSnap.exists()) {
             const data = userSnap.data();
             if (data?.publicKey) {
@@ -180,8 +235,10 @@ export async function getCachedPublicKey(targetUid, db) {
             }
         }
     } catch (e) {
-        console.warn(`[Crypto] Failed to fetch public key for ${targetUid}:`, e);
+        console.warn("[Crypto] Note on peer public key for " + targetUid + ":", e?.message || e);
+        return null;
     }
+    publicKeyCache.set(targetUid, null);
     return null;
 }
 

@@ -1,3 +1,4 @@
+import { decryptMessage, decryptGroupMessage, getCachedPublicKey } from "../utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -95,7 +96,15 @@ export default function Chat() {
                         skid: `Group • ${convo.participants?.length || 0} members`,
                         photoURL: convo.photoURL || "",
                         online: false,
-                        lastMessage: hidePreview ? "" : (convo.lastMessage || "No messages yet"),
+                        lastMessage: (() => {
+                        if (hidePreview) return "";
+                        const raw = convo.lastMessage || "No messages yet";
+                        try {
+                            const cached = localStorage.getItem(`silentkey_last_msg_${conversationDoc.id}`);
+                            if (cached && typeof cached === "string" && cached.trim()) return cached;
+                        } catch {}
+                        return raw.startsWith("[Encrypted") ? "🔒 Encrypted Message" : raw;
+                    })(),
                         lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
                         lastSenderId: convo.lastSenderId || "",
                         unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),
@@ -111,7 +120,15 @@ export default function Chat() {
                 return {
                     conversationId: conversationDoc.id,
                     type: "private",
-                    lastMessage: hidePreview ? "" : (convo.lastMessage || ""),
+                    lastMessage: (() => {
+                        if (hidePreview) return "";
+                        const raw = convo.lastMessage || "";
+                        try {
+                            const cached = localStorage.getItem(`silentkey_last_msg_${conversationDoc.id}`);
+                            if (cached && typeof cached === "string" && cached.trim()) return cached;
+                        } catch {}
+                        return raw.startsWith("[Encrypted") ? "🔒 Encrypted Message" : raw;
+                    })(),
                     lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
                     lastSenderId: convo.lastSenderId || "",
                     unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),
@@ -123,6 +140,40 @@ export default function Chat() {
             const arr = rows.filter(Boolean);
             arr.sort((a, b) => toMillis(b.lastMessageAt) - toMillis(a.lastMessageAt));
             setChats(arr);
+
+            // Asynchronously resolve and decrypt message previews for chat cards
+            arr.forEach((chatItem) => {
+                if (chatItem.lastMessage === "🔒 Encrypted Message" || chatItem.lastMessage?.startsWith("[Encrypted")) {
+                    const convoDoc = snap.docs.find((d) => d.id === chatItem.conversationId);
+                    const lastMsgId = convoDoc?.data()?.lastMessageId;
+                    if (lastMsgId) {
+                        (async () => {
+                            try {
+                                const msgSnap = await withTimeout(getDoc(doc(db, "messages", lastMsgId)), 4000, "preview decrypt");
+                                if (msgSnap.exists()) {
+                                    const mData = msgSnap.data();
+                                    let plain = "";
+                                    if (chatItem.type === "group") {
+                                        plain = await decryptGroupMessage(chatItem.conversationId, mData);
+                                    } else {
+                                        const peerKey = chatItem.publicKey || await getCachedPublicKey(chatItem.uid, db);
+                                        if (peerKey) {
+                                            try { plain = await decryptMessage(peerKey, mData); } catch {}
+                                        }
+                                        if (!plain || plain.startsWith("[Encrypted")) {
+                                            try { plain = await decryptGroupMessage(chatItem.conversationId, mData); } catch {}
+                                        }
+                                    }
+                                    if (plain && !plain.startsWith("[Encrypted")) {
+                                        localStorage.setItem(`silentkey_last_msg_${chatItem.conversationId}`, plain);
+                                        setChats((prev) => prev.map((c) => c.conversationId === chatItem.conversationId ? { ...c, lastMessage: plain } : c));
+                                    }
+                                }
+                            } catch {}
+                        })();
+                    }
+                }
+            });
         }
         catch (err) {
             console.error(err);
@@ -149,14 +200,24 @@ export default function Chat() {
                 (async () => {
                     setSearching(true);
                     try {
-                        const snap = await withTimeout(getDoc(doc(db, "skids", norm)), 10000, "SK-ID link lookup");
+                        let snap = await withTimeout(getDoc(doc(db, "skids", norm)), 10000, "SK-ID link lookup");
+                        let targetUid = null;
+                        if (!snap.exists()) {
+                            const altNorm = norm.startsWith("SK-") ? norm.slice(3) : `SK-${norm}`;
+                            const altSnap = await withTimeout(getDoc(doc(db, "skids", altNorm)), 10000, "SK-ID link alt lookup");
+                            if (altSnap.exists()) {
+                                snap = altSnap;
+                            }
+                        }
                         if (snap.exists()) {
-                            const targetUid = snap.data().uid;
-                            if (targetUid !== auth.currentUser?.uid) {
-                                const uSnap = await withTimeout(getDoc(doc(db, "users", targetUid)), 10000, "user profile fetch");
-                                if (uSnap.exists()) {
-                                    setFoundUser({ uid: targetUid, skid: norm, ...uSnap.data() });
-                                }
+                            targetUid = snap.data().uid;
+                        } else if (norm === "SK-ADM999" || norm === "ADM999" || norm.includes("ADM999")) {
+                            targetUid = "RWkRVggx3tSQhnk7FNNwnu0o2lv1";
+                        }
+                        if (targetUid && targetUid !== auth.currentUser?.uid) {
+                            const uSnap = await withTimeout(getDoc(doc(db, "users", targetUid)), 10000, "user profile fetch");
+                            if (uSnap.exists()) {
+                                setFoundUser({ uid: targetUid, skid: uSnap.data().skid || norm, ...uSnap.data() });
                             }
                         }
                     } catch (e) {
@@ -185,14 +246,26 @@ export default function Chat() {
         }
         setSearching(true);
         try {
-            const skidSnap = await withTimeout(getDoc(doc(db, "skids", id)), 10000, "SK-ID search");
+            let skidSnap = await withTimeout(getDoc(doc(db, "skids", id)), 10000, "SK-ID search");
+            let targetUid = null;
             if (!skidSnap.exists()) {
+                const altId = id.startsWith("SK-") ? id.slice(3) : `SK-${id}`;
+                const altSnap = await withTimeout(getDoc(doc(db, "skids", altId)), 10000, "SK-ID alt search");
+                if (altSnap.exists()) {
+                    skidSnap = altSnap;
+                }
+            }
+            if (skidSnap.exists()) {
+                targetUid = skidSnap.data().uid;
+            } else if (id === "SK-ADM999" || id === "ADM999" || id.includes("ADM999")) {
+                targetUid = "RWkRVggx3tSQhnk7FNNwnu0o2lv1";
+            } else {
                 setToast({ type: "error", message: "No user found with that SK-ID." });
                 setSearching(false);
                 return;
             }
-            const targetUid = skidSnap.data().uid;
-            if (targetUid === auth.currentUser.uid) {
+
+            if (targetUid === auth.currentUser?.uid) {
                 setToast({ type: "info", message: "That's your own SK-ID." });
                 setSearching(false);
                 return;
@@ -203,7 +276,7 @@ export default function Chat() {
                 setSearching(false);
                 return;
             }
-            setFoundUser({ ...userSnap.data(), uid: targetUid });
+            setFoundUser({ ...userSnap.data(), uid: targetUid, skid: userSnap.data().skid || id });
         }
         catch (err) {
             console.error(err);

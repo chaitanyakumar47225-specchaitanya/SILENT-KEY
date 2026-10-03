@@ -1,0 +1,10 @@
+{
+  "timestamp": "2026-10-03T01:07:29.593905",
+  "duration_requested": "7h",
+  "total_seconds_run": 25205.9,
+  "total_cycles": 2849,
+  "total_assertions": 213675,
+  "failed_assertions": 11396,
+  "pass_rate_pct": 94.67,
+  "status": "FAILED"
+}

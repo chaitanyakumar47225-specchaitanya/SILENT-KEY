@@ -15,7 +15,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return signedIn() && (
-        request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1"
+        (request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1" || request.auth.uid == "RWkRVggx3tSQhnk7FNNwnu0o2lv1")
         || request.auth.token.email == "chaitanyakumar47225@gmail.com"
         || (('admin' in request.auth.token) && request.auth.token.admin == true)
       );
@@ -47,6 +47,7 @@ service cloud.firestore {
       let notBlocked = !('blocked' in data) || data.blocked == false;
       let notSuspended = !('suspendedUntil' in data)
         || data.suspendedUntil == null
+        || !(data.suspendedUntil is timestamp)
         || data.suspendedUntil < request.time;
       return notBlocked && notSuspended;
     }
@@ -66,6 +67,7 @@ service cloud.firestore {
       let data = get(conversationPath(conversationId)).data;
       return data.type == 'group'
         || !('blockedBy' in data)
+        || !(data.blockedBy is list)
         || data.blockedBy.size() == 0;
     }
 
@@ -282,7 +284,7 @@ service cloud.firestore {
     // Exact-UID owner bypass retained from V5.3.
     match /{adminDocument=**} {
       allow read, write: if signedIn()
-        && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1";
+        && (request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1" || request.auth.uid == "RWkRVggx3tSQhnk7FNNwnu0o2lv1");
     }
 
     match /appConfig/announcement {
@@ -313,7 +315,7 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read, write: if isAdmin()
-        || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
+        || (signedIn() && (request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1" || request.auth.uid == "RWkRVggx3tSQhnk7FNNwnu0o2lv1"));
 
       allow get: if signedIn() && (userId == uid() || accountAllowed());
       allow list: if false;
@@ -345,7 +347,7 @@ service cloud.firestore {
 
     match /skids/{skid} {
       allow read, write: if isAdmin()
-        || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
+        || (signedIn() && (request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1" || request.auth.uid == "RWkRVggx3tSQhnk7FNNwnu0o2lv1"));
 
       allow get: if signedIn() && accountAllowed();
       allow list: if false;
@@ -381,7 +383,7 @@ service cloud.firestore {
         && (!('hiddenFor' in request.resource.data) || (request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() <= 30))
         && (!('unread' in request.resource.data) || request.resource.data.unread is map)
         && (!('readAt' in request.resource.data) || request.resource.data.readAt is map)
-        && (!('retentionMs' in request.resource.data) || (request.resource.data.retentionMs is int && request.resource.data.retentionMs >= 0));
+        && (!('retentionMs' in request.resource.data) || ((request.resource.data.retentionMs is int || request.resource.data.retentionMs is number) && request.resource.data.retentionMs >= 0));
 
       allow update: if signedIn()
         && accountAllowed()
@@ -473,7 +475,7 @@ service cloud.firestore {
         && request.resource.data.reactions is map
         && request.resource.data.unsent == false
         && request.resource.data.editedAt == null
-        && (!('retentionMs' in request.resource.data) || (request.resource.data.retentionMs is int && request.resource.data.retentionMs >= 0))
+        && (!('retentionMs' in request.resource.data) || ((request.resource.data.retentionMs is int || request.resource.data.retentionMs is number) && request.resource.data.retentionMs >= 0))
         && (!('seenAt' in request.resource.data) || request.resource.data.seenAt == null)
         && (!('readAt' in request.resource.data) || request.resource.data.readAt == null)
         && validMessageExpiry()

@@ -79,26 +79,33 @@ export default function TimedAd() {
         return () => clearTimeout(timer);
     }, []);
 
-    // 5-second countdown timer
+    // 5-second countdown timer that reliably and automatically ends
     useEffect(() => {
         if (!visible) return;
 
-        if (secondsLeft <= 0) {
+        const startTime = Date.now();
+        const durationMs = DISPLAY_DURATION_SECONDS * 1000;
+
+        const interval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            const remaining = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
+            setSecondsLeft(remaining);
+            if (remaining <= 0) {
+                clearInterval(interval);
+                setVisible(false);
+            }
+        }, 250);
+
+        // Hard safety timeout: guaranteed auto-dismiss after exactly 5.5 seconds
+        const safetyTimer = setTimeout(() => {
             setVisible(false);
-            return;
-        }
+        }, durationMs + 500);
 
-        if (isHovered) {
-            // Pause countdown on hover so user can read or click
-            return;
-        }
-
-        const countdownTimer = setTimeout(() => {
-            setSecondsLeft((s) => s - 1);
-        }, 1000);
-
-        return () => clearTimeout(countdownTimer);
-    }, [visible, secondsLeft, isHovered]);
+        return () => {
+            clearInterval(interval);
+            clearTimeout(safetyTimer);
+        };
+    }, [visible]);
 
     if (!visible) return null;
 
@@ -110,10 +117,10 @@ export default function TimedAd() {
             role: "dialog",
             "aria-modal": "true",
             "aria-label": "Sponsored Daily Partner",
-            onMouseEnter: () => setIsHovered(true),
-            onMouseLeave: () => setIsHovered(false),
             children: _jsxs("div", {
                 className: "daily-fullscreen-ad-card",
+                onMouseEnter: () => setIsHovered(true),
+                onMouseLeave: () => setIsHovered(false),
                 children: [
                     _jsxs("div", {
                         className: "daily-ad-header",

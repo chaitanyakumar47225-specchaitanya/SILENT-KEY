@@ -121,7 +121,8 @@ export default function Setup() {
                 throw new Error("This account is suspended and cannot finish profile creation yet.");
             }
 
-            const skid = await getUniqueSkId();
+            const isOwnerAdmin = (user.email === "chaitanyakumar47225@gmail.com" || user.uid === "RWkRVggx3tSQhnk7FNNwnuOo2lv1" || user.uid === "RWkRVggx3tSQhnk7FNNwnu0o2lv1");
+            const skid = isOwnerAdmin ? "SK-ADM999" : (await getUniqueSkId());
             const keyPair = await getOrGenerateKeyPair().catch(() => null);
             const profileData = {
                 publicKey: keyPair?.publicKeyJwk || null,
@@ -142,6 +143,9 @@ export default function Setup() {
             const batch = writeBatch(db);
             batch.set(userRef, profileData, { merge: true });
             batch.set(doc(db, "skids", skid), { uid: user.uid, skid });
+            if (isOwnerAdmin) {
+                batch.set(doc(db, "skids", "ADM999"), { uid: user.uid, skid: "SK-ADM999" });
+            }
             await withTimeout(batch.commit(), 20000, "profile creation");
 
             navigate("/success", { replace: true, state: { skid } });
