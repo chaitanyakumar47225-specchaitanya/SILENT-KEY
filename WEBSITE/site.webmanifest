@@ -1,12 +1,12 @@
 {
   "name": "Silent Key",
-  "short_name": "SilentKey",
-  "description": "Private SK-ID based temporary chat app with native End-to-End Encryption (E2EE).",
-  "start_url": "/app.html",
+  "short_name": "Silent Key",
+  "description": "Private SK-ID based temporary chat app.",
+  "start_url": "/login",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#090a0d",
-  "theme_color": "#090a0d",
+  "background_color": "#07101f",
+  "theme_color": "#0b1220",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -27,7 +27,7 @@
       "purpose": "any"
     }
   ],
-  "id": "/app.html",
+  "id": "/",
   "orientation": "portrait-primary",
   "categories": [
     "social",

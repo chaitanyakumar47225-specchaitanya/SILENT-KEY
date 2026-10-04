@@ -1,13 +1,12 @@
-import { getOrGenerateKeyPair } from "../utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
-import withTimeout from "../utils/withtimeout.js";
-import generateSkId from "../utils/generateid.js";
-import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js";
-import Avatar from "../components/avatar.js";
+import withTimeout from "../utils/withTimeout.js";
+import generateSkId from "../utils/generateId.js";
+import { getGoogleProfilePhoto } from "../utils/googleProfilePhoto.js";
+import Avatar from "../components/Avatar.js";
 
 function normalizeNickname(value) {
     return String(value || "").replace(/\s+/g, " ").trim();
@@ -121,11 +120,8 @@ export default function Setup() {
                 throw new Error("This account is suspended and cannot finish profile creation yet.");
             }
 
-            const isOwnerAdmin = (user.email === "chaitanyakumar47225@gmail.com" || user.uid === "RWkRVggx3tSQhnk7FNNwnuOo2lv1" || user.uid === "RWkRVggx3tSQhnk7FNNwnu0o2lv1");
-            const skid = isOwnerAdmin ? "SK-ADM999" : (await getUniqueSkId());
-            const keyPair = await getOrGenerateKeyPair().catch(() => null);
+            const skid = await getUniqueSkId();
             const profileData = {
-                publicKey: keyPair?.publicKeyJwk || null,
                 uid: user.uid,
                 email: user.email || existingData.email || "",
                 photoURL: googlePhotoURL || existingData.photoURL || "",
@@ -143,9 +139,6 @@ export default function Setup() {
             const batch = writeBatch(db);
             batch.set(userRef, profileData, { merge: true });
             batch.set(doc(db, "skids", skid), { uid: user.uid, skid });
-            if (isOwnerAdmin) {
-                batch.set(doc(db, "skids", "ADM999"), { uid: user.uid, skid: "SK-ADM999" });
-            }
             await withTimeout(batch.commit(), 20000, "profile creation");
 
             navigate("/success", { replace: true, state: { skid } });

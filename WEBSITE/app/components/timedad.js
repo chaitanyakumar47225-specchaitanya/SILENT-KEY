@@ -1,7 +1,7 @@
 /**
- * Silent Key — Daily Login Sponsored Full-Screen Ad
- * Displays a full-screen 5-second advertisement exactly once per calendar day on login.
- * Does not conflict with the permanent sidebar ad placement.
+ * Silent Key — Timed Ad Component
+ * Displays a non-intrusive 3-second advertisement after 15 minutes of usage,
+ * strictly when the user is not actively chatting.
  */
 
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
@@ -9,15 +9,14 @@ import { useState, useEffect, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../firebase.js";
 
-const DISPLAY_DURATION_SECONDS = 5; // 5 seconds full-screen
+const DEFAULT_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
+const DISPLAY_DURATION_SECONDS = 3; // 3 seconds
 
 const DEFAULT_AD = {
     advertiser: "TwinCraft",
-    title: "Upgrade Your Tech Style with TwinCraft",
+    title: "TwinCraft Studio",
     destinationUrl: "https://twincraft.netlify.app/",
     creative: "/assets/advertisements/twincraft/twincraft_banner.jpg",
-    subtitle: "Trending wireless earbuds, curated wristwatches & daily tech accessories at budget prices.",
-    price: "From ₹805 • Up to 30% OFF",
     enabled: true
 };
 
@@ -27,170 +26,208 @@ export default function TimedAd() {
     const [adData, setAdData] = useState(DEFAULT_AD);
     const [isHovered, setIsHovered] = useState(false);
 
-    // Check once per day on login / session start
+    const lastActivityTimeRef = useRef(Date.now());
+    const lastChatTypingRef = useRef(0);
+    const isShowingRef = useRef(false);
+
+    // Track user typing in chat inputs to detect if they are chatting
     useEffect(() => {
-        const checkAndShowDailyAd = async () => {
-            if (typeof localStorage === "undefined") return;
-
-            // Check if disabled by local developer override
-            if (localStorage.getItem("silentkey_twincraft_ad_disabled") === "true") {
-                return;
+        const handleUserTyping = (e) => {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+            if (tag === "textarea" || tag === "input") {
+                lastChatTypingRef.current = Date.now();
             }
-
-            const today = new Date().toISOString().slice(0, 10);
-            const lastShownDate = localStorage.getItem("silentkey_daily_ad_shown_date");
-
-            // Only show one time per calendar day
-            if (lastShownDate === today) {
-                return;
-            }
-
-            // Fetch live ad from Firestore if available
-            let currentAd = DEFAULT_AD;
-            try {
-                const snap = await getDoc(doc(db, "advertisements", "twincraft"));
-                if (snap.exists()) {
-                    const data = snap.data();
-                    if (data.enabled === false) {
-                        return; // Disabled by admin
-                    }
-                    currentAd = {
-                        advertiser: data.advertiser || DEFAULT_AD.advertiser,
-                        title: data.title || DEFAULT_AD.title,
-                        destinationUrl: data.destinationUrl || DEFAULT_AD.destinationUrl,
-                        creative: (data.creatives && data.creatives[0]) || DEFAULT_AD.creative,
-                        subtitle: "Discover curated watches, wireless earbuds, and daily-use tech.",
-                        price: "Verified Products • 3-7 Days Delivery",
-                        enabled: data.enabled !== false
-                    };
-                }
-            } catch (e) {
-                currentAd = DEFAULT_AD;
-            }
-
-            // Mark shown for today immediately
-            localStorage.setItem("silentkey_daily_ad_shown_date", today);
-            setAdData(currentAd);
-            setSecondsLeft(DISPLAY_DURATION_SECONDS);
-            setVisible(true);
+            lastActivityTimeRef.current = Date.now();
         };
 
-        const timer = setTimeout(checkAndShowDailyAd, 1500);
-        return () => clearTimeout(timer);
+        const handleGeneralActivity = () => {
+            lastActivityTimeRef.current = Date.now();
+        };
+
+        window.addEventListener("keydown", handleUserTyping, { passive: true });
+        window.addEventListener("input", handleUserTyping, { passive: true });
+        window.addEventListener("mousemove", handleGeneralActivity, { passive: true });
+        window.addEventListener("touchstart", handleGeneralActivity, { passive: true });
+
+        return () => {
+            window.removeEventListener("keydown", handleUserTyping);
+            window.removeEventListener("input", handleUserTyping);
+            window.removeEventListener("mousemove", handleGeneralActivity);
+            window.removeEventListener("touchstart", handleGeneralActivity);
+        };
     }, []);
 
-    // 5-second countdown timer that reliably and automatically ends
+    // Function to trigger the 3-second ad
+    const triggerAd = async () => {
+        if (isShowingRef.current) return;
+
+        // Condition: User must NOT be actively chatting
+        // If user typed within the last 20 seconds, defer
+        const isCurrentlyChatting = (Date.now() - lastChatTypingRef.current) < 20000;
+        if (isCurrentlyChatting) {
+            // Defer check by 15 seconds
+            return false;
+        }
+
+        // Fetch live advertisement configuration from Firestore
+        let currentAd = DEFAULT_AD;
+        try {
+            const snap = await getDoc(doc(db, "advertisements", "twincraft"));
+            if (snap.exists()) {
+                const data = snap.data();
+                if (data.enabled === false) {
+                    // Advertisement is disabled by admin in Firestore
+                    return false;
+                }
+                currentAd = {
+                    advertiser: data.advertiser || DEFAULT_AD.advertiser,
+                    title: data.title || DEFAULT_AD.title,
+                    destinationUrl: data.destinationUrl || DEFAULT_AD.destinationUrl,
+                    creative: (data.creatives && data.creatives[0]) || DEFAULT_AD.creative,
+                    enabled: data.enabled !== false
+                };
+            }
+        } catch (err) {
+            // Graceful fallback to default configuration
+            currentAd = DEFAULT_AD;
+        }
+
+        if (currentAd.enabled === false) {
+            return false;
+        }
+
+        setAdData(currentAd);
+        setSecondsLeft(DISPLAY_DURATION_SECONDS);
+        setIsHovered(false);
+        setVisible(true);
+        isShowingRef.current = true;
+        return true;
+    };
+
+    // 15-minute usage timer
+    useEffect(() => {
+        // Retrieve accumulated session time if available
+        let accumulatedMs = 0;
+        try {
+            accumulatedMs = Number(sessionStorage.getItem("silentkey_session_usage_ms") || 0);
+        } catch (e) {}
+
+        const intervalTimer = setInterval(() => {
+            accumulatedMs += 5000;
+            try {
+                sessionStorage.setItem("silentkey_session_usage_ms", String(accumulatedMs));
+            } catch (e) {}
+
+            if (accumulatedMs >= DEFAULT_INTERVAL_MS && !isShowingRef.current) {
+                triggerAd().then((shown) => {
+                    if (shown) {
+                        // Reset accumulated usage counter for the next 15-minute period
+                        accumulatedMs = 0;
+                        try {
+                            sessionStorage.setItem("silentkey_session_usage_ms", "0");
+                        } catch (e) {}
+                    }
+                });
+            }
+        }, 5000);
+
+        // Expose helper on window for dev/test verification
+        if (typeof window !== "undefined") {
+            window.__trigger15MinAd = () => {
+                lastChatTypingRef.current = 0;
+                return triggerAd();
+            };
+        }
+
+        return () => {
+            clearInterval(intervalTimer);
+        };
+    }, []);
+
+    // 3-second countdown timer when ad is visible
     useEffect(() => {
         if (!visible) return;
 
-        const startTime = Date.now();
-        const durationMs = DISPLAY_DURATION_SECONDS * 1000;
-
-        const interval = setInterval(() => {
-            const elapsed = Date.now() - startTime;
-            const remaining = Math.max(0, Math.ceil((durationMs - elapsed) / 1000));
-            setSecondsLeft(remaining);
-            if (remaining <= 0) {
-                clearInterval(interval);
-                setVisible(false);
-            }
-        }, 250);
-
-        // Hard safety timeout: guaranteed auto-dismiss after exactly 5.5 seconds
-        const safetyTimer = setTimeout(() => {
+        if (secondsLeft <= 0) {
             setVisible(false);
-        }, durationMs + 500);
+            isShowingRef.current = false;
+            return;
+        }
 
-        return () => {
-            clearInterval(interval);
-            clearTimeout(safetyTimer);
-        };
-    }, [visible]);
+        if (isHovered) {
+            // Pause timer if user hovers to read or click
+            return;
+        }
+
+        const timer = setTimeout(() => {
+            setSecondsLeft((s) => s - 1);
+        }, 1000);
+
+        return () => clearTimeout(timer);
+    }, [visible, secondsLeft, isHovered]);
 
     if (!visible) return null;
 
-    const progressPct = ((DISPLAY_DURATION_SECONDS - secondsLeft) / DISPLAY_DURATION_SECONDS) * 100;
-
     return (
         _jsx("div", {
-            className: "daily-fullscreen-ad-overlay",
+            className: "timed-ad-overlay",
             role: "dialog",
-            "aria-modal": "true",
-            "aria-label": "Sponsored Daily Partner",
+            "aria-label": "Sponsored Advertisement",
+            onMouseEnter: () => setIsHovered(true),
+            onMouseLeave: () => setIsHovered(false),
             children: _jsxs("div", {
-                className: "daily-fullscreen-ad-card",
-                onMouseEnter: () => setIsHovered(true),
-                onMouseLeave: () => setIsHovered(false),
+                className: "timed-ad-card",
                 children: [
                     _jsxs("div", {
-                        className: "daily-ad-header",
+                        className: "timed-ad-header",
                         children: [
                             _jsxs("div", {
-                                className: "daily-ad-badge-group",
+                                className: "timed-ad-badge-group",
                                 children: [
-                                    _jsx("span", { className: "daily-ad-sponsor-badge", children: "Daily Partner Showcase" }),
-                                    _jsx("span", { className: "daily-ad-brand-name", children: adData.advertiser })
+                                    _jsx("span", { className: "timed-ad-badge", children: "Sponsored" }),
+                                    _jsx("span", { className: "timed-ad-advertiser", children: adData.advertiser })
                                 ]
                             }),
                             _jsxs("div", {
-                                className: "daily-ad-timer-group",
+                                className: "timed-ad-countdown-group",
                                 children: [
-                                    _jsxs("span", { className: "daily-ad-timer-text", children: ["Continuing in ", secondsLeft, "s..."] }),
+                                    _jsxs("span", { className: "timed-ad-timer", children: ["Closing in ", secondsLeft, "s"] }),
                                     _jsx("button", {
                                         type: "button",
-                                        className: "daily-ad-skip-btn",
-                                        onClick: () => setVisible(false),
-                                        children: "Skip ✕"
+                                        className: "timed-ad-close-btn",
+                                        onClick: () => {
+                                            setVisible(false);
+                                            isShowingRef.current = false;
+                                        },
+                                        "aria-label": "Close Advertisement",
+                                        children: "✕"
                                     })
                                 ]
                             })
                         ]
                     }),
-                    _jsx("div", {
-                        className: "daily-ad-progress-bar",
-                        children: _jsx("div", {
-                            className: "daily-ad-progress-fill",
-                            style: { width: `${progressPct}%` }
-                        })
-                    }),
-                    _jsxs("div", {
-                        className: "daily-ad-body",
+                    _jsxs("a", {
+                        className: "timed-ad-content",
+                        href: adData.destinationUrl,
+                        target: "_blank",
+                        rel: "noopener noreferrer sponsored",
                         children: [
                             _jsx("div", {
-                                className: "daily-ad-media-wrap",
+                                className: "timed-ad-media",
                                 children: _jsx("img", {
                                     src: adData.creative,
                                     alt: adData.title,
-                                    className: "daily-ad-image",
-                                    width: "1200",
-                                    height: "675"
+                                    width: "480",
+                                    height: "270",
+                                    loading: "eager"
                                 })
                             }),
                             _jsxs("div", {
-                                className: "daily-ad-content-wrap",
+                                className: "timed-ad-info",
                                 children: [
-                                    _jsx("div", { className: "daily-ad-kicker", children: "Official Store Sponsor" }),
-                                    _jsx("h3", { className: "daily-ad-title", children: adData.title }),
-                                    _jsx("p", { className: "daily-ad-subtitle", children: adData.subtitle }),
-                                    _jsx("div", { className: "daily-ad-price-tag", children: adData.price }),
-                                    _jsxs("div", {
-                                        className: "daily-ad-actions-row",
-                                        children: [
-                                            _jsx("a", {
-                                                href: adData.destinationUrl,
-                                                target: "_blank",
-                                                rel: "noopener noreferrer sponsored",
-                                                className: "button daily-ad-primary-btn",
-                                                children: "Explore Store ↗"
-                                            }),
-                                            _jsx("button", {
-                                                type: "button",
-                                                className: "ghost daily-ad-continue-btn",
-                                                onClick: () => setVisible(false),
-                                                children: secondsLeft <= 0 ? "Continue to Silent Key" : `Continue (${secondsLeft}s)`
-                                            })
-                                        ]
-                                    })
+                                    _jsx("h4", { className: "timed-ad-title", children: adData.title }),
+                                    _jsx("p", { className: "timed-ad-desc", children: "Minimalist Workspace & Artisan Creator Mechanical Keyboards" }),
+                                    _jsx("span", { className: "timed-ad-cta", children: "Explore Collection →" })
                                 ]
                             })
                         ]

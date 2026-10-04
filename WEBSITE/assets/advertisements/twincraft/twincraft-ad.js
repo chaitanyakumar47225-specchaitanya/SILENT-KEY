@@ -22,110 +22,110 @@
     targetUrl: 'https://twincraft.netlify.app/',
     sponsoredLabel: 'Sponsored',
     rotationIntervalMs: 5000,
-        banner: Object.freeze({
+    banner: Object.freeze({
       id: 'tc-banner-master',
       src: '/assets/advertisements/twincraft/twincraft_banner.jpg',
-      alt: 'TwinCraft — Upgrade Your Tech Style: Wireless Audio, Smartwatch Combos & Curated Accessories',
-      title: 'Upgrade Your Tech Style',
-      category: 'Smart Deals • Real Products',
-      description: 'Discover trending wireless audio, curated watches, and daily-use tech at budget-friendly prices.'
+      alt: 'TwinCraft Master Workspace Collection — Artisan Mechanical Keyboards and Creator Gear',
+      title: 'TwinCraft Studio',
+      category: 'Master Workspace Collection',
+      description: 'Minimalist Custom Keyboards & Artisan Creator Gear'
     }),
-        creatives: Object.freeze([
+    creatives: Object.freeze([
       Object.freeze({
         id: 'tc-prod-01',
         src: '/assets/advertisements/twincraft/twincraft_product_01.jpg',
-        alt: 'TwinCraft Wireless Earbuds 2nd Gen — ₹1,846 (23% OFF)',
-        title: 'TwinCraft Wireless Earbuds 2nd Gen',
-        category: 'True Wireless Audio',
-        description: 'Lightweight true-wireless earbuds with portable charging case • 4.6★ Rated • ₹1,846'
+        alt: 'TwinCraft Horizon 75 — CNC Aluminum Custom Mechanical Keyboard',
+        title: 'TwinCraft Horizon 75',
+        category: 'Custom Mechanical Keyboard',
+        description: 'Gasket-mounted acoustic dampening with swappable switches'
       }),
       Object.freeze({
         id: 'tc-prod-02',
         src: '/assets/advertisements/twincraft/twincraft_product_02.jpg',
-        alt: 'TwinCraft Wireless Earbuds 1st Gen — ₹805 (27% OFF)',
-        title: 'TwinCraft Wireless Earbuds 1st Gen',
-        category: 'Budget Audio Hero',
-        description: 'Compact white wireless earbuds with matching high-capacity charging case • ₹805'
+        alt: 'TwinCraft Artisan Caps — Precision Metallic Keycaps in Solid Brass',
+        title: 'TwinCraft Artisan Caps',
+        category: 'Artisan Keycaps',
+        description: 'Solid brass artisan keycaps with ergonomic cherry profile'
       }),
       Object.freeze({
         id: 'tc-prod-03',
         src: '/assets/advertisements/twincraft/twincraft_product_03.jpg',
-        alt: 'TwinCraft Curated Watch 304 — ₹7,170 (27% OFF)',
-        title: 'TwinCraft Curated Watch 304',
-        category: 'Curated Minimalist Watch',
-        description: 'Modern minimalist dial with tactile controls and durable comfort strap • ₹7,170'
+        alt: 'TwinCraft Desk Surface — Dual-Texture Minimalist Desk Mat',
+        title: 'TwinCraft Desk Surface',
+        category: 'Minimalist Desk Mat',
+        description: 'Hydrophobic wool felt and vegan leather desk pad'
       }),
       Object.freeze({
         id: 'tc-prod-04',
         src: '/assets/advertisements/twincraft/twincraft_product_04.jpg',
-        alt: 'TwinCraft Curated Watch 323 — ₹7,556 (30% OFF)',
-        title: 'TwinCraft Curated Watch 323',
-        category: 'Executive Dress Watch',
-        description: 'Dress-focused wristwatch with stainless steel link bracelet • ₹7,556'
+        alt: 'TwinCraft Studio Acoustic — High-Fidelity Linear Mechanical Switches',
+        title: 'TwinCraft Studio Acoustic',
+        category: 'Linear Switches',
+        description: 'Factory lubed POM stems for ultra-smooth silent keystrokes'
       }),
       Object.freeze({
         id: 'tc-prod-05',
         src: '/assets/advertisements/twincraft/twincraft_product_05.jpg',
-        alt: 'TwinCraft TWS Earbuds 181 — ₹1,300 (28% OFF)',
-        title: 'TwinCraft TWS Earbuds 181',
-        category: 'Everyday Audio',
-        description: 'In-ear true wireless earbuds with punchy bass and pocketable compact case • ₹1,300'
+        alt: 'TwinCraft Elevation Riser — Aerospace Aluminum Laptop and Monitor Stand',
+        title: 'TwinCraft Elevation Riser',
+        category: 'Ergonomic Stand',
+        description: 'Multi-angle aluminum riser with integrated cable channels'
       }),
       Object.freeze({
         id: 'tc-prod-06',
         src: '/assets/advertisements/twincraft/twincraft_product_06.jpg',
-        alt: 'TwinCraft Curated Watch 014 — ₹7,730 (21% OFF)',
-        title: 'TwinCraft Curated Watch 014',
-        category: 'Luxury Classic Timepiece',
-        description: 'Square gold-tone bezel luxury dress watch with genuine brown leather strap • ₹7,730'
+        alt: 'TwinCraft Aviator Link — Custom Coiled Paracord Cable with GX16 Connector',
+        title: 'TwinCraft Aviator Link',
+        category: 'Coiled Cables',
+        description: 'Detachable 4-pin GX16 metal aviator connector & gold USB-C'
       }),
       Object.freeze({
         id: 'tc-prod-07',
         src: '/assets/advertisements/twincraft/twincraft_product_07.jpg',
-        alt: 'TwinCraft Curated Watch 081 — ₹7,908 (25% OFF)',
-        title: 'TwinCraft Curated Watch 081',
-        category: 'Prestige Emerald Watch',
-        description: 'Gold-tone luxury watch with striking sunburst emerald green dial • ₹7,908'
+        alt: 'TwinCraft Ambient Glow — Minimalist Glare-Free Monitor Light Bar',
+        title: 'TwinCraft Ambient Glow',
+        category: 'Workspace Luminaire',
+        description: 'Anti-glare asymmetric optical lighting with touch dimmer'
       }),
       Object.freeze({
         id: 'tc-prod-08',
         src: '/assets/advertisements/twincraft/twincraft_product_08.jpg',
-        alt: 'TwinCraft Curated Watch 080 — ₹7,835 (24% OFF)',
-        title: 'TwinCraft Curated Watch 080',
-        category: 'Tachymeter Chronograph',
-        description: 'Precision multi-dial tachymeter sport chronograph with rugged case • ₹7,835'
+        alt: 'TwinCraft Leather Folio — Handcrafted Magnetic Tech Organizer',
+        title: 'TwinCraft Leather Folio',
+        category: 'Tech Organizers',
+        description: 'Full-grain leather sleeve with magnetic rapid closure'
       }),
       Object.freeze({
         id: 'tc-prod-09',
         src: '/assets/advertisements/twincraft/twincraft_product_09.jpg',
-        alt: 'TwinCraft Curated Watch 082 — ₹7,981 (25% OFF)',
-        title: 'TwinCraft Curated Watch 082',
-        category: 'Tactical Outdoor Watch',
-        description: 'Matte olive tactical outdoor timepiece engineered for active lifestyle • 4.9★ • ₹7,981'
+        alt: 'TwinCraft Rotary Dial — Knurled Brass Media Controller',
+        title: 'TwinCraft Rotary Dial',
+        category: 'Media Controller',
+        description: 'Programmable stepped optical encoder with push mute'
       }),
       Object.freeze({
         id: 'tc-prod-10',
         src: '/assets/advertisements/twincraft/twincraft_product_10.jpg',
-        alt: 'TwinCraft Curated Watch 083 — ₹7,053 (27% OFF)',
-        title: 'TwinCraft Curated Watch 083',
-        category: 'Stealth Minimalist Watch',
-        description: 'Pitch-black stealth dial with obsidian bezel and low-profile design • ₹7,053'
+        alt: 'TwinCraft Sound Dampener — Precision Poron Switch Pads',
+        title: 'TwinCraft Sound Dampener',
+        category: 'Acoustic Tuning',
+        description: 'Acoustic resonance pads for deeper keystroke sound signature'
       }),
       Object.freeze({
         id: 'tc-prod-11',
         src: '/assets/advertisements/twincraft/twincraft_product_11.jpg',
-        alt: 'TwinCraft Affiliate Program — Promote Products, Earn Commission',
-        title: 'TwinCraft Affiliate Program',
-        category: 'Earn With Us',
-        description: 'Promote verified products with custom coupon codes and direct UPI commission payouts.'
+        alt: 'TwinCraft Walnut Rest — Solid Hardwood Ergonomic Wrist Support',
+        title: 'TwinCraft Walnut Rest',
+        category: 'Ergonomic Wrist Rest',
+        description: 'Contoured natural walnut with non-slip silicone base'
       }),
       Object.freeze({
         id: 'tc-prod-12',
         src: '/assets/advertisements/twincraft/twincraft_product_12.jpg',
-        alt: 'TwinCraft Store & Fast Support — 3-7 Days Delivery & 7-Day Return',
-        title: 'TwinCraft Fast Delivery & Support',
-        category: 'Store Guarantee',
-        description: 'Secure Shiprocket order fulfillment, 3-7 day delivery, and verified 7-day return window.'
+        alt: 'TwinCraft Toolkit Pro — Creator Mechanical Keyboard Maintenance Suite',
+        title: 'TwinCraft Toolkit Pro',
+        category: 'Maintenance Suite',
+        description: 'CNC switch opener, precision tweezers & titanium key puller'
       })
     ])
   });

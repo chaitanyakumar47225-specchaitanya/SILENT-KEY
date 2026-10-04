@@ -5,19 +5,19 @@
 
 :root {
   color-scheme: dark;
-  --bg: #090a0d;
-  --bg-soft: #0f1116;
-  --surface: #14171d;
-  --surface-2: #1a1e26;
-  --surface-hover: #222732;
-  --text: #f8fafc;
-  --muted: #94a3b8;
-  --subtle: #64748b;
+  --bg: #0f1115;
+  --bg-soft: #15181d;
+  --surface: #1b1f26;
+  --surface-2: #20242b;
+  --surface-hover: #272d36;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+  --subtle: #71717a;
   --line: rgba(255, 255, 255, 0.08);
   --line-focus: rgba(255, 255, 255, 0.16);
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-dim: rgba(37, 99, 235, 0.12);
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-dim: rgba(59, 130, 246, 0.12);
   --success: #22c55e;
   --warning: #eab308;
   --danger: #ef4444;
