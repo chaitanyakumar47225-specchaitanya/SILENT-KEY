@@ -89,5 +89,5 @@ WEBSITE/
 ### 3.3 Admin Privileges & Enforcement
 - Administrator authentication is enforced both in client code (`isAdminUser`) and server-side in `firestore.rules`:
   - Primary Owner UID: `RWkRVggx3tSQhnk7FNNwnuOo2lv1`
-  - Owner Email: `chaitanyakumar47225@gmail.com`
+  - Owner Email: `silent.key.msg@gmail.com`
   - Custom Claims: `request.auth.token.admin == true`

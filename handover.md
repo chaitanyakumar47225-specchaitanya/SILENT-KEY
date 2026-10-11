@@ -112,7 +112,7 @@ SILENT-KEY/
    - Configured with `experimentalAutoDetectLongPolling: true`. Never use `experimentalForceLongPolling: true`, which exhausts browser connection limits (6 connections per host) and introduces latency spikes.
 2. **Conversation Metadata Snapshot Resilience (`app/pages/conversation.js`):**
    - The metadata `onSnapshot` listener never throws fatal errors on `!snap.exists()`, allowing asynchronous document auto-creation (`uidA_uidB`) to complete safely.
-   - Includes explicit administrator bypass so system administrators (`RWkRVggx3tSQhnk7FNNwnuOo2lv1`, `chaitanyakumar47225@gmail.com`) can inspect reported user chats without getting rejected by participant arrays.
+   - Includes explicit administrator bypass so system administrators (`RWkRVggx3tSQhnk7FNNwnuOo2lv1`, `silent.key.msg@gmail.com`) can inspect reported user chats without getting rejected by participant arrays.
 3. **Resilient Wikipedia Media Fallback (`app/components/chatwallpapermodal.js`):**
    - Uses high-availability Unsplash CDN assets in presets instead of hotlinked Wikimedia Commons URLs.
    - Live Wikipedia search queries fall back to the built-in offline visual encyclopedia database if network requests time out or are blocked by privacy shields.

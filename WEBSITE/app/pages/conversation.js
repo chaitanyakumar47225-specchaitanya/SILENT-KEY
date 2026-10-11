@@ -150,7 +150,7 @@ export default function Conversation() {
     const loadedParticipantsKeyRef = useRef("");
     const isGroup = conversation?.type === "group";
     const isAdminUser = Boolean(
-        auth.currentUser?.email === "chaitanyakumar47225@gmail.com" ||
+        auth.currentUser?.email === "silent.key.msg@gmail.com" ||
         auth.currentUser?.uid === "RWkRVggx3tSQhnk7FNNwnuOo2lv1" ||
         auth.currentUser?.claims?.admin
     );
@@ -285,7 +285,7 @@ export default function Conversation() {
                 }
 
                 const isUserAdmin = Boolean(
-                    auth.currentUser?.email === "chaitanyakumar47225@gmail.com" ||
+                    auth.currentUser?.email === "silent.key.msg@gmail.com" ||
                     currentUid === "RWkRVggx3tSQhnk7FNNwnuOo2lv1"
                 );
                 if (!Array.isArray(convoData.participants) || (!convoData.participants.includes(currentUid) && !isUserAdmin)) {
@@ -357,7 +357,7 @@ export default function Conversation() {
             }
             const data = snap.data();
             const isAdmin = Boolean(
-                auth.currentUser?.email === "chaitanyakumar47225@gmail.com" ||
+                auth.currentUser?.email === "silent.key.msg@gmail.com" ||
                 myUid === "RWkRVggx3tSQhnk7FNNwnuOo2lv1" ||
                 auth.currentUser?.claims?.admin
             );

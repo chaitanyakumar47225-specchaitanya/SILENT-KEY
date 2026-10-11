@@ -19,7 +19,7 @@ const Settings = lazy(() => import("./pages/settings.js"));
 const AvatarPage = lazy(() => import("./pages/avatarpage.js"));
 const Admin = lazy(() => import("./pages/admin.js"));
 
-const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
+const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 const AUTH_STARTUP_FALLBACK_MS = 12000;
 const PROFILE_CHECK_TIMEOUT_MS = 10000;
 

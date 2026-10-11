@@ -7,7 +7,7 @@ import { auth, db } from "../firebase.js";
 import Avatar from "./avatar.js";
 import { cycleNextTheme } from "../utils/theme.js";
 
-const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "chaitanyakumar47225@gmail.com";
+const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 
 /* ── tiny inline SVG icons ───────────────────────────────── */
 function Icon({ d, d2, circle, viewBox = "0 0 24 24" }) {

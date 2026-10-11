@@ -92,7 +92,7 @@ Admin capabilities documented in the current product:
 • Run bounded expired-message maintenance
 • Preserve conversation connections while clearing expired history
 
-An important implementation detail from the later React architecture is that the Admin route is protected by both authentication and an administrator email check. The project context records the configured admin account as chaitanyakumar47225@gmail.com.
+An important implementation detail from the later React architecture is that the Admin route is protected by both authentication and an administrator email check. The project context records the configured admin account as silent.key.msg@gmail.com.
 
 9. ANNOUNCEMENTS
 Earlier project plans referenced fetching an announcement bar from GitHub. The later architecture replaced this with a Firestore document:

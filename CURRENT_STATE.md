@@ -1,5 +1,5 @@
 # Silent Key — Current State & System Health
-**Version:** v7.8.3 (Production Ready)  
+**Version:** v7.8.4 (Production Ready)  
 **Last Updated:** October 2026  
 **Status:** All 5 Core Production Issues Resolved | 16,365 Test Assertions Passing (100.0%)
 
@@ -63,3 +63,23 @@ This document describes the exact production state of the codebase following the
   - Modules Syntax Verified: 58 JavaScript modules via `node -c` (0 syntax errors)
   - Assertions Passed: 16,365 / 16,365 (100.0% Pass Rate)
   - Failed Assertions: 0
+
+---
+
+## 3. In-Chat Themes & Wallpaper Studio (v7.8.4)
+- **Header Action Button (🎨):** Integrated directly into the chat header in `WEBSITE/app/pages/conversation.js`.
+- **4 Customization Channels (`WEBSITE/app/components/chatwallpapermodal.js`):**
+  1. **Wikipedia Themes:** Live Wikipedia/Wikimedia search + 12 curated master themes with color tokens.
+  2. **Local Photo Upload:** Client-side WebP compression under 80 KB matching profile picture storage architecture.
+  3. **Use Profile Picture:** Instant one-click pull of `auth.currentUser?.photoURL`.
+  4. **Pull from Direct URL:** Real-time link verification and preview.
+- **Layered Rendering:** Background renders in `.conv-custom-bg` behind messages with user-controlled opacity (5% to 60%) and blur (0px to 10px).
+- **Admin Configuration:** Designated admin email set to `silent.key.msg@gmail.com`.
+
+---
+
+## 4. Google AdSense Integration & Verification (ca-pub-8275895615912692)
+- **Publisher ID:** `ca-pub-8275895615912692` / `pub-8275895615912692`
+- **Ownership Verification:** Embedded directly within `<head>` of all public HTML pages (`<meta name="google-adsense-account">` and `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8275895615912692" crossorigin="anonymous"></script>`).
+- **ads.txt:** Configured at root (`google.com, pub-8275895615912692, DIRECT, f08c47fec0942fa0`).
+- **Policy Compliance:** Privacy policy (`privacy.html`) updated with third-party cookie disclosures and opt-out links.

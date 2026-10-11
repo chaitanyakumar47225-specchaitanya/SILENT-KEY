@@ -31,4 +31,4 @@ This document provides clear, definitive instructions for any subsequent AI assi
 1. **Never Force Long Polling:** Always keep `experimentalAutoDetectLongPolling: true` in `WEBSITE/app/firebase.js`. Never set `experimentalForceLongPolling: true`.
 2. **Never Prematurely Fail Conversation Loads:** Do not call `setLoadError(true)` in `onSnapshot` when `!snap.exists()`.
 3. **Always Fallback Wikipedia Media:** Always supply `<img onError={...}>` fallbacks and maintain the local visual encyclopedia catalog for offline or privacy-hardened browsers.
-4. **Admin Privilege Checks:** Always verify that admin operations check `RWkRVggx3tSQhnk7FNNwnuOo2lv1` and `chaitanyakumar47225@gmail.com`.
+4. **Admin Privilege Checks:** Always verify that admin operations check `RWkRVggx3tSQhnk7FNNwnuOo2lv1` and `silent.key.msg@gmail.com`.
