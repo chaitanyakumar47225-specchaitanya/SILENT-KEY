@@ -1,4 +1,10 @@
 # ==============================================================================
+# WWW TO NON-WWW CANONICAL 301 REDIRECTS
+# ==============================================================================
+https://www.silent-key.in/*  https://silent-key.in/:splat  301!
+http://www.silent-key.in/*   https://silent-key.in/:splat  301!
+
+# ==============================================================================
 # 1. PERMANENT 301 DOMAIN MIGRATION (silent-key.netlify.app -> silent-key.in)
 # ==============================================================================
 # Explicit Page-Level 301 Redirects (Evaluated first for exact SEO target matching)

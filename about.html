@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head><link href="/favicon.ico" rel="icon" sizes="any"/><link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/><link href="/favicon-16.png" rel="icon" sizes="16x16" type="image/png"/><link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#0f1115" name="theme-color"/>
+<title>About Silent Key | Project Purpose and Technology</title>
+<meta content="Learn why Silent Key was created, how SK-ID discovery works and which Firebase and Netlify services support the project." name="description"/>
+<meta content="index, follow" name="robots"/>
+<link href="https://silent-key.in/about.html" rel="canonical"/>
+<meta content="About Silent Key | Project Purpose and Technology" property="og:title"/>
+<meta content="Learn why Silent Key was created, how SK-ID discovery works and which Firebase and Netlify services support the project." property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="https://silent-key.in/about.html" property="og:url"/>
+<meta content="Silent Key" property="og:site_name"/>
+<meta content="summary_large_image" name="twitter:card"/>
+<link href="/site.webmanifest" rel="manifest"/>
+<link href="/public-v5.10.12.min.css" rel="stylesheet"/>
+<meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" name="twitter:image"/>
+<style data-brand="v5.10.12">
+.brand-mark{background:none!important;box-shadow:none!important;overflow:visible!important}.brand-mark img{width:100%;height:100%;object-fit:contain}.footer-brand{display:flex;align-items:center;gap:10px}.footer-brand img{width:36px;height:36px;object-fit:contain}.hero-brand-logo{display:block;width:min(240px,60vw);height:auto;margin:0 0 16px;filter:none}.article-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--subtle);font-size:.88rem;margin:12px 0 0}.article-meta span{display:inline-flex;align-items:center;gap:6px}.article-lead{font-size:1.05rem;color:#e4e4e7!important}.article-toc{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:18px 20px;margin:24px 0}.article-toc strong{display:block;margin-bottom:8px;font-weight:600;color:var(--text)}.article-toc ul{margin:0;padding-left:20px}.related-guides{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.guide-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}.guide-card .button{margin-top:auto;align-self:flex-start}.guide-kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#60a5fa;font-weight:700}.footer-logo-copy{display:flex;gap:12px;align-items:flex-start}.footer-logo-copy img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}.auth-brand-note{font-size:.82rem;color:var(--muted)}
+@media(max-width:520px){.footer-brand img{width:32px;height:32px}.hero-brand-logo{width:200px}}
+</style><meta name="google-adsense-account" content="ca-pub-8275895615912692">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8275895615912692" crossorigin="anonymous"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="nav-wrap">
+<a class="brand" href="/"><span aria-hidden="true" class="brand-mark"><img alt="Silent Key Brand Mark" height="36" src="/assets/brand/silent-key-mark-160.png" width="36"/></span><span>Silent Key</span></a>
+<nav aria-label="Primary navigation" class="main-nav"><a href="/">Home</a><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/security.html">Security</a><a href="/safety.html">Safety</a><a href="/help.html">Help</a></nav>
+<a class="nav-cta" href="/login">Open app</a>
+</div>
+</header>
+<main id="main"><section class="page-hero"><span class="eyebrow">About the project</span><h1>Why Silent Key exists</h1><p>Silent Key is a small web messaging project exploring SK-ID based contact discovery, temporary retention and practical moderation.</p></section><article class="prose"><h2>A narrower identity model</h2><p>Many communication services begin with a phone number or public profile. Silent Key instead assigns a generated SK-ID after Google authentication. The goal is not anonymity from the service; the goal is to avoid using the phone number as the visible contact mechanism inside the app.</p><h2>Temporary by default</h2><p>New messages receive a seven-day expiry timestamp. The project also includes maintenance tools that delete expired records and repair conversation previews. The connection between participants remains even when the history becomes empty.</p><h2>Moderation is part of the design</h2><p>Users can block and report. Administrators can review reports and apply account or message actions. The project therefore describes itself as privacy-focused but not end-to-end encrypted.</p><h2>Technology</h2><p>The application is a static React-style web build hosted on Netlify. Firebase Authentication handles Google Sign-In, and Cloud Firestore stores profiles, SK-ID mappings, conversations, messages, reports, reviews, moderation information and the live announcement configuration.</p><h2>Public documentation</h2><p>This public site exists so users and search crawlers can understand the service without creating an account. Private routes are separated from public informational pages and do not load advertising scripts.</p><section id="editorial-approach"><h2>How the public documentation is written</h2><p>Silent Key is an independent software project. Its public pages describe the product’s actual behavior, trade-offs and limits rather than publishing generic privacy slogans. Documentation is updated when the application changes, and it avoids claiming end-to-end encryption or guaranteed deletion.</p><p>The guides are written for users deciding whether the service fits an ordinary conversation. They are not legal, emergency or professional security advice.</p></section></article></main>
+<footer class="site-footer"><div class="footer-wrap">
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around temporary messages, user controls and clear limits. It is not presented as end-to-end encrypted.</div></div>
+<div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
+<div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
+</div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer>
+</body>
+</html>
