@@ -9,7 +9,7 @@ import withTimeout from "./utils/withtimeout.js";
 import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js";
 import Login from "./pages/login.js";
 
-const Layout = lazy(() => import("./components/Layout.js"));
+const Layout = lazy(() => import("./components/layout.js"));
 const ModerationScreen = lazy(() => import("./components/moderationscreen.js"));
 const Setup = lazy(() => import("./pages/setup.js"));
 const Success = lazy(() => import("./pages/success.js"));
