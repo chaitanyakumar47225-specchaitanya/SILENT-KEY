@@ -4,7 +4,7 @@
  * Uses Network-First for JavaScript scripts to prevent stale-cache lockups.
  */
 
-const CACHE_NAME = 'silent-key-pwa-v7.8.8';
+const CACHE_NAME = 'silent-key-pwa-v7.8.9';
 const PRECACHE_ASSETS = [
   '/',
   '/app.html',
@@ -93,7 +93,7 @@ self.addEventListener('fetch', (event) => {
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
             const clone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
             return networkRes;
           }
           if (networkRes && networkRes.status === 404) {
@@ -120,7 +120,7 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
             const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone)).catch(() => {});
           }
           return response;
         })
@@ -134,7 +134,7 @@ self.addEventListener('fetch', (event) => {
     caches.match(event.request).then((cachedResponse) => {
       const fetchPromise = fetch(event.request).then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse.clone()));
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse.clone())).catch(() => {});
         }
         return networkResponse;
       }).catch(() => cachedResponse);
