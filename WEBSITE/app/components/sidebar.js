@@ -101,6 +101,8 @@ export function SidebarAdCard() {
                                 }),
                                 _jsx("a", {
                                     href: "/advertise.html",
+                                    target: "_blank",
+                                    rel: "noopener noreferrer",
                                     className: "sidebar-ad-info-link",
                                     style: { fontSize: "10px", textDecoration: "none" },
                                     children: "Ad ↗"

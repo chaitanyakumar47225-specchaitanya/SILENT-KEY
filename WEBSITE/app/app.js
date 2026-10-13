@@ -53,6 +53,36 @@ function AdminOnly({ user, children }) {
 }
 
 export default function App() {
+    useEffect(() => {
+        const publicPages = [
+            '/advertise', '/advertise.html',
+            '/contact', '/contact.html',
+            '/contact-success', '/contact-success.html',
+            '/about', '/about.html',
+            '/features', '/features.html',
+            '/how-it-works', '/how-it-works.html',
+            '/guides', '/guides.html',
+            '/security', '/security.html',
+            '/safety', '/safety.html',
+            '/help', '/help.html',
+            '/privacy', '/privacy.html',
+            '/terms', '/terms.html',
+            '/account-deletion', '/account-deletion.html',
+            '/message-retention', '/message-retention.html',
+            '/metadata-read-receipts-presence', '/metadata-read-receipts-presence.html',
+            '/safe-private-chat-checklist', '/safe-private-chat-checklist.html',
+            '/sk-id-vs-phone-number', '/sk-id-vs-phone-number.html',
+            '/temporary-message-lifecycle', '/temporary-message-lifecycle.html',
+            '/firebase-chat-security-basics', '/firebase-chat-security-basics.html',
+            '/community-guidelines', '/community-guidelines.html',
+            '/browser-notifications-privacy', '/browser-notifications-privacy.html'
+        ];
+        const p = window.location.pathname;
+        if (publicPages.includes(p)) {
+            const dest = p.endsWith('.html') ? p : (p + '.html');
+            window.location.replace(dest);
+        }
+    }, []);
     const [authState, setAuthState] = useState("loading");
     const [user, setUser] = useState(null);
     const [suspendedUntil, setSuspendedUntil] = useState(null);

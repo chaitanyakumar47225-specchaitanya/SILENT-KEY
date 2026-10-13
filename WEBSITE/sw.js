@@ -4,7 +4,7 @@
  * Uses Network-First for JavaScript scripts to prevent stale-cache lockups.
  */
 
-const CACHE_NAME = 'silent-key-pwa-v7.8.2';
+const CACHE_NAME = 'silent-key-pwa-v7.8.8';
 const PRECACHE_ASSETS = [
   '/',
   '/app.html',
@@ -61,8 +61,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Direct SPA Client Route resolution: Never query static server for client-side routes (prevents 404 in Network tab)
+  // Explicit SPA routes that require /app.html
   const isSpaClientRoute = url.origin === self.location.origin && (
+    url.pathname === '/login' ||
+    url.pathname === '/login.html' ||
     url.pathname.startsWith('/chat') ||
     url.pathname.startsWith('/conversation') ||
     url.pathname.startsWith('/admin') ||
@@ -70,7 +72,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/setup') ||
     url.pathname.startsWith('/success') ||
     url.pathname.startsWith('/avatar') ||
-    url.pathname === '/app'
+    url.pathname === '/app' ||
+    url.pathname === '/app.html'
   );
 
   if (isSpaClientRoute) {
@@ -80,23 +83,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigation fallback (handles other SPA routes with or without extension, 404 & MIME fallback)
+  // Static/Public HTML pages: Network-first, NEVER fall back to /app.html or /chat
   const isNavigate = event.request.mode === 'navigate' ||
-                     (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html')) ||
-                     (url.origin === self.location.origin && !url.pathname.includes('.') && !url.pathname.startsWith('/api'));
+                     (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'));
 
   if (isNavigate) {
     event.respondWith(
       fetch(event.request)
         .then((networkRes) => {
-          const contentType = networkRes ? (networkRes.headers.get('content-type') || '') : '';
-          const isHtml = contentType.includes('text/html');
-          if (!networkRes || networkRes.status === 404 || !isHtml) {
-            return caches.match('/app.html').then((cached) => cached || fetch('/app.html'));
+          if (networkRes && networkRes.status === 200) {
+            const clone = networkRes.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            return networkRes;
+          }
+          if (networkRes && networkRes.status === 404) {
+            return caches.match('/404.html').then((cached) => cached || fetch('/404.html'));
           }
           return networkRes;
         })
-        .catch(() => caches.match('/app.html').then((cached) => cached || fetch('/app.html')))
+        .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/404.html')))
     );
     return;
   }
