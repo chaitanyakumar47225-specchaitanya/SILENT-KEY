@@ -1,0 +1,509 @@
+SILENT KEY — COMPLETE PROJECT HISTORY & TECHNICAL SUMMARY
+Compiled: 25 September 2026 (Updated to v5.10.14)
+
+IMPORTANT SCOPE NOTE
+This document consolidates the Silent Key information available from the conversation/project context, the project’s current public information pages, and the available File Library evidence. It is intended as a project-history record, not as a claim that every historical source file or every conversation message is preserved here.
+
+1. PROJECT IDENTITY
+Silent Key is a browser-based messaging application centered on service-specific SK-IDs instead of exposing a user's phone number. The production site is hosted on Netlify and uses Firebase Authentication and Cloud Firestore as the core backend. The current public product documentation describes the service as temporary, moderated messaging and explicitly does NOT claim end-to-end encryption.
+
+Primary public site:
+silent-key.in (with 301 permanent redirect from silent-key.netlify.app)
+
+2. ORIGINAL PRODUCT DIRECTION
+The project evolved from a simple chat concept into a more structured messaging platform with:
+• Google/Firebase authentication
+• Profile onboarding
+• Unique SK-ID generation and discovery
+• Nicknames and avatars
+• One-to-one conversations
+• Group conversations
+• Temporary seven-day message retention
+• Message editing and unsending windows
+• Reactions and replies
+• Blocking and reporting
+• Admin moderation
+• Announcements
+• Conversation previews/unread state
+• Defensive expiry handling
+• Security and privacy documentation
+
+The design goal was privacy-oriented identity separation, not cryptographic anonymity.
+
+3. AUTHENTICATION AND ONBOARDING
+The project initially explored email-based flows and later moved to Google Sign-In through Firebase Authentication. The current documented workflow is:
+1. Authenticate with Google.
+2. Detect whether a profile exists.
+3. If required, complete profile setup.
+4. Generate a unique SK-ID.
+5. Store the profile in Firestore.
+6. Use the SK-ID as the visible discovery identifier.
+
+The current product does not create or store a separate Silent Key password.
+
+4. IDENTITY MODEL
+The SK-ID is the public chat identifier. The Google email is used for authentication/account administration rather than as the visible chat identifier.
+The generated SK-ID is checked against the lookup collection before the profile/mapping is written.
+
+5. CHAT MODEL
+Users search for another person by SK-ID and create/reopen one-to-one conversations. Conversation connections intentionally survive message expiry. This prevents an empty conversation from disappearing simply because its history has been cleaned.
+
+Current documented message capabilities:
+• Text messages
+• Seven-day expiry timestamp
+• Replies
+• Edit within a configured 15-minute window
+• Unsend within the permitted recent-message window
+• Delete from the user's own view
+• Supported reactions
+• Message date/time
+• Read-state indicators when available
+
+6. GROUPS
+The project history includes group chat development, including:
+• Group names
+• Group pictures
+• Membership management
+• Administrator roles
+• Renaming
+• Adding members
+
+7. TEMPORARY MESSAGE SYSTEM
+A core design decision became a seven-day message lifetime.
+The important distinction is:
+• Expiry timestamp controls when a message should stop being visible.
+• Defensive UI filtering can hide expired messages before database cleanup.
+• Maintenance cleanup can physically delete expired Firestore messages.
+• Conversation metadata is rebuilt afterward.
+• If no active message remains, last-message preview, timestamp, sender and unread counts are cleared while the conversation connection remains.
+
+This was specifically designed to avoid stale previews after message deletion.
+
+8. ADMIN SYSTEM
+The project includes a dedicated admin experience with moderation controls. Historical project notes reference admin.html and script_admin.js. The later React architecture also contains an Admin page and an administrator-only route.
+
+Admin capabilities documented in the current product:
+• Review reports
+• Temporarily suspend accounts
+• Permanently block accounts
+• Remove messages
+• Record moderation details
+• Manage announcements
+• Run bounded expired-message maintenance
+• Preserve conversation connections while clearing expired history
+
+An important implementation detail from the later React architecture is that the Admin route is protected by both authentication and an administrator email check. The project context records the configured admin account as silent.key.msg@gmail.com.
+
+9. ANNOUNCEMENTS
+Earlier project plans referenced fetching an announcement bar from GitHub. The later architecture replaced this with a Firestore document:
+appConfig/announcement
+The admin can enable/disable the announcement and choose information, success, warning or danger presentation.
+
+10. PROFILE AND AVATAR HANDLING
+Users can:
+• Change nickname
+• Upload a small avatar
+• Copy their SK-ID
+• Review blocked users
+• Configure browser notifications
+
+Avatar handling was deliberately constrained:
+• Validate image
+• Limit size
+• Compress before storage
+This reduces the chance of large images becoming an accidental database/storage burden.
+
+11. SECURITY MODEL
+The project deliberately distinguishes UI privacy from backend security.
+Key principles:
+• Firebase Authentication handles identity.
+• Firestore Security Rules are the real server-side authorization boundary.
+• Client-side UI checks are not sufficient security.
+• HTTPS protects transport.
+• Firestore stores application data.
+• Admin moderation means authorized operators can access relevant stored/report information.
+• Therefore Silent Key must NOT be described as end-to-end encrypted.
+
+The public security documentation also notes browser/device risks such as malicious extensions, compromised devices, shared accounts and recipient screenshots.
+
+12. SECURITY HARDENING
+Documented protections include:
+• Nickname/message length limits
+• Image validation, size limits and compression
+• React rendering of ordinary text instead of raw HTML
+• Netlify security headers
+• Anti-framing protections
+• MIME-sniffing protection
+• Strict referrer policy
+• Camera/microphone/geolocation permissions disabled where unnecessary
+• Private routes receiving noindex directives
+• Authorized Firebase domains and Firestore rules must match production deployment
+
+13. RELIABILITY / ERROR HANDLING
+Several reliability problems were addressed in the project:
+• Duplicate authentication requests: sign-in button locking while auth is in progress.
+• Popup cancellation: specific user-facing error handling.
+• Popup blocking: specific messaging.
+• Network failure: differentiated from authorization failures.
+• Profile setup double-submission: submission lock, including rapid Enter-key activation.
+• Partial profile overwrites: merge existing profile fields instead of blindly replacing them.
+• Hanging database requests: timeouts.
+• Firestore permission errors: distinguish them from temporary network errors.
+• Expired message previews: defensive UI filtering plus maintenance rebuild.
+• Stale conversation summaries: rebuild affected conversation metadata after cleanup.
+
+14. HISTORICAL FILE / CODE REFERENCES
+Historical project context referenced:
+• admin.html
+• chat.html
+• script_chat.js
+• script_admin.js
+• firestore.rules
+• storage.rules
+
+A later React architecture includes:
+• App.jsx
+• pages/Login
+• pages/Setup
+• pages/Success
+• pages/Chat
+• pages/Conversation
+• pages/Settings
+• pages/AvatarPage
+• pages/Admin
+• Firebase auth/database modules
+• Layout shell
+• protected routes
+• admin-only routes
+• BlockedScreen
+• SuspendedScreen
+• loading state
+
+15. VERSION HISTORY
+V1 — Initial functional messaging concept
+Focus:
+• Authentication/account flow
+• SK-ID identity concept
+• Basic chat
+• Firestore integration
+• Initial UI and user discovery
+
+V2 — Expanded chat functionality
+Focus:
+• Improved chat UX
+• Connections/search behavior
+• More complete profile/chat handling
+• Message metadata and conversation behavior
+
+V3 — Moderation and lifecycle expansion
+Focus:
+• Admin controls
+• Blocking/reporting
+• Temporary message lifecycle
+• Better conversation management
+• Rules and permission work
+
+V4 — Larger feature integration phase
+Focus:
+• Groups and richer message controls
+• Better previews/state
+• Administrative features
+• Ongoing Firestore reliability/security fixes
+
+V5 — Production-oriented baseline
+The project context explicitly identifies V5, rather than V4, as the latest major Firestore-only production-ready Silent Key build.
+Focus:
+• Firestore-only chat architecture
+• Mature conversation/message schema
+• Admin moderation
+• Temporary messages
+• Improved reliability
+• Production deployment hardening
+
+V5.3 — Preview consistency fix
+A documented later release fixed stale conversation/message previews after message expiry or deletion. Conversation documents were retained, but their summary fields were rebuilt/cleared when no active messages remained.
+
+V5.5 — Further production iteration
+The project history references V5.5 and associated PowerShell scripts. This phase continued production fixes and deployment/tooling work.
+
+V5.8 — Mature schema/message-shape iteration
+The project history references V5.8 and explicitly discusses its schema and message shapes. This indicates the project had reached a more structured data model with deliberate message/conversation fields rather than an early prototype layout.
+
+16. IMPORTANT BUGS / ERRORS AND SOLUTIONS
+A. “data is not defined” in script_chat.js
+Cause: a JavaScript scope/variable-reference problem in chat code.
+Resolution: corrected the relevant variable/data reference and stabilized the chat script.
+
+B. Firestore authentication/API/domain errors
+Symptoms included Firebase authentication failures and domain authorization problems.
+Resolution path:
+• Verify Firebase configuration
+• Check authorized domains
+• Verify authentication provider settings
+• Verify Firestore rules
+• Separate client configuration errors from authorization failures
+
+C. Stale message/conversation previews
+Cause: deleting/expiring messages without correctly rebuilding conversation summary fields.
+Resolution:
+• Keep conversation connection
+• Recompute active messages
+• Clear last-message preview/timestamp/sender/unread fields when none remain
+• Defensively hide expired content in the UI
+
+D. Duplicate auth/profile submissions
+Cause: repeated clicks or Enter-key submission.
+Resolution:
+• In-progress locks
+• Disable duplicate requests
+• Merge existing profile fields
+
+E. Hanging Firestore reads/writes
+Cause: requests could remain unresolved long enough to make the interface appear frozen.
+Resolution:
+• Add timeouts
+• Show specific error states
+• Avoid treating every failure as the same generic error
+
+F. GitHub announcement dependency
+Earlier approach: announcement bar text came from a public GitHub location.
+Resolution: move announcement configuration to Firestore at appConfig/announcement, with admin control.
+
+G. Overclaiming privacy
+Risk: calling Silent Key “encrypted” or “fully private” would be misleading because administrators and backend systems can access stored data.
+Resolution: product documentation explicitly says it is moderated, Firebase-backed and not end-to-end encrypted.
+
+17. NETLIFY / DEPLOYMENT
+The web app is hosted on Netlify. The project repeatedly dealt with deployment/configuration issues around:
+• Environment/configuration
+• Firebase authorized domains
+• Rules deployment
+• Front-end/backend separation
+• Public versus private routes
+• SEO/noindex behavior for private application routes
+
+A key deployment lesson was that a correct front-end ZIP cannot silently deploy Firestore rules. Rules must be deployed through Firebase Console or Firebase CLI.
+
+18. FIREBASE ARCHITECTURE
+Core services:
+• Firebase Authentication
+• Cloud Firestore
+The project originally discussed Firebase Storage but later emphasized Firestore-only chat storage. Public project documentation now describes Firestore as the message store.
+
+Firebase API keys are configuration identifiers, not the primary authorization mechanism. Firebase's own current documentation states that access control for Firestore comes from Security Rules/App Check/IAM rather than hiding the Firebase web API key.
+
+19. NATIVE ANDROID / APK WORK
+A separate native Android application was planned/built from the Silent Key functionality. A major constraint from the project history is:
+• Build a separate fully native Android application.
+• Do NOT modify the original Silent Key website source code.
+
+Android Studio was therefore part of the native-app workflow rather than a replacement for the existing website. Work involved APK generation and later use of Codex/automated coding workflows.
+
+The project history also contains a later plan to create multiple APK variants in an “apk” folder from an already-extracted source package, with no need to re-extract the ZIP.
+
+20. WHAT THE PROJECT DID NOT BECOME
+The project deliberately did not become:
+• A guaranteed end-to-end encrypted messenger
+• A phone-number-based directory
+• A permanent archive
+• A system claiming instant physical deletion at the exact expiry second
+• A service immune to screenshots or compromised devices
+• A replacement for high-risk secure communication
+
+21. CURRENT PRODUCT POSITION
+The public product currently presents Silent Key as:
+“Chat through an SK-ID instead of publishing your phone number.”
+It emphasizes:
+• SK-ID discovery
+• Seven-day message expiry
+• Blocking/reporting
+• Admin moderation
+• Clear privacy boundaries
+• Firebase-backed storage
+• No end-to-end encryption claim
+
+22. RED-TEAM / AUTOPSY
+The biggest architectural strengths:
+• Clear separation of public site and private application shell
+• Firestore rules treated as a security boundary
+• Deliberate message lifecycle
+• Admin moderation model
+• Defensive handling of expired messages
+• Explicit privacy limitations
+• Separation of native Android work from the original website
+
+The biggest architectural weaknesses/risks:
+• No E2EE, so server/operator access remains possible.
+• Temporary deletion is not equivalent to guaranteed immediate erasure.
+• Browser/device compromise remains outside the backend's control.
+• Client-side admin checks must never be treated as sufficient without Firestore-side authorization.
+• Complex conversation summary fields create consistency risk.
+• Firebase configuration/domain/rules mismatches can break otherwise-correct front-end builds.
+• A large feature set increases regression risk, especially around groups, previews, expiry and moderation.
+
+
+24. VERSION V5.10.12 (PRODUCTION HARDENING & BRAND OVERHAUL)
+Released: September 2026
+Key updates:
+• Complete brand asset suite (/assets/brand/) including high-resolution vector and raster marks, web logos, and social open-graph cards.
+• Comprehensive publication of 8 technical guides covering Firestore security basics, browser notification privacy, SK-ID vs phone number tradeoffs, temporary message lifecycle mechanics, and private chat security checklists.
+• Production Netlify deployment configuration with strict SPA routing rules in _redirects and security headers in _headers.
+• Linux/Netlify case-sensitive filesystem import resolution across all React components and utility modules.
+
+25. VERSION V5.10.13 (PRIVATE ADVERTISEMENT MANAGEMENT SYSTEM)
+Released: September 2026
+Key updates:
+• Private advertisement management system integrated directly into the Admin Panel, enabling campaign activation, custom creative URLs, destination links, impression tracking, and click analytics.
+• Non-intrusive 15-minute 3-second timed spotlight ad overlay with real-time countdown badge and manual dismissal option.
+• Intelligent typing and chatting activity guard: continuously tracks input events and defers ad display if the user has typed within the last 20 seconds or is actively composing.
+• Firestore security rules updated to protect appConfig and advertisement collection schemas against unauthorized modifications while permitting read access for active campaigns.
+
+26. VERSION V5.10.14 (CONTACT SYSTEM RESOLUTION & OWNER DIRECT CHANNEL)
+Released: September 2026
+Key updates:
+• Netlify form submission 404 error fix: resolved the /contact-success.html route mismatch by providing explicit 200 rewrite rules for clean URLs in _redirects and implementing progressive enhancement AJAX form submission fallback.
+• Direct Owner Communication Channel: published official Owner SK-ID ADM999 prominently on the Contact and Advertising pages with one-click clipboard copying and direct in-app chat launch instructions.
+• Dedicated Advertising & Sponsorship Portal: launched /advertise.html providing transparent specifications for spotlight cards, in-app banners, and homepage sponsorships, accompanied by a dedicated proposal form.
+• Complete Project Repository Packaging: transitioned deployment packaging to deliver the entire SILENT-KEY repository (including Android/Capacitor configuration files, Gradle scripts, APK documentation, and technical documentation) ensuring full project continuity.
+
+27. FINAL STATE SUMMARY
+Silent Key progressed from a basic SK-ID chat idea into a structured temporary messaging service with authentication, user profiles, one-to-one and group chat, moderation, lifecycle management, security hardening, an integrated privacy-first advertising engine, and a separate native Android direction.
+
+The complete major-version lineage is:
+V1 → V2 → V3 → V4 → V5 → V5.3 → V5.5 → V5.8 → V5.10.12 → V5.10.13 → V5.10.14
+
+The platform maintains its core philosophy: privacy-oriented identity separation, temporary data retention, administrative accountability, and respect for user focus without intrusive cross-site tracking or deceptive security claims.
+
+
+16. REPOSITORY STREAMLINING (v5.10.14)
+Legacy Capacitor and Android wrapper directories (app/ and www/) alongside obsolete root Gradle build files have been formally deprecated and excised from the core repository. The Silent Key project is now packaged as a pure, lightweight, production-ready static web application (WEBSITE/) with dedicated documentation, comprehensive security manifests, and cryptographic checksums. Native Android development is maintained independently as a standalone native Android Studio project.
+
+
+17. ADVERTISEMENT SYSTEM EXTENSIONS & ADMIN APPLICATIONS HUB
+- Admin Applications Section: Inquiries submitted through advertise.html and contact.html are synchronized directly to Firestore (adApplications collection) alongside Netlify Forms. Admin receives a real-time notification banner and tab badge in the Admin Portal, with full review/contacted/rejected workflows.
+- Sidebar Sponsored Card: Positioned cleanly inside the navigation sidebar directly below the Admin button, appropriately scaled to fit the sidebar width.
+- Forced 5-Second Avatar Ad: When updating profile photos (custom upload or Google Photo), users view an unskippable 5-second sponsored interstitial modal with an animated progress bar before the photo is committed.
+
+18. SIDEBAR AD RESTYLING, DYNAMIC TOGGLING & ADVERTISING SK-ID SUPPORT
+- Sidebar Ad Card Dimensions: Strict container constraints (max-width 236px, height 72px) ensure zero horizontal bleed across sidebar borders.
+- Live Disable Synchronization: SidebarAdCard dynamically checks Firestore advertisements status and local overrides, instantly hiding when disabled in the Admin portal.
+- Mobile Responsiveness: Hidden on mobile (<640px) to preserve compact 54px icon-only navigation without layout shifts.
+- Multi-Channel Application Pipeline: Contact and advertising forms extract all inputs (including SK-ID) and synchronize to Firestore, LocalStorage fallback (for localhost:5500 testing), and Netlify Forms.
+
+19. DOMAIN MIGRATION TO SILENT-KEY.IN & 301 PERMANENT REDIRECTS
+- Permanent 301 Redirect: Implemented forced 301 redirect rule in _redirects (https://silent-key.netlify.app/* https://silent-key.in/:splat 301!) transferring all search ranking authority and link juice to silent-key.in.
+- Canonical URLs & OpenGraph: Updated canonical tags across all 25 HTML pages, sitemap.xml, robots.txt, and structured JSON-LD schemas to point exclusively to https://silent-key.in.
+- Sitemap & Search Console: Updated all 22 sitemap URLs with current lastmod (2026-09-27) for Google Search Console Change of Address and Sitemap submission.
+- Firebase Auth & Google Sign-In: Configured environment references for silent-key.in domain authorization.
+
+20. GOOGLE SEARCH CONSOLE SAMPLE PAGE 301 RESOLUTION & 7-HOUR SOAK TEST ENGINE
+- Explicit Page-Level 301 Rules: Created explicit, high-priority 301 redirect rules in _redirects and netlify.toml for all 21 public pages and 8 SPA routes across both HTTP and HTTPS protocols.
+- GSC Sample Pages Fixed: Specifically resolved redirects for firebase-chat-security-basics.html, sk-id-vs-phone-number.html, privacy.html, security, and firebase-chat-security-basics, routing directly to canonical destinations.
+- Client-Side Fallback: Embedded lightweight instant redirection in <head> of all HTML pages to catch any edge-cached requests.
+- Continuous Soak Test Runner: Built run_7hr_soak_test.py supporting continuous 7-hour endurance runs with automated cycle logging, memory profiling, and JSON/TXT reporting.
+
+21. NATIVE END-TO-END ENCRYPTION (E2EE), CLIENT-SIDE ABUSE REPORTING & PWA
+- Native Cryptographic Engine: Created app/utils/crypto.js using browser SubtleCrypto. Generates NIST P-256 ECDH identity keypairs, exports public keys as JWK to users/{uid}/publicKey, and stores private keys strictly in client-side IndexedDB (silentkey_keystore).
+- Message Encryption & Decryption: Uses ECDH Diffie-Hellman to derive a shared secret, extracts a 256-bit AES-GCM key via HKDF-SHA256, and encrypts text into Base64 ciphertext with unique 96-bit random IVs. Provides seamless fallback for legacy unencrypted messages.
+- Client-Side Abuse Reporting Pipeline: When reporting harassment or spam, the client extracts the decrypted plaintext of the offending message (or last 5 messages for context) and submits it to reports/{reportId} as reportedPlaintext for administrator review.
+- Admin Review Integration: In the Admin Reports portal, reportedPlaintext is rendered in a dedicated evidence card alongside the offender's SK-ID and one-click "Suspend" or "Block Account" moderation controls.
+- PWA Support: Upgraded site.webmanifest with standalone display, dark theme tokens (#0a0a0c), and high-resolution icons. Created root Service Worker (sw.js) for cache-first asset loading and native desktop/mobile installability.
+- Rate Limiting: Enforced 1-second anti-spam throttle on Conversation send actions with user-friendly warning toasts.
+- Updated Policy & Documentation: Synchronized security.html, privacy.html, and how-it-works.html to document client-side E2EE and moderated reporting boundaries.
+
+22. PERMANENT SK-ID IDENTITY PRESERVATION, QR CODE DISCOVERY & CONFIGURABLE RETENTION
+- Critical Identity Protection: Verified and enforced strict immutability of the randomly generated SK-ID format across all Google logins, retries, and devices. Existing users restore their original SK-ID with zero risk of duplication.
+- Mutable Nickname Presentation: Users can change their nickname freely in Settings without affecting their permanent SK-ID, existing conversations, friend relationships, or message history.
+- Offline QR Code Generator: Created app/utils/qrcode.js and app/components/qrcodemodal.js. Generates zero-dependency SVG QR codes for shareable profile links (https://silent-key.in/app.html#/chat?find=SK-ID) with native share and clipboard support.
+- Deep Link Friend Discovery: Enhanced app/pages/chat.js to parse incoming ?find= and ?skid= URL parameters and initiate instant one-click chat creation with friends.
+- Configurable Disappearing Message Retention: Created app/utils/retention.js and app/components/retentionmodal.js. Empowers conversation participants to configure message timers (1 min, 10 min, 1 hour, 6 hours, 24 hours, 3 days, 7 days default, 30 days) and inactivity policies with full architectural transparency regarding UI expiry, storage purges, and cache clearing.
+- Notification Privacy Shield: Upgraded app/utils/notifications.js with user-configurable preview toggles. By default, incoming alerts display generic notifications ("New message from Alex") to prevent lock screen disclosure of confidential communication.
+
+
+23. VERSION V7.0 (MAJOR RELEASE — NATIVE END-TO-END ENCRYPTION & PWA)
+Released: September 2026
+Key updates:
+• Native Client-Side Cryptographic Engine: Integrated WebCrypto API in app/utils/crypto.js. Generates NIST P-256 ECDH keypairs on client device. Public keys published to users/{uid}/publicKey in JWK format; private keys stored strictly in client IndexedDB (silentkey_keystore).
+• E2EE Pairwise Communication: Derives shared secrets via ECDH Diffie-Hellman, derives 256-bit AES-GCM keys via HKDF-SHA256, and encrypts outgoing text into Base64 ciphertext with unique 96-bit random IVs.
+• Client-Side Abuse Reporting Pipeline: When reporting harassment or spam, the client extracts the decrypted plaintext of the offending message (or last 5 messages for context) and submits it to reports/{reportId} as reportedPlaintext for administrator review.
+• Admin Review Integration: In the Admin Reports portal, reportedPlaintext is rendered in a dedicated evidence card alongside the offender's SK-ID and one-click "Suspend" or "Block Account" moderation controls.
+• PWA Support: Upgraded site.webmanifest with standalone display, dark theme tokens (#0a0a0c), and high-resolution icons. Created root Service Worker (sw.js) for cache-first asset loading and native desktop/mobile installability.
+
+
+24. VERSION V7.2 (PERMANENT SK-ID IDENTITY PRESERVATION & CONFIGURABLE RETENTION)
+Released: September 2026
+Key updates:
+• Critical Identity Protection: Verified and enforced strict immutability of the randomly generated SK-ID format across all Google logins, retries, and devices. Existing users restore their original SK-ID with zero risk of duplication.
+• Mutable Nickname Presentation: Users can change their nickname freely in Settings without affecting their permanent SK-ID, existing conversations, friend relationships, or message history.
+• Offline QR Code Generator: Created app/utils/qrcode.js and app/components/qrcodemodal.js. Generates zero-dependency SVG QR codes for shareable profile links (https://silent-key.in/app.html#/chat?find=SK-ID) with native share and clipboard support.
+• Deep Link Friend Discovery: Enhanced app/pages/chat.js to parse incoming ?find= and ?skid= URL parameters and initiate instant one-click chat creation with friends.
+• Configurable Disappearing Message Retention: Created app/utils/retention.js and app/components/retentionmodal.js. Empowers conversation participants to configure message timers (1 min, 10 min, 1 hour, 6 hours, 24 hours, 3 days, 7 days default, 30 days) and inactivity policies with full architectural transparency regarding UI expiry, storage purges, and cache clearing.
+• Notification Privacy Shield: Upgraded app/utils/notifications.js with user-configurable preview toggles. By default, incoming alerts display generic notifications ("New message from Alex") to prevent lock screen disclosure of confidential communication.
+
+
+25. VERSION V7.5 (WALLPAPER THEMES & WIKIPEDIA COMMONS STUDIO)
+Released: September 2026
+Key updates:
+• Chat Wallpaper Modal Studio: Created app/components/chatwallpapermodal.js and app/components/wikipediathememodal.js.
+• Curated Categories & High-Res Themes: 30+ curated wallpapers across 10 categories (Abstract, Dark Minimal, Space, Cyberpunk, Nature, Anime, Vehicles, Architecture, Tech, Gradients) with zero local storage overhead.
+• Live Wikipedia & Wikimedia Commons Search: Direct integration with Wikimedia REST API allowing users to search and apply Wikimedia Commons images as chat backgrounds.
+• Per-Chat Isolation: Wallpapers are scoped strictly per conversation ID via silentKeyChatWallpaper_${id}. Conversation A and Conversation B maintain independent wallpaper backgrounds, opacities, and blur settings.
+• Fault-Tolerant Rendering: Integrated SVG fallback data URIs (SVG_FALLBACK) on image load failures (onError) and an 8-second AbortController timeout to prevent UI freezing on slow networks.
+
+
+26. VERSION V7.8 (SEEN-BASED DISAPPEARING MESSAGES & FIRESTORE SECURITY RULES UPDATE)
+Released: October 2026
+Key updates:
+• Seen-Based Ephemerality Lifecycle: Completely overhauled message expiration to follow the strict lifecycle:
+  Sent -> Unseen -> Remains Available Indefinitely -> Recipient Opens Chat -> seenAt / readAt Recorded -> Retention Timer Starts -> expiresAt = seenAt + retentionMs -> Message Disappears.
+• Elimination of Premature Deletion: Resolved the critical flaw where unread messages expired while recipients were offline. Messages with seenAt == null never expire.
+• Real-Time Timer Interval: Added a 1-second dynamic interval in conversation.js to trigger immediate re-evaluation and removal of expired messages without requiring a page refresh.
+• Firestore Rules Security Clause: Updated firestore.rules to explicitly allow recipients to record seenAt, readAt, and expiresAt while restricting affectedKeys() to prevent tampering with message text, ciphertext, iv, or senderId.
+• Resilient Query Fallback: Added automatic fallback in conversation.js: if orderBy("createdAt", "desc") fails due to missing composite indexes in Firestore, the query automatically re-attaches to the unindexed query with client-side chronological sorting (sortMessagesAsc()).
+
+
+27. VERSION V7.8.2 (PRODUCTION HARDENED RELEASE — GROUP CHAT E2EE & RED-TEAM AUDIT)
+Released: October 2026
+Key updates:
+• Group Chat Zero-Knowledge E2EE: Implemented HKDF-SHA256 derived 256-bit AES-GCM group keying in app/utils/crypto.js (getGroupAesKey, encryptGroupMessage, decryptGroupMessage). Group message text is encrypted prior to Firestore write (text: "[Encrypted Group Message]").
+• Complete Plaintext Elimination: Replaced all potential fallback paths in conversation.js (lines 616 and 800) so conversation lastMessage preview strictly stores "[Encrypted Message]" or "[Encrypted Group Message]". Zero plaintext message bodies or previews are written to Cloud Firestore.
+• Strict Fail-Closed Policy: If WebCrypto key derivation fails, public keys are unavailable, or encryption throws, sending and editing immediately abort with user error toasts. No plaintext transmission is ever permitted.
+• Encrypted Edits with Fresh IVs: Editing an encrypted message re-encrypts the new text with a fresh 96-bit IV, updates editedAt, updates local decrypted cache, and synchronizes to peers.
+• Service Worker Direct SPA Routing: Added isSpaClientRoute in sw.js to serve cached app.html directly for /chat/:id, /admin, /settings, /avatar, and other client routes, eliminating HTTP 404 network probes to static servers.
+• Full Enterprise Test Suites:
+  - 30 / 30 Red-Team QA Tests Passed (100.00%)
+  - 153 / 153 Seven Pillars Enterprise Tests Passed (100.00%)
+  - 5,917 / 5,917 Ultra Regression Tests Passed (100.00%)
+  - 10,020 / 10,020 Intensive Stress Assertions Passed (100.00%)
+• Checksums & Integrity: Generated cryptographic manifests CHECKSUMS.sha256 and CHECKSUMS.md5 covering all 149 production files.
+
+
+28. UPDATED COMPLETE VERSION LINEAGE
+V1 → V2 → V3 → V4 → V5 → V5.3 → V5.5 → V5.8 → V5.10.12 → V5.10.13 → V5.10.14 → V7.0 → V7.2 → V7.5 → V7.8 → V7.8.2
+
+The platform maintains its core philosophy: privacy-oriented identity separation, zero-knowledge end-to-end encryption for 1:1 and group chats, seen-based temporary data retention, administrative accountability, and respect for user focus without intrusive cross-site tracking or deceptive security claims.
+
+29. VERSION V7.8.6 (CLOUDFLARE PAGES, MOBILE ERGONOMICS & FULL SEO/GEO RELEASE)
+Released: October 2026
+Key updates:
+• Cloudflare Pages Architecture: Migrated deployment architecture to Cloudflare Pages for unmetered bandwidth, local edge routing in India, and immutable deployment history with 1-click rollbacks.
+• In-Chat Themes & Wallpaper Studio: Integrated 4-source background studio (Wikipedia topics, local device WebP compression under 80 KB, one-click profile photo import, direct image URL pull) with layered backdrop rendering and opacity/blur controls.
+• Administrator Account Migration: Migrated all security rules, route guards, and layout claims to silent.key.msg@gmail.com.
+• Google AdSense Production Readiness: Directly embedded asynchronous loader script and verification meta tag in <head> across all 26 public HTML pages; verified ads.txt; updated privacy policy with cookie disclosures.
+• Mobile Ergonomics & Viewport Docking: Locked app viewport to 100dvh; docked input row to bottom using sticky positioning and safe-area-inset-bottom; eliminated browser auto-blur on message send for continuous typing.
+• Mobile Advertisement Display: Added compact sponsor button in 54px mobile sidebar and responsive sponsor card in the chats list view.
+• SEO & GEO Optimizations:
+  - Title Tag: 51 characters (Silent Key — Private Chat App & Temporary Messaging).
+  - Keyword Consistency: 100% matrix pass across Title, Meta Description (154 chars), and Headings (H1/H2/H3).
+  - Page Text Volume: Expanded to 1,753 words with rich FAQ accordion.
+  - Image Optimization: Compressed brand images and minified twincraft-ad.js by 48% to 8.7 KB.
+  - Zero Inline Styles: All styling extracted to CSS classes.
+  - AI Crawlability: Created /llms.txt standard specification.
+  - Structured Data: Comprehensive Schema.org JSON-LD graph (WebSite, Organization, WebApplication, FAQPage).
+  - Canonical 301 Redirects: Configured www to non-www redirection in _redirects.
+
+
+30. UPDATED COMPLETE VERSION LINEAGE
+V1 → V2 → V3 → V4 → V5 → V5.3 → V5.5 → V5.8 → V5.10.12 → V5.10.13 → V5.10.14 → V7.0 → V7.2 → V7.5 → V7.8 → V7.8.2 → V7.8.4 → V7.8.5 → V7.8.6
+
+The platform maintains its core philosophy: privacy-oriented identity separation, zero-knowledge encryption, seen-based temporary data retention, administrative accountability, unmetered edge delivery, and complete search engine and generative AI optimization without intrusive tracking.

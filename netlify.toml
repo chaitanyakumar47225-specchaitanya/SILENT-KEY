@@ -1,500 +1,840 @@
-[functions]
-
-  [functions.emails]
-  included_files = [
-    "./emails/**"
-  ]
+# Netlify Configuration for Silent Key (Custom Domain: silent-key.in)
 
 [build]
-publish = "."
+  publish = "WEBSITE"
 
-[[headers]]
-for = "/*"
-
-  [headers.values]
-  Strict-Transport-Security = "max-age=31536000; includeSubDomains"
-  X-Frame-Options = "DENY"
-  X-Content-Type-Options = "nosniff"
-  Referrer-Policy = "strict-origin-when-cross-origin"
-  Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-  X-Permitted-Cross-Domain-Policies = "none"
-
-[[headers]]
-for = "/app.html"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/login"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/setup"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/success"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/chat"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/chat/*"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/admin"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/settings"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/avatar"
-
-  [headers.values]
-  Cross-Origin-Opener-Policy = "same-origin-allow-popups"
-  X-Robots-Tag = "noindex, nofollow, noarchive"
-  Cache-Control = "no-cache, no-store, must-revalidate"
-
-[[headers]]
-for = "/index.html"
-
-  [headers.values]
-  Cache-Control = "no-cache, must-revalidate"
-
-[[headers]]
-for = "/*.html"
-
-  [headers.values]
-  Cache-Control = "public, max-age=300, must-revalidate"
-
-[[headers]]
-for = "/public-v5.8.0.min.css"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/app/styles/theme-v5.9.0.min.css"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/assets/*"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/favicon.svg"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/favicon.ico"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/icon-192.png"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/icon-512.png"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/apple-touch-icon.png"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/site.webmanifest"
-
-  [headers.values]
-  Cache-Control = "public, max-age=86400"
-
-[[headers]]
-for = "/robots.txt"
-
-  [headers.values]
-  Cache-Control = "public, max-age=3600"
-
-[[headers]]
-for = "/sitemap.xml"
-
-  [headers.values]
-  Cache-Control = "public, max-age=3600"
-
-[[headers]]
-for = "/app/*"
-
-  [headers.values]
-  Cache-Control = "no-cache, must-revalidate"
-
-[[headers]]
-for = "/assets/brand/*"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/favicon-*.png"
-
-  [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
-
-[[headers]]
-for = "/googled1266d8586be6793.html"
-
-  [headers.values]
-  X-Robots-Tag = "noindex, nofollow, noarchive"
+# ==============================================================================
+# 1. PERMANENT 301 DOMAIN MIGRATION (silent-key.netlify.app -> silent-key.in)
+# ==============================================================================
+# Root Redirects
+[[redirects]]
+  from = "https://silent-key.netlify.app/"
+  to = "https://silent-key.in/"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/contact"
-to = "/contact.html"
-status = 200
+  from = "http://silent-key.netlify.app/"
+  to = "https://silent-key.in/"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/contact.html"
-to = "/contact.html"
-status = 200
+  from = "https://silent-key.netlify.app/index.html"
+  to = "https://silent-key.in/"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/contact-success"
-to = "/contact-success.html"
-status = 200
+  from = "http://silent-key.netlify.app/index.html"
+  to = "https://silent-key.in/"
+  status = 301
+  force = true
+[[redirects]]
+  from = "https://silent-key.netlify.app/contact.html"
+  to = "https://silent-key.in/contact.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/contact-success.html"
-to = "/contact-success.html"
-status = 200
+  from = "http://silent-key.netlify.app/contact.html"
+  to = "https://silent-key.in/contact.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/advertise"
-to = "/advertise.html"
-status = 200
+  from = "https://silent-key.netlify.app/contact"
+  to = "https://silent-key.in/contact.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/advertise.html"
-to = "/advertise.html"
-status = 200
+  from = "http://silent-key.netlify.app/contact"
+  to = "https://silent-key.in/contact.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/about"
-to = "/about.html"
-status = 200
+  from = "https://silent-key.netlify.app/contact-success.html"
+  to = "https://silent-key.in/contact-success.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/about.html"
-to = "/about.html"
-status = 200
+  from = "http://silent-key.netlify.app/contact-success.html"
+  to = "https://silent-key.in/contact-success.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/features"
-to = "/features.html"
-status = 200
+  from = "https://silent-key.netlify.app/contact-success"
+  to = "https://silent-key.in/contact-success.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/features.html"
-to = "/features.html"
-status = 200
+  from = "http://silent-key.netlify.app/contact-success"
+  to = "https://silent-key.in/contact-success.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/how-it-works"
-to = "/how-it-works.html"
-status = 200
+  from = "https://silent-key.netlify.app/advertise.html"
+  to = "https://silent-key.in/advertise.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/how-it-works.html"
-to = "/how-it-works.html"
-status = 200
+  from = "http://silent-key.netlify.app/advertise.html"
+  to = "https://silent-key.in/advertise.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/guides"
-to = "/guides.html"
-status = 200
+  from = "https://silent-key.netlify.app/advertise"
+  to = "https://silent-key.in/advertise.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/guides.html"
-to = "/guides.html"
-status = 200
+  from = "http://silent-key.netlify.app/advertise"
+  to = "https://silent-key.in/advertise.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/security"
-to = "/security.html"
-status = 200
+  from = "https://silent-key.netlify.app/about.html"
+  to = "https://silent-key.in/about.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/security.html"
-to = "/security.html"
-status = 200
+  from = "http://silent-key.netlify.app/about.html"
+  to = "https://silent-key.in/about.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/safety"
-to = "/safety.html"
-status = 200
+  from = "https://silent-key.netlify.app/about"
+  to = "https://silent-key.in/about.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/safety.html"
-to = "/safety.html"
-status = 200
+  from = "http://silent-key.netlify.app/about"
+  to = "https://silent-key.in/about.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/help"
-to = "/help.html"
-status = 200
+  from = "https://silent-key.netlify.app/features.html"
+  to = "https://silent-key.in/features.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/help.html"
-to = "/help.html"
-status = 200
+  from = "http://silent-key.netlify.app/features.html"
+  to = "https://silent-key.in/features.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/privacy"
-to = "/privacy.html"
-status = 200
+  from = "https://silent-key.netlify.app/features"
+  to = "https://silent-key.in/features.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/privacy.html"
-to = "/privacy.html"
-status = 200
+  from = "http://silent-key.netlify.app/features"
+  to = "https://silent-key.in/features.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/terms"
-to = "/terms.html"
-status = 200
+  from = "https://silent-key.netlify.app/how-it-works.html"
+  to = "https://silent-key.in/how-it-works.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/terms.html"
-to = "/terms.html"
-status = 200
+  from = "http://silent-key.netlify.app/how-it-works.html"
+  to = "https://silent-key.in/how-it-works.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/account-deletion"
-to = "/account-deletion.html"
-status = 200
+  from = "https://silent-key.netlify.app/how-it-works"
+  to = "https://silent-key.in/how-it-works.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/account-deletion.html"
-to = "/account-deletion.html"
-status = 200
+  from = "http://silent-key.netlify.app/how-it-works"
+  to = "https://silent-key.in/how-it-works.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/message-retention"
-to = "/message-retention.html"
-status = 200
+  from = "https://silent-key.netlify.app/guides.html"
+  to = "https://silent-key.in/guides.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/message-retention.html"
-to = "/message-retention.html"
-status = 200
+  from = "http://silent-key.netlify.app/guides.html"
+  to = "https://silent-key.in/guides.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/metadata-read-receipts-presence"
-to = "/metadata-read-receipts-presence.html"
-status = 200
+  from = "https://silent-key.netlify.app/guides"
+  to = "https://silent-key.in/guides.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/metadata-read-receipts-presence.html"
-to = "/metadata-read-receipts-presence.html"
-status = 200
+  from = "http://silent-key.netlify.app/guides"
+  to = "https://silent-key.in/guides.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/safe-private-chat-checklist"
-to = "/safe-private-chat-checklist.html"
-status = 200
+  from = "https://silent-key.netlify.app/security.html"
+  to = "https://silent-key.in/security.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/safe-private-chat-checklist.html"
-to = "/safe-private-chat-checklist.html"
-status = 200
+  from = "http://silent-key.netlify.app/security.html"
+  to = "https://silent-key.in/security.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/sk-id-vs-phone-number"
-to = "/sk-id-vs-phone-number.html"
-status = 200
+  from = "https://silent-key.netlify.app/security"
+  to = "https://silent-key.in/security.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/sk-id-vs-phone-number.html"
-to = "/sk-id-vs-phone-number.html"
-status = 200
+  from = "http://silent-key.netlify.app/security"
+  to = "https://silent-key.in/security.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/temporary-message-lifecycle"
-to = "/temporary-message-lifecycle.html"
-status = 200
+  from = "https://silent-key.netlify.app/safety.html"
+  to = "https://silent-key.in/safety.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/temporary-message-lifecycle.html"
-to = "/temporary-message-lifecycle.html"
-status = 200
+  from = "http://silent-key.netlify.app/safety.html"
+  to = "https://silent-key.in/safety.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/firebase-chat-security-basics"
-to = "/firebase-chat-security-basics.html"
-status = 200
+  from = "https://silent-key.netlify.app/safety"
+  to = "https://silent-key.in/safety.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/firebase-chat-security-basics.html"
-to = "/firebase-chat-security-basics.html"
-status = 200
+  from = "http://silent-key.netlify.app/safety"
+  to = "https://silent-key.in/safety.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/community-guidelines"
-to = "/community-guidelines.html"
-status = 200
+  from = "https://silent-key.netlify.app/help.html"
+  to = "https://silent-key.in/help.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/community-guidelines.html"
-to = "/community-guidelines.html"
-status = 200
+  from = "http://silent-key.netlify.app/help.html"
+  to = "https://silent-key.in/help.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/browser-notifications-privacy"
-to = "/browser-notifications-privacy.html"
-status = 200
+  from = "https://silent-key.netlify.app/help"
+  to = "https://silent-key.in/help.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/browser-notifications-privacy.html"
-to = "/browser-notifications-privacy.html"
-status = 200
+  from = "http://silent-key.netlify.app/help"
+  to = "https://silent-key.in/help.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "https://silent-key.netlify.app/*"
-to = "https://silent-key.in/:splat"
-status = 301
-force = true
+  from = "https://silent-key.netlify.app/privacy.html"
+  to = "https://silent-key.in/privacy.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/index.html"
-to = "/"
-status = 301
+  from = "http://silent-key.netlify.app/privacy.html"
+  to = "https://silent-key.in/privacy.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/login"
-to = "/app.html"
-status = 200
+  from = "https://silent-key.netlify.app/privacy"
+  to = "https://silent-key.in/privacy.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/setup"
-to = "/app.html"
-status = 200
+  from = "http://silent-key.netlify.app/privacy"
+  to = "https://silent-key.in/privacy.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/success"
-to = "/app.html"
-status = 200
+  from = "https://silent-key.netlify.app/terms.html"
+  to = "https://silent-key.in/terms.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/chat"
-to = "/app.html"
-status = 200
+  from = "http://silent-key.netlify.app/terms.html"
+  to = "https://silent-key.in/terms.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/chat/*"
-to = "/app.html"
-status = 200
+  from = "https://silent-key.netlify.app/terms"
+  to = "https://silent-key.in/terms.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/conversation"
-to = "/app.html"
-status = 200
+  from = "http://silent-key.netlify.app/terms"
+  to = "https://silent-key.in/terms.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/conversation/*"
-to = "/app.html"
-status = 200
+  from = "https://silent-key.netlify.app/account-deletion.html"
+  to = "https://silent-key.in/account-deletion.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/settings"
-to = "/app.html"
-status = 200
+  from = "http://silent-key.netlify.app/account-deletion.html"
+  to = "https://silent-key.in/account-deletion.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/avatar"
-to = "/app.html"
-status = 200
+  from = "https://silent-key.netlify.app/account-deletion"
+  to = "https://silent-key.in/account-deletion.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/admin"
-to = "/app.html"
-status = 200
+  from = "http://silent-key.netlify.app/account-deletion"
+  to = "https://silent-key.in/account-deletion.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/app"
-to = "/app.html"
-status = 200
+  from = "https://silent-key.netlify.app/message-retention.html"
+  to = "https://silent-key.in/message-retention.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/app/*"
-to = "/app.html"
-status = 200
+  from = "http://silent-key.netlify.app/message-retention.html"
+  to = "https://silent-key.in/message-retention.html"
+  status = 301
+  force = true
 
 [[redirects]]
-from = "/*"
-to = "/404.html"
-status = 404
+  from = "https://silent-key.netlify.app/message-retention"
+  to = "https://silent-key.in/message-retention.html"
+  status = 301
+  force = true
 
-[context]
+[[redirects]]
+  from = "http://silent-key.netlify.app/message-retention"
+  to = "https://silent-key.in/message-retention.html"
+  status = 301
+  force = true
 
-  [context.production]
+[[redirects]]
+  from = "https://silent-key.netlify.app/metadata-read-receipts-presence.html"
+  to = "https://silent-key.in/metadata-read-receipts-presence.html"
+  status = 301
+  force = true
 
-    [context.production.functions]
+[[redirects]]
+  from = "http://silent-key.netlify.app/metadata-read-receipts-presence.html"
+  to = "https://silent-key.in/metadata-read-receipts-presence.html"
+  status = 301
+  force = true
 
-      [context.production.functions.emails]
-      included_files = [
-        "./emails/**"
-      ]
+[[redirects]]
+  from = "https://silent-key.netlify.app/metadata-read-receipts-presence"
+  to = "https://silent-key.in/metadata-read-receipts-presence.html"
+  status = 301
+  force = true
 
-  [context.main]
+[[redirects]]
+  from = "http://silent-key.netlify.app/metadata-read-receipts-presence"
+  to = "https://silent-key.in/metadata-read-receipts-presence.html"
+  status = 301
+  force = true
 
-    [context.main.functions]
+[[redirects]]
+  from = "https://silent-key.netlify.app/safe-private-chat-checklist.html"
+  to = "https://silent-key.in/safe-private-chat-checklist.html"
+  status = 301
+  force = true
 
-      [context.main.functions.emails]
-      included_files = [
-        "./emails/**"
-      ]
+[[redirects]]
+  from = "http://silent-key.netlify.app/safe-private-chat-checklist.html"
+  to = "https://silent-key.in/safe-private-chat-checklist.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/safe-private-chat-checklist"
+  to = "https://silent-key.in/safe-private-chat-checklist.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/safe-private-chat-checklist"
+  to = "https://silent-key.in/safe-private-chat-checklist.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/sk-id-vs-phone-number.html"
+  to = "https://silent-key.in/sk-id-vs-phone-number.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/sk-id-vs-phone-number.html"
+  to = "https://silent-key.in/sk-id-vs-phone-number.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/sk-id-vs-phone-number"
+  to = "https://silent-key.in/sk-id-vs-phone-number.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/sk-id-vs-phone-number"
+  to = "https://silent-key.in/sk-id-vs-phone-number.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/temporary-message-lifecycle.html"
+  to = "https://silent-key.in/temporary-message-lifecycle.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/temporary-message-lifecycle.html"
+  to = "https://silent-key.in/temporary-message-lifecycle.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/temporary-message-lifecycle"
+  to = "https://silent-key.in/temporary-message-lifecycle.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/temporary-message-lifecycle"
+  to = "https://silent-key.in/temporary-message-lifecycle.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/firebase-chat-security-basics.html"
+  to = "https://silent-key.in/firebase-chat-security-basics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/firebase-chat-security-basics.html"
+  to = "https://silent-key.in/firebase-chat-security-basics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/firebase-chat-security-basics"
+  to = "https://silent-key.in/firebase-chat-security-basics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/firebase-chat-security-basics"
+  to = "https://silent-key.in/firebase-chat-security-basics.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/community-guidelines.html"
+  to = "https://silent-key.in/community-guidelines.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/community-guidelines.html"
+  to = "https://silent-key.in/community-guidelines.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/community-guidelines"
+  to = "https://silent-key.in/community-guidelines.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/community-guidelines"
+  to = "https://silent-key.in/community-guidelines.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/browser-notifications-privacy.html"
+  to = "https://silent-key.in/browser-notifications-privacy.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/browser-notifications-privacy.html"
+  to = "https://silent-key.in/browser-notifications-privacy.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/browser-notifications-privacy"
+  to = "https://silent-key.in/browser-notifications-privacy.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/browser-notifications-privacy"
+  to = "https://silent-key.in/browser-notifications-privacy.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/login"
+  to = "https://silent-key.in/login"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/login"
+  to = "https://silent-key.in/login"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/login/*"
+  to = "https://silent-key.in/login/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/login/*"
+  to = "https://silent-key.in/login/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/setup"
+  to = "https://silent-key.in/setup"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/setup"
+  to = "https://silent-key.in/setup"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/setup/*"
+  to = "https://silent-key.in/setup/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/setup/*"
+  to = "https://silent-key.in/setup/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/success"
+  to = "https://silent-key.in/success"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/success"
+  to = "https://silent-key.in/success"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/success/*"
+  to = "https://silent-key.in/success/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/success/*"
+  to = "https://silent-key.in/success/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/chat"
+  to = "https://silent-key.in/chat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/chat"
+  to = "https://silent-key.in/chat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/chat/*"
+  to = "https://silent-key.in/chat/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/chat/*"
+  to = "https://silent-key.in/chat/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/settings"
+  to = "https://silent-key.in/settings"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/settings"
+  to = "https://silent-key.in/settings"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/settings/*"
+  to = "https://silent-key.in/settings/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/settings/*"
+  to = "https://silent-key.in/settings/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/avatar"
+  to = "https://silent-key.in/avatar"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/avatar"
+  to = "https://silent-key.in/avatar"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/avatar/*"
+  to = "https://silent-key.in/avatar/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/avatar/*"
+  to = "https://silent-key.in/avatar/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/admin"
+  to = "https://silent-key.in/admin"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/admin"
+  to = "https://silent-key.in/admin"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/admin/*"
+  to = "https://silent-key.in/admin/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/admin/*"
+  to = "https://silent-key.in/admin/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/app"
+  to = "https://silent-key.in/app"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/app"
+  to = "https://silent-key.in/app"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://silent-key.netlify.app/app/*"
+  to = "https://silent-key.in/app/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/app/*"
+  to = "https://silent-key.in/app/:splat"
+  status = 301
+  force = true
+
+# Protocol & Domain Wildcards
+[[redirects]]
+  from = "https://silent-key.netlify.app/*"
+  to = "https://silent-key.in/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://silent-key.netlify.app/*"
+  to = "https://silent-key.in/:splat"
+  status = 301
+  force = true
+
+# ==============================================================================
+# 2. CANONICAL INDEX REDIRECT
+# ==============================================================================
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+
+# ==============================================================================
+# 3. SINGLE-PAGE APPLICATION (SPA) ROUTES
+# ==============================================================================
+[[redirects]]
+  from = "/login"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/login/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/setup"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/setup/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/success"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/success/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/chat"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/chat/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/settings/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/avatar"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/avatar/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/admin/*"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/app"
+  to = "/app.html"
+  status = 200
+
+[[redirects]]
+  from = "/app/*"
+  to = "/app.html"
+  status = 200
+
+# ==============================================================================
+# 4. CUSTOM 404 FALLBACK
+# ==============================================================================
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
+
