@@ -4,7 +4,7 @@
  * Uses Network-First for JavaScript scripts to prevent stale-cache lockups.
  */
 
-const CACHE_NAME = 'silent-key-pwa-v7.8.9';
+const CACHE_NAME = 'silent-key-pwa-v7.8.10';
 const PRECACHE_ASSETS = [
   '/',
   '/app.html',
@@ -60,6 +60,12 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) {
     return;
   }
+
+  // Bypass service worker entirely for login and auth to prevent COOP / ERR_FAILED
+  if (url.pathname === '/login' || url.pathname === '/login.html') {
+    return;
+  }
+
 
   // Explicit SPA routes that require /app.html
   const isSpaClientRoute = url.origin === self.location.origin && (
