@@ -17,4 +17,4 @@ http://silent-key.netlify.app/*   https://silent-key.in/:splat       301
 /admin                            /app.html                          200
 /setup                            /app.html                          200
 /success                          /app.html                          200
-/app/*                            /app.html                          200
+/app                              /login                             301
