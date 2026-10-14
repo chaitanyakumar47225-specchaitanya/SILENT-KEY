@@ -18,6 +18,7 @@ import EmojiPicker from "../components/emojipicker.js";
 import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js";
 import CustomNicknameModal from "../components/customnicknamemodal.js";
 import { getEffectiveNickname } from "../utils/customnicknames.js";
+import { playMessageChime } from "../utils/sound.js";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -412,6 +413,9 @@ export default function Conversation() {
             });
             if (incomingAdded) {
                 await markRead(true);
+            }
+            if (!isFirstSnapshot && incomingAdded) {
+                playMessageChime();
             }
             if (!isFirstSnapshot && incomingAdded && document.hidden) {
                 const newestIncoming = snap.docChanges()
@@ -944,6 +948,37 @@ export default function Conversation() {
             window.clearTimeout(timer);
         };
     }, [id, loading, visibleMessages.length]);
+    const exportChatTranscript = () => {
+        if (!visibleMessages || visibleMessages.length === 0) {
+            setToast({ type: "info", message: "No messages to export yet." });
+            return;
+        }
+        const lines = [
+            "==================================================",
+            "Silent Key Chat Backup",
+            `Chat: ${headerTitle || "Conversation"}`,
+            `Exported: ${new Date().toLocaleString()}`,
+            `Notice: All messages on Silent Key auto-delete after ${MESSAGE_RETENTION_DAYS} days.`,
+            "==================================================\n"
+        ];
+        visibleMessages.forEach((m) => {
+            const timeStr = formatMessageDateTime(m.createdAt);
+            const senderName = m.senderId === myUid ? "You" : (headerTitle || "Contact");
+            const text = m.unsent ? "[Message unsent]" : (m.text || "");
+            lines.push(`[${timeStr}] ${senderName}: ${text}`);
+        });
+        const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        const safeTitle = (headerTitle || "Chat").replace(/[^a-zA-Z0-9_-]/g, "_");
+        link.download = `SilentKey_${safeTitle}_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(blobUrl);
+        setToast({ type: "success", message: "Chat transcript exported!" });
+    };
     const openGroupInfo = () => {
         setGroupPhotoDraft(conversation?.photoURL || "");
         setGroupInfoOpen(true);
@@ -980,6 +1015,7 @@ export default function Conversation() {
             }
         }),
         _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
+                    _jsx("button", { className: "icon-btn", onClick: exportChatTranscript, title: "Export chat transcript (.txt)", children: "💾" }),
                     _jsxs("button", { className: "conv-theme-btn", onClick: () => setShowWallpaperModal(true), title: "Themes & Wallpaper", children: [_jsx("span", { children: "🎨" }), _jsx("span", { children: "Themes" })] }),
                     !isGroup && otherUser && _jsx("button", { className: "icon-btn", onClick: () => setShowNicknameModal(true), title: "Custom nickname", children: "✏️" }),isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;

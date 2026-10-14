@@ -9,7 +9,9 @@ http://silent-key.netlify.app/*   https://silent-key.in/:splat       301
 # ==============================================================================
 # 2. SPA CLIENT-SIDE DYNAMIC ROUTES (Rewrites to app.html)
 # ==============================================================================
+/chat                             /app.html                          200
 /chat/*                           /app.html                          200
+/login                            /app.html                          200
 /conversation                     /app.html                          200
 /conversation/*                   /app.html                          200
 /settings                         /app.html                          200

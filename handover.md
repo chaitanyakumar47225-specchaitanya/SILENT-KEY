@@ -168,3 +168,16 @@ The rules file is located at `WEBSITE/firestore.rules`.
 - **Asset Optimization:** Zero inline styles in `index.html`; all images compressed (WebP/optimized JPEG/PNG) with descriptive alt text; `twincraft-ad.js` minified to 8.7 KB.
 - **Google AdSense Production Readiness:** Official publisher script (`ca-pub-8275895615912692`) and meta tags placed directly inside `<head>`; `ads.txt` at root; privacy policy compliant with third-party cookie opt-out disclosures.
 - **Mobile Ergonomics:** `100dvh` viewport lock; docked bottom input bar with safe-area-inset; automated typing focus restoration; responsive mobile sponsor card.
+
+---
+
+## 7. Upcoming Product Roadmap
+1. **True End-to-End Encryption (E2EE):**
+   - Web Crypto API native ECDH (P-256 / X25519) key exchange with HKDF key derivation.
+   - Client-side AES-256-GCM encryption for message text before sending to Firestore.
+   - Zero-knowledge server architecture where Firestore holds ciphertexts only.
+2. **Ephemeral Media Storage (Photos & Videos):**
+   - To be implemented immediately after E2EE rollout.
+   - Cloudflare R2 object storage ($0 egress bandwidth, 10 GB free tier).
+   - In-browser WebP image downsizing and short video clip compression.
+   - Rolling 7-day auto-purge aligned with message expiration timers.

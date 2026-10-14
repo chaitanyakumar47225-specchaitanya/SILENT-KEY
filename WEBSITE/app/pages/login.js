@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
 import { auth } from "../firebase.js";
 import Toast from "../components/toast.js";
@@ -33,6 +33,16 @@ function friendlySignInMessage(error) {
 export default function Login() {
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState(null);
+
+    useEffect(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const connectParam = params.get("connect") || params.get("to");
+            if (connectParam) {
+                sessionStorage.setItem("silentkey_pending_connect", connectParam.toUpperCase().replace(/\s+/g, ""));
+            }
+        } catch (e) {}
+    }, []);
 
     const login = () => {
         if (loading)

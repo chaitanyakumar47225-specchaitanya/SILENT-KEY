@@ -4,6 +4,30 @@ All notable changes to the Silent Key platform are documented in this file.
 
 ---
 
+## [v7.9.0] — 2026-10-14 (Direct Share Links, Sound Chime, Chat Backup & Linux Casing Fix)
+### Added
+- **Shareable Direct Chat Links (`/chat?connect=SK-XXXXXX`):**
+  - Users can share direct invite links (`https://silent-key.in/chat?connect=SK-XXXXXX` or `?to=SK-XXXXXX`).
+  - Automatically loads the recipient profile and initiates/opens the conversation immediately without manual typing.
+  - Recipient session persistence: If recipient is unauthenticated on `/login`, the target SK-ID is preserved in `sessionStorage` and automatically launched after Google sign-in.
+- **One-Click Share & Clipboard Fallback:**
+  - Added native Web Share API dialog with clipboard copy fallback in Chat header (`🔗 Share My Link`) and Settings (`🔗 Share Direct Link`).
+- **Embeddable GitHub / Portfolio Markdown Badge:**
+  - Added 1-click Markdown badge generator in Settings: `[![Chat on Silent Key](https://img.shields.io/badge/Chat_on-Silent_Key-3b82f6?style=flat&logo=shield)](https://silent-key.in/chat?connect=YOUR_SK_ID)`.
+- **Chat Transcript Export (`.txt` Backup):**
+  - Added `💾` export button in the conversation header (`conv-header-actions`).
+  - Exports visible messages in structured `[Timestamp] Sender: Text` format to local disk before 7-day retention expiry.
+- **In-App Message Audio Alert Chime:**
+  - Synthesized gentle 2-tone chime using native Web Audio API (D5 -> A5 harmonic bell), requiring zero external audio asset downloads.
+  - Added sound alert toggle in Settings (`🔊 Sound: On / 🔇 Sound: Off`).
+### Fixed
+- **Linux Case-Sensitivity 404 Fix on Cloudflare Pages:**
+  - Standardized component imports to lowercase `layout.js` and included `Layout.js` compatibility alias in both build directories and zip packages to guarantee zero 404 errors on case-sensitive hosting environments.
+- **Cloudflare Pages SPA Routing (`_redirects`):**
+  - Added `/chat` rewrite rule to `_redirects` ensuring direct navigations to `/chat` reliably resolve to `/app.html`.
+
+---
+
 ## [v7.8.7] — 2026-10-12 (Netlify Independence & FormSubmit Release)
 ### Changed
 - Removed Netlify-specific form handling (`data-netlify="true"` and `netlify-honeypot`).

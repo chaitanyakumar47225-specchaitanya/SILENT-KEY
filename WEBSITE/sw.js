@@ -3,7 +3,7 @@
  * Clean bypass for all application code, zero redirect interference, and instant auto-update.
  */
 
-const CACHE_NAME = 'silent-key-v7.8.11';
+const CACHE_NAME = 'silent-key-v7.9.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

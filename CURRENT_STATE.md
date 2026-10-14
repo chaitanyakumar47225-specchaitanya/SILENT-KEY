@@ -106,3 +106,16 @@ This document describes the exact production state of the codebase following the
 - **Recipient:** `silent.key.msg@gmail.com`
 - **Zero-Key Architecture:** Zero third-party API keys or external accounts required.
 - **In-App Admin Records:** Direct client-side POST to Firebase Firestore REST API (`adApplications` collection) on submission for display in `/admin`.
+
+---
+
+## 7. Upcoming Product Roadmap
+1. **True End-to-End Encryption (E2EE):**
+   - Web Crypto API native ECDH (P-256 / X25519) key exchange with HKDF key derivation.
+   - Client-side AES-256-GCM encryption for message text before sending to Firestore.
+   - Zero-knowledge server architecture where Firestore holds ciphertexts only.
+2. **Ephemeral Media Storage (Photos & Videos):**
+   - To be implemented immediately after E2EE rollout.
+   - Cloudflare R2 object storage ($0 egress bandwidth, 10 GB free tier).
+   - In-browser WebP image downsizing and short video clip compression.
+   - Rolling 7-day auto-purge aligned with message expiration timers.
