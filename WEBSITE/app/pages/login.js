@@ -1,9 +1,11 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { auth } from "../firebase.js?v=8.2.2";
-import Toast from "../components/toast.js?v=8.2.2";
-import withTimeout from "../utils/withtimeout.js?v=8.2.2";
+import { useNavigate } from "react-router-dom";
+import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "../firebase.js?v=8.2.3";
+import Toast from "../components/toast.js?v=8.2.3";
+import withTimeout from "../utils/withtimeout.js?v=8.2.3";
 
 function friendlySignInMessage(error) {
     const code = String(error?.code || "");
@@ -31,15 +33,38 @@ function friendlySignInMessage(error) {
 }
 
 export default function Login() {
+    const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState(null);
-
     const [pendingConnect, setPendingConnect] = useState("");
+
+    const routeAuthenticatedUser = async (firebaseUser) => {
+        if (!firebaseUser?.uid) return;
+        setLoading(true);
+        const searchSuffix = typeof window !== "undefined" ? (window.location.search || "") : "";
+        try {
+            const snap = await withTimeout(getDoc(doc(db, "users", firebaseUser.uid)), 6000, "login profile check");
+            if (snap.exists() && snap.data()?.skid) {
+                navigate(`/chat${searchSuffix}`, { replace: true });
+                return;
+            }
+            navigate("/setup", { replace: true });
+        } catch {
+            // If mobile network is still waking up after popup return, navigate to /chat and let App handle it
+            navigate(`/chat${searchSuffix}`, { replace: true });
+        }
+    };
 
     useEffect(() => {
         try {
-            import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js").then((m) => m.getRedirectResult && m.getRedirectResult(auth)).catch(() => {});
+            import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js")
+                .then((m) => m.getRedirectResult && m.getRedirectResult(auth))
+                .then((res) => {
+                    if (res?.user) routeAuthenticatedUser(res.user);
+                })
+                .catch(() => {});
         } catch (e) {}
+
         try {
             const params = new URLSearchParams(window.location.search);
             const connectParam = (params.get("connect") || params.get("to") || "").toUpperCase().replace(/\s+/g, "");
@@ -52,6 +77,13 @@ export default function Login() {
                 if (existing) setPendingConnect(existing);
             }
         } catch (e) {}
+
+        const unsub = onAuthStateChanged(auth, (u) => {
+            if (u?.uid) {
+                routeAuthenticatedUser(u);
+            }
+        });
+        return () => unsub();
     }, []);
 
     const login = () => {
@@ -61,17 +93,20 @@ export default function Login() {
         setLoading(true);
         setToast(null);
 
-        // Start the popup directly inside the click event. Do not await any
-        // other work first, because browsers may otherwise treat it as blocked.
         const provider = new GoogleAuthProvider();
         const signInPromise = signInWithPopup(auth, provider);
 
         withTimeout(signInPromise, 60000, "Google sign-in")
+            .then(async (result) => {
+                if (result?.user) {
+                    await routeAuthenticatedUser(result.user);
+                }
+            })
             .catch(async (error) => {
                 const code = String(error?.code || "");
                 if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
                     try {
-                        setToast({ type: "info", message: "Popup blocked — redirecting to Google Sign-In in this tab…" });
+                        setToast({ type: "info", message: "Redirecting to Google Sign-In in this tab…" });
                         const { signInWithRedirect } = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js");
                         await signInWithRedirect(auth, provider);
                         return;
@@ -91,8 +126,6 @@ export default function Login() {
                     type: "error",
                     message: friendlySignInMessage(error),
                 });
-            })
-            .finally(() => {
                 setLoading(false);
             });
     };
@@ -101,12 +134,13 @@ export default function Login() {
         _jsxs("div", { className: "auth-card", children: [
             _jsx("img", { className: "auth-brand-logo", src: "/assets/brand/silent-key-logo-web.png", alt: "Silent Key", width: "360", height: "240" }),
             _jsx("div", { className: "auth-tagline", children: "Private SK-ID based temporary messaging" }),
+            pendingConnect && _jsxs("div", { style: { background: "rgba(59, 130, 246, 0.14)", border: "1px solid rgba(96, 165, 250, 0.4)", borderRadius: "8px", padding: "10px 14px", marginBottom: "14px", fontSize: "0.86rem", color: "#93c5fd", textAlign: "center" }, children: ["🔗 Direct chat invite ready: ", _jsx("strong", { style: { color: "#fff" }, children: pendingConnect }), ". Sign in with Google to connect automatically."] }),
             _jsx("button", {
                 className: "auth-submit",
                 type: "button",
                 onClick: login,
                 disabled: loading,
-                children: loading ? "Connecting to Google…" : "Continue with Google",
+                children: loading ? "Opening your chats…" : "Continue with Google",
             }),
             _jsx("p", { className: "landing-note", children: "New users create a nickname and receive an SK-ID after Google sign-in. Existing users return directly to their chats." }),
             _jsxs("div", { className: "landing-links", children: [

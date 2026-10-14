@@ -3,21 +3,21 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=8.2.2";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.2.2";
-import withTimeout from "./utils/withtimeout.js?v=8.2.2";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.2.2";
-import Login from "./pages/login.js?v=8.2.2";
+import { auth, db } from "./firebase.js?v=8.2.3";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.2.3";
+import withTimeout from "./utils/withtimeout.js?v=8.2.3";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.2.3";
+import Login from "./pages/login.js?v=8.2.3";
 
-const Layout = lazy(() => import("./components/layout.js?v=8.2.2"));
-const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.2.2"));
-const Setup = lazy(() => import("./pages/setup.js?v=8.2.2"));
-const Success = lazy(() => import("./pages/success.js?v=8.2.2"));
-const Chat = lazy(() => import("./pages/chat.js?v=8.2.2"));
-const Conversation = lazy(() => import("./pages/conversation.js?v=8.2.2"));
-const Settings = lazy(() => import("./pages/settings.js?v=8.2.2"));
-const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.2.2"));
-const Admin = lazy(() => import("./pages/admin.js?v=8.2.2"));
+const Layout = lazy(() => import("./components/layout.js?v=8.2.3"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.2.3"));
+const Setup = lazy(() => import("./pages/setup.js?v=8.2.3"));
+const Success = lazy(() => import("./pages/success.js?v=8.2.3"));
+const Chat = lazy(() => import("./pages/chat.js?v=8.2.3"));
+const Conversation = lazy(() => import("./pages/conversation.js?v=8.2.3"));
+const Settings = lazy(() => import("./pages/settings.js?v=8.2.3"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.2.3"));
+const Admin = lazy(() => import("./pages/admin.js?v=8.2.3"));
 
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 const AUTH_STARTUP_FALLBACK_MS = 12000;
@@ -216,14 +216,25 @@ export default function App() {
                 setAuthState("ok");
             }
             catch (error) {
-                console.error("Auth profile check failed:", error);
+                console.warn("Auth profile check retry on mobile wakeup:", error);
+                try {
+                    await new Promise((r) => setTimeout(r, 750));
+                    const retrySnap = await withTimeout(getDoc(doc(db, "users", firebaseUser.uid)), 8000, "retry status check");
+                    if (!active || thisCheck !== checkVersion) return;
+                    if (!retrySnap.exists() || !retrySnap.data()?.skid) {
+                        clearModerationState();
+                        setUser(firebaseUser);
+                        setAuthState("setup");
+                        return;
+                    }
+                } catch {}
 
                 if (!active || thisCheck !== checkVersion)
                     return;
 
                 clearModerationState();
                 setUser(firebaseUser);
-                setAuthState("error");
+                setAuthState("ok");
             }
         };
 
