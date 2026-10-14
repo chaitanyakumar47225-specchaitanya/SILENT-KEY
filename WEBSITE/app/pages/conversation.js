@@ -250,10 +250,17 @@ export default function Conversation() {
                 if (!currentUid) {
                     return;
                 }
-                let convoSnap = await withTimeout(getDoc(doc(db, "conversations", id)), 8000, "conversation load");
+                let convoSnap = null;
+                try {
+                    convoSnap = await withTimeout(getDoc(doc(db, "conversations", id)), 8000, "conversation load");
+                } catch (getErr) {
+                    // When a private conversation does not exist yet, Firestore rules evaluate resource.data on null
+                    // and reject getDoc for non-admins. Proceed to auto-create below.
+                    convoSnap = null;
+                }
                 if (cancelled)
                     return;
-                let convoData = convoSnap.exists() ? convoSnap.data() : null;
+                let convoData = (convoSnap && convoSnap.exists()) ? convoSnap.data() : null;
 
                 // Auto-create private conversation if it doesn't exist
                 if (!convoData) {

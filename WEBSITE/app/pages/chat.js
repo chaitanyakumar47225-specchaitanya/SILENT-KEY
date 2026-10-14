@@ -276,6 +276,7 @@ export default function Chat() {
     const connectWithSkId = async (rawId) => {
         const id = normalizeSkId(rawId);
         if (!id || !isValidSkId(id)) return;
+        setSearchId(id);
         const currentUser = auth.currentUser;
         if (!currentUser?.uid) {
             sessionStorage.setItem("silentkey_pending_connect", id);
@@ -283,6 +284,7 @@ export default function Chat() {
             return;
         }
         setSearching(true);
+        setToast({ type: "info", message: `Connecting to ${id}…` });
         try {
             const targetUid = await resolveTargetUidBySkId(id);
             if (!targetUid) {

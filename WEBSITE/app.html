@@ -20,6 +20,26 @@
 @media(max-width:520px){.footer-brand img{width:32px;height:32px}.hero-brand-logo{width:200px}}
 </style><meta name="google-adsense-account" content="ca-pub-8275895615912692">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8275895615912692" crossorigin="anonymous"></script>
+<script>
+(function(){
+  try {
+    var s = window.location.search || "";
+    var h = window.location.hash || "";
+    var p = new URLSearchParams(s);
+    var c = p.get("connect") || p.get("to") || "";
+    if (!c && h) {
+      var hp = new URLSearchParams(h.replace(/^#\??/, ""));
+      c = hp.get("connect") || hp.get("to") || (h.match(/SK-[A-Za-z0-9]{6}/i) || [])[0] || "";
+    }
+    if (c) {
+      c = c.trim().toUpperCase();
+      if (!c.startsWith("SK-")) c = "SK-" + c.replace(/^SK/i, "").replace(/^-+/, "");
+      localStorage.setItem("silentkey_pending_connect", c);
+      sessionStorage.setItem("silentkey_pending_connect", c);
+    }
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 <noscript><main style="font-family:system-ui,sans-serif;max-width:680px;margin:40px auto;padding:20px;line-height:1.6"><h1>Silent Key App</h1><p>JavaScript is required for Google Sign-In and messaging.</p><p><a href="/">Return to the public website</a></p></main></noscript>

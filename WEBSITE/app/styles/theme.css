@@ -2683,6 +2683,18 @@ html, body, #root {
   display: none;
   margin: 0 24px 16px 24px;
 }
+.chat-mobile-ad-wrap .sidebar-ad-card.sidebar-ad-full {
+  display: block !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+.chat-mobile-ad-wrap .sidebar-ad-thumb {
+  height: 140px !important;
+}
+.chat-mobile-ad-wrap .sidebar-ad-compact-btn {
+  display: none !important;
+}
 @media (max-width: 640px) {
   .chat-mobile-ad-wrap {
     display: block !important;
@@ -2690,10 +2702,10 @@ html, body, #root {
   }
 }
 @media (max-width: 560px) {
-  .sidebar-ad-card.sidebar-ad-full {
+  .sidebar .sidebar-ad-card.sidebar-ad-full {
     display: none !important;
   }
-  .sidebar-ad-compact-btn {
+  .sidebar .sidebar-ad-compact-btn {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;

@@ -352,7 +352,9 @@ service cloud.firestore {
     }
 
     match /conversations/{convId} {
-      allow get, list: if isAdmin()
+      allow get: if isAdmin()
+        || (signedIn() && accountAllowed() && (resource == null || uid() in resource.data.participants));
+      allow list: if isAdmin()
         || (signedIn() && accountAllowed() && uid() in resource.data.participants);
 
       allow create: if signedIn()
