@@ -1,9 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from "firebase/auth";
-import { auth } from "../firebase.js";
-import Toast from "../components/toast.js";
-import withTimeout from "../utils/withtimeout.js";
+import { auth } from "../firebase.js?v=8.2.0";
+import Toast from "../components/toast.js?v=8.2.0";
+import withTimeout from "../utils/withtimeout.js?v=8.2.0";
 
 function friendlySignInMessage(error) {
     const code = String(error?.code || "");

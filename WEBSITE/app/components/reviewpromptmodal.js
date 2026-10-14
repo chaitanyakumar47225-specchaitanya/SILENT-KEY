@@ -8,7 +8,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../firebase.js";
+import { auth, db } from "../firebase.js?v=8.2.0";
 
 const REVIEW_TYPES = ["Feedback", "Bug", "Feature request", "Complaint"];
 

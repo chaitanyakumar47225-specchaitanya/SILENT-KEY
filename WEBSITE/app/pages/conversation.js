@@ -3,23 +3,23 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js";
-import withTimeout from "../utils/withtimeout.js";
-import { showMessageNotification } from "../utils/notifications.js";
-import Avatar from "../components/avatar.js";
-import Toast from "../components/toast.js";
-import ConfirmModal from "../components/confirmmodal.js";
-import MessageMenu from "../components/messagemenu.js";
-import ReportModal from "../components/reportmodal.js";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js";
-import { formatMessageDateTime, toMillis } from "../utils/time.js";
-import { compressAvatar } from "../utils/avatarimage.js";
-import EmojiPicker from "../components/emojipicker.js";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js";
-import CustomNicknameModal from "../components/customnicknamemodal.js";
-import { getEffectiveNickname } from "../utils/customnicknames.js";
-import { playMessageChime } from "../utils/sound.js";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js";
+import { auth, db } from "../firebase.js?v=8.2.0";
+import withTimeout from "../utils/withtimeout.js?v=8.2.0";
+import { showMessageNotification } from "../utils/notifications.js?v=8.2.0";
+import Avatar from "../components/avatar.js?v=8.2.0";
+import Toast from "../components/toast.js?v=8.2.0";
+import ConfirmModal from "../components/confirmmodal.js?v=8.2.0";
+import MessageMenu from "../components/messagemenu.js?v=8.2.0";
+import ReportModal from "../components/reportmodal.js?v=8.2.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.2.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.2.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.2.0";
+import EmojiPicker from "../components/emojipicker.js?v=8.2.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.2.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.2.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.2.0";
+import { playMessageChime } from "../utils/sound.js?v=8.2.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.2.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -1084,28 +1084,33 @@ export default function Conversation() {
             }
         }),
         _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", onClick: () => setShowChatInfoMenu(true), style: { cursor: "pointer", minWidth: 0, flex: 1 }, children: [_jsx("div", { className: "conv-header-name", style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }), _jsxs("div", { className: "conv-header-sub", style: { display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [_jsx("span", { children: headerSub }), _jsx("span", { style: { color: "#34d399", fontSize: "11px", fontWeight: 600 }, children: "• 🔒 E2EE" })] })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
-                    _jsx("button", {
+                    _jsxs("button", {
                         type: "button",
-                        className: "icon-btn conv-info-trigger-btn",
+                        className: "conv-info-trigger-btn",
                         onClick: () => setShowChatInfoMenu(true),
                         title: "Chat Info & Options",
                         "aria-label": "Chat Info & Options",
                         style: {
-                            width: "38px",
-                            height: "38px",
-                            borderRadius: "50%",
+                            height: "36px",
+                            padding: "0 12px",
+                            borderRadius: "999px",
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            background: "var(--surface2, #20242b)",
-                            border: "1px solid var(--border-light, rgba(255,255,255,0.16))",
-                            color: "var(--text, #f8fafc)",
-                            fontSize: "18px",
+                            gap: "5px",
+                            background: "rgba(59, 130, 246, 0.16)",
+                            border: "1px solid rgba(96, 165, 250, 0.45)",
+                            color: "#60a5fa",
+                            fontSize: "13px",
                             fontWeight: 700,
                             flexShrink: 0,
-                            cursor: "pointer"
+                            cursor: "pointer",
+                            whiteSpace: "nowrap"
                         },
-                        children: "ⓘ"
+                        children: [
+                            _jsx("span", { style: { fontSize: "15px", lineHeight: 1 }, children: "ⓘ" }),
+                            _jsx("span", { children: "Info" })
+                        ]
                     })
                 ] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
