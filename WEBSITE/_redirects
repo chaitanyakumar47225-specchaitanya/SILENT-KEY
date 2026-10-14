@@ -1,0 +1,13 @@
+# ==============================================================================
+# 1. CANONICAL DOMAIN REDIRECTS (WWW & NETLIFY -> APEX)
+# ==============================================================================
+https://www.silent-key.in/*       https://silent-key.in/:splat       301
+http://www.silent-key.in/*        https://silent-key.in/:splat       301
+https://silent-key.netlify.app/*  https://silent-key.in/:splat       301
+http://silent-key.netlify.app/*   https://silent-key.in/:splat       301
+
+# ==============================================================================
+# 2. SPA CLIENT-SIDE DYNAMIC ROUTES (Extensionless targets prevent 308 redirects)
+# ==============================================================================
+/chat/*                           /chat                              200
+/conversation/*                   /chat                              200
