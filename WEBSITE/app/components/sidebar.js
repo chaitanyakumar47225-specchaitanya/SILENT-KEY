@@ -3,9 +3,9 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.2.3";
-import Avatar from "./avatar.js?v=8.2.3";
-import { cycleNextTheme } from "../utils/theme.js?v=8.2.3";
+import { auth, db } from "../firebase.js?v=8.3.0";
+import Avatar from "./avatar.js?v=8.3.0";
+import { cycleNextTheme } from "../utils/theme.js?v=8.3.0";
 
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 

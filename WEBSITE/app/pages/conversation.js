@@ -3,23 +3,24 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.2.3";
-import withTimeout from "../utils/withtimeout.js?v=8.2.3";
-import { showMessageNotification } from "../utils/notifications.js?v=8.2.3";
-import Avatar from "../components/avatar.js?v=8.2.3";
-import Toast from "../components/toast.js?v=8.2.3";
-import ConfirmModal from "../components/confirmmodal.js?v=8.2.3";
-import MessageMenu from "../components/messagemenu.js?v=8.2.3";
-import ReportModal from "../components/reportmodal.js?v=8.2.3";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.2.3";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.2.3";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.2.3";
-import EmojiPicker from "../components/emojipicker.js?v=8.2.3";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.2.3";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.2.3";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.2.3";
-import { playMessageChime } from "../utils/sound.js?v=8.2.3";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.2.3";
+import { auth, db } from "../firebase.js?v=8.3.0";
+import withTimeout from "../utils/withtimeout.js?v=8.3.0";
+import { showMessageNotification } from "../utils/notifications.js?v=8.3.0";
+import Avatar from "../components/avatar.js?v=8.3.0";
+import Toast from "../components/toast.js?v=8.3.0";
+import ConfirmModal from "../components/confirmmodal.js?v=8.3.0";
+import MessageMenu from "../components/messagemenu.js?v=8.3.0";
+import ReportModal from "../components/reportmodal.js?v=8.3.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.3.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.3.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.3.0";
+import EmojiPicker from "../components/emojipicker.js?v=8.3.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.3.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.3.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.3.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage } from "../utils/media.js?v=8.3.0";
+import { playMessageChime } from "../utils/sound.js?v=8.3.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.3.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -116,6 +117,12 @@ export default function Conversation() {
     const [showWallpaperModal, setShowWallpaperModal] = useState(false);
     const [showE2eeModal, setShowE2eeModal] = useState(false);
     const [showChatInfoMenu, setShowChatInfoMenu] = useState(false);
+    const [uploadingMedia, setUploadingMedia] = useState(false);
+    const [recordingVoice, setRecordingVoice] = useState(false);
+    const [zoomImageUrl, setZoomImageUrl] = useState("");
+    const mediaInputRef = useRef(null);
+    const mediaRecorderRef = useRef(null);
+    const voiceChunksRef = useRef([]);
     const [e2eeInfo, setE2eeInfo] = useState({ myFp: "", peerFp: "", sampleCipher: "" });
     const [showNicknameModal, setShowNicknameModal] = useState(false);
     const [chatWallpaper, setChatWallpaper] = useState(null);
@@ -523,6 +530,176 @@ export default function Conversation() {
             deleteDoc(myTypingRef).catch(() => { });
         }, TYPING_IDLE_CLEAR_MS);
     };
+    const sendMediaAttachment = async (mediaType, mediaUrl, captionText = "") => {
+        if (!myUid || !conversationReady || chatBlocked) return;
+        setSending(true);
+        try {
+            const rawPayload = formatMediaMessage(mediaType, mediaUrl, captionText);
+            const previewLabel = mediaType === "image" ? "📷 Photo" : mediaType === "audio" ? "🎤 Voice note" : "🎬 Video";
+            const participantsList = conversationStateRef.current?.participants || [myUid, otherUser?.uid].filter(Boolean);
+            const peerKey = isGroup ? null : (otherUser?.publicKey || otherUserRef.current?.publicKey || null);
+            const encryptedOutgoing = await encryptChatPayload(rawPayload, {
+                conversationId: id,
+                participants: participantsList,
+                peerPublicKeyJwk: peerKey,
+            });
+            const encryptedPreview = await encryptChatPayload(previewLabel, {
+                conversationId: id,
+                participants: participantsList,
+                peerPublicKeyJwk: peerKey,
+            });
+            // Media messages use a 24-hour expiry window to keep storage lightweight at 10k-user scale
+            const mediaExpiry = Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
+            const messageRef = doc(collection(db, "messages"));
+            const conversationRef = doc(db, "conversations", id);
+            const batch = writeBatch(db);
+            batch.set(messageRef, {
+                conversationId: id,
+                senderId: myUid,
+                text: encryptedOutgoing,
+                replyTo: replyTarget ? { messageId: replyTarget.id, senderId: replyTarget.senderId } : null,
+                createdAt: serverTimestamp(),
+                expiresAt: mediaExpiry,
+                deletedFor: [],
+                reactions: {},
+                editedAt: null,
+                unsent: false,
+            });
+            const conversationPatch = {
+                lastMessage: encryptedPreview,
+                lastMessageAt: serverTimestamp(),
+                lastMessageId: messageRef.id,
+                lastSenderId: myUid,
+                [`readAt.${myUid}`]: serverTimestamp(),
+            };
+            conversationStateRef.current?.participants?.forEach((uid) => {
+                if (uid !== myUid) conversationPatch[`unread.${uid}`] = increment(1);
+            });
+            batch.update(conversationRef, conversationPatch);
+            await withTimeout(batch.commit(), 10000, "media message send");
+            setReplyTarget(null);
+        } catch (err) {
+            console.error("Media send error:", err);
+            setToast({ type: "error", message: "Could not send media. Ensure updated Firestore rules are published." });
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const handleMediaFileSelect = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        if (chatBlocked) {
+            setToast({ type: "info", message: "Unblock this chat before sending media." });
+            return;
+        }
+        const isVideo = file.type.startsWith("video/");
+        setUploadingMedia(true);
+        setToast({ type: "info", message: isVideo ? "Uploading video…" : "Compressing & encrypting photo…" });
+        try {
+            const uploaded = await uploadChatMedia(file, isVideo ? "video" : "image");
+            await sendMediaAttachment(uploaded.mediaType, uploaded.url, text.trim());
+            setText("");
+        } catch (err) {
+            setToast({ type: "error", message: err.message || "Could not prepare media file." });
+        } finally {
+            setUploadingMedia(false);
+        }
+    };
+
+    const toggleVoiceRecording = async () => {
+        if (chatBlocked) return;
+        if (recordingVoice && mediaRecorderRef.current) {
+            try {
+                mediaRecorderRef.current.stop();
+            } catch {}
+            setRecordingVoice(false);
+            return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia) {
+            setToast({ type: "error", message: "Microphone recording is not supported in this browser." });
+            return;
+        }
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            voiceChunksRef.current = [];
+            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+                ? "audio/webm;codecs=opus"
+                : MediaRecorder.isTypeSupported("audio/webm")
+                    ? "audio/webm"
+                    : "";
+            const recorder = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
+            recorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) voiceChunksRef.current.push(ev.data);
+            };
+            recorder.onstop = async () => {
+                stream.getTracks().forEach((t) => t.stop());
+                const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+                if (blob.size < 400) return;
+                setUploadingMedia(true);
+                try {
+                    const uploaded = await uploadChatMedia(blob, "audio");
+                    await sendMediaAttachment("audio", uploaded.url, "");
+                } catch (err) {
+                    setToast({ type: "error", message: err.message || "Could not send voice note." });
+                } finally {
+                    setUploadingMedia(false);
+                }
+            };
+            mediaRecorderRef.current = recorder;
+            recorder.start();
+            setRecordingVoice(true);
+            setToast({ type: "info", message: "🎤 Recording voice note (max 20s)… Tap mic again to send." });
+            setTimeout(() => {
+                if (recorder.state === "recording") {
+                    recorder.stop();
+                    setRecordingVoice(false);
+                }
+            }, 20000);
+        } catch {
+            setToast({ type: "error", message: "Microphone permission denied." });
+        }
+    };
+
+    const renderMessageContent = (rawText) => {
+        const parsed = parseMediaMessage(rawText);
+        if (!parsed) return rawText;
+        return _jsxs("div", {
+            style: { display: "flex", flexDirection: "column", gap: "6px" },
+            children: [
+                parsed.mediaType === "image" && _jsx("img", {
+                    src: parsed.mediaUrl,
+                    alt: parsed.caption || "Chat photo",
+                    onClick: (ev) => { ev.stopPropagation(); setZoomImageUrl(parsed.mediaUrl); },
+                    style: {
+                        maxWidth: "min(250px, 68vw)",
+                        maxHeight: "260px",
+                        borderRadius: "10px",
+                        objectFit: "cover",
+                        cursor: "zoom-in",
+                        display: "block",
+                        border: "1px solid rgba(255,255,255,0.12)"
+                    }
+                }),
+                parsed.mediaType === "audio" && _jsx("audio", {
+                    controls: true,
+                    src: parsed.mediaUrl,
+                    onClick: (ev) => ev.stopPropagation(),
+                    style: { maxWidth: "min(240px, 66vw)", height: "36px" }
+                }),
+                parsed.mediaType === "video" && _jsx("video", {
+                    controls: true,
+                    playsInline: true,
+                    src: parsed.mediaUrl,
+                    onClick: (ev) => ev.stopPropagation(),
+                    style: { maxWidth: "min(260px, 70vw)", maxHeight: "260px", borderRadius: "10px" }
+                }),
+                parsed.caption && _jsx("span", { children: parsed.caption })
+            ]
+        });
+    };
+
     const sendMessage = async () => {
         const outgoingText = text.trim();
         if (!outgoingText || sending)
@@ -1154,12 +1331,15 @@ export default function Conversation() {
                                                     else {
                                                         setToast({ type: "info", message: "The original message is no longer available." });
                                                     }
-                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : msg.text }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, onReply: () => startReply(msg), onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
+                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, onReply: () => startReply(msg), onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
                 })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), _jsxs("div", { className: "conv-input-row", style: { position: "sticky", bottom: 0, zIndex: 10, paddingBottom: "max(12px, env(safe-area-inset-bottom, 12px))" }, children: [
                     _jsx("button", { type: "button", className: "icon-btn emoji-toggle-btn", onClick: () => setShowEmojiPicker((v) => !v), title: "Insert emoji", children: "😊" }),
+                    _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
+                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => mediaInputRef.current?.click(), title: "Send Photo or Video (24h auto-delete)", disabled: chatBlocked || uploadingMedia, children: uploadingMedia ? "⏳" : "📷" }),
+                    _jsx("button", { type: "button", className: "icon-btn", onClick: toggleVoiceRecording, title: recordingVoice ? "Tap to stop & send voice note" : "Record Voice Note (max 20s)", disabled: chatBlocked || uploadingMedia, style: recordingVoice ? { background: "rgba(239, 68, 68, 0.25)", color: "#f87171", borderColor: "#ef4444" } : undefined, children: recordingVoice ? "⏹️" : "🎤" }),
                     _jsx("input", { ref: inputRef, value: text, onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); }, onKeyDown: (e) => {
                             if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
                                 e.preventDefault();
@@ -1287,5 +1467,9 @@ export default function Conversation() {
             _jsx("div", { className: "modal-actions", children: _jsx("button", { onClick: () => setShowE2eeModal(false), children: "Done" }) })
         ] }) })),
         showNicknameModal && otherUser && _jsx(CustomNicknameModal, { targetUser: otherUser, onClose: () => setShowNicknameModal(false), onUpdated: () => { setOtherUser((prev) => prev ? { ...prev } : prev); setShowNicknameModal(false); } }),
+                zoomImageUrl && (_jsx("div", { className: "modal-overlay", onClick: () => setZoomImageUrl(""), style: { zIndex: 9999, background: "rgba(0,0,0,0.88)" }, children: _jsxs("div", { style: { position: "relative", maxWidth: "94vw", maxHeight: "90vh", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }, children: [
+            _jsx("img", { src: zoomImageUrl, alt: "Full size preview", style: { maxWidth: "92vw", maxHeight: "82vh", borderRadius: "12px", objectFit: "contain" } }),
+            _jsx("button", { type: "button", className: "ghost", onClick: () => setZoomImageUrl(""), children: "✕ Close Preview" })
+        ] }) })),
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

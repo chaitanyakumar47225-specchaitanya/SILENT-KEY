@@ -452,7 +452,7 @@ service cloud.firestore {
         && conversationOpen(request.resource.data.conversationId)
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 8000
+        && request.resource.data.text.size() <= 120000
         && request.resource.data.deletedFor is list
         && request.resource.data.deletedFor.size() == 0
         && request.resource.data.reactions is map
@@ -490,7 +490,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 8000
+        && request.resource.data.text.size() <= 120000
         && request.resource.data.editedAt is timestamp;
 
       allow update: if signedIn()
