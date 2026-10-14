@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
 import { auth, db } from "../firebase.js";
 import Avatar from "./avatar.js";
 import { cycleNextTheme } from "../utils/theme.js";
@@ -23,34 +23,51 @@ const ICONS = {
 
 export function SidebarAdCard() {
     const [adConfig, setAdConfig] = useState(null);
-    const [enabled, setEnabled] = useState(true);
+    const [enabled, setEnabled] = useState(false);
+    const [creativeIndex, setCreativeIndex] = useState(0);
 
     const checkStatus = async () => {
-        // 1. Check local storage override first (immediate sync when admin toggles)
-        const localOverride = typeof localStorage !== "undefined" ? localStorage.getItem("silentkey_twincraft_ad_disabled") : null;
-        const globalOverride = typeof localStorage !== "undefined" ? localStorage.getItem("silentkey_ads_disabled") : null;
-        if (localOverride === "true" || globalOverride === "true") {
-            setEnabled(false);
-            return;
-        }
-
-        // 2. Fetch from Firestore
         try {
-            const snap = await getDoc(doc(db, "advertisements", "twincraft"));
-            if (snap.exists()) {
-                const data = snap.data();
-                if (data.enabled === false || data.disabled === true || data.status === "disabled" || data.active === false) {
-                    setEnabled(false);
-                    return;
+            // 1. Check primary twincraft doc first
+            let activeAd = null;
+            try {
+                const snap = await getDoc(doc(db, "advertisements", "twincraft"));
+                if (snap.exists()) {
+                    const d = snap.data();
+                    if (d && d.enabled !== false && d.disabled !== true && d.status !== "disabled" && d.active !== false) {
+                        activeAd = { id: snap.id, ...d };
+                    }
                 }
-                setAdConfig(data);
+            } catch { /* fallback to collection query */ }
+
+            // 2. If twincraft doc wasn't found or was disabled, check any enabled campaign in advertisements collection
+            if (!activeAd) {
+                try {
+                    const q = query(collection(db, "advertisements"), where("enabled", "==", true));
+                    const listSnap = await getDocs(q);
+                    listSnap.forEach((d) => {
+                        if (!activeAd) {
+                            const data = d.data();
+                            if (data && data.enabled !== false) {
+                                activeAd = { id: d.id, ...data };
+                            }
+                        }
+                    });
+                } catch { /* ignore */ }
+            }
+
+            if (activeAd) {
+                if (typeof localStorage !== "undefined") {
+                    localStorage.setItem("silentkey_twincraft_ad_disabled", "false");
+                    localStorage.setItem("silentkey_ads_disabled", "false");
+                }
+                setAdConfig(activeAd);
+                setCreativeIndex(0);
                 setEnabled(true);
             } else {
-                // Not configured
                 setEnabled(false);
             }
-        } catch (err) {
-            // Permission denied or network block indicates ad is disabled
+        } catch {
             setEnabled(false);
         }
     };
@@ -62,13 +79,30 @@ export function SidebarAdCard() {
         return () => window.removeEventListener("silentkey:ad-updated", onAdUpdated);
     }, []);
 
-    if (!enabled) {
+    // Rotate through creatives according to rotationIntervalMs configured in Admin
+    useEffect(() => {
+        if (!enabled || !adConfig) return;
+        const creatives = Array.isArray(adConfig.creatives) && adConfig.creatives.length > 0
+            ? adConfig.creatives
+            : ["/assets/advertisements/twincraft/twincraft_banner.jpg"];
+        if (creatives.length <= 1) return;
+        const intervalMs = Math.max(1000, Number(adConfig.rotationIntervalMs) || 5000);
+        const timer = setInterval(() => {
+            setCreativeIndex((idx) => (idx + 1) % creatives.length);
+        }, intervalMs);
+        return () => clearInterval(timer);
+    }, [enabled, adConfig]);
+
+    if (!enabled || !adConfig) {
         return null;
     }
 
     const title = adConfig?.title || "TwinCraft Studio";
     const dest = adConfig?.destinationUrl || "https://twincraft.netlify.app/";
-    const thumb = (adConfig?.creatives && adConfig.creatives[0]) || "/assets/advertisements/twincraft/twincraft_banner.jpg";
+    const creatives = Array.isArray(adConfig?.creatives) && adConfig.creatives.length > 0
+        ? adConfig.creatives
+        : ["/assets/advertisements/twincraft/twincraft_banner.jpg"];
+    const thumb = creatives[creativeIndex % creatives.length] || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     return (
         _jsxs("div", {
@@ -168,7 +202,7 @@ export function SidebarAdCard() {
                                                 overflow: "hidden",
                                                 textOverflow: "ellipsis"
                                             },
-                                            children: "Custom 3D Art & Scale Models"
+                                            children: adConfig?.advertiser ? `${adConfig.advertiser} • Partner` : "Custom 3D Art & Scale Models"
                                         }),
                                         _jsx("div", {
                                             className: "sidebar-ad-cta",

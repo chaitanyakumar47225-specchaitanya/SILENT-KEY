@@ -53,6 +53,19 @@ function AdminOnly({ user, children }) {
 }
 
 export default function App() {
+    // Capture direct chat invite parameter (?connect=SK-XXXXXX or ?to=SK-XXXXXX) immediately
+    // before React Router <Protected> redirects unauthenticated visitors to /login.
+    try {
+        if (typeof window !== "undefined" && window.location.search) {
+            const params = new URLSearchParams(window.location.search);
+            const connectTarget = (params.get("connect") || params.get("to") || "").trim().toUpperCase();
+            if (connectTarget) {
+                sessionStorage.setItem("silentkey_pending_connect", connectTarget);
+                localStorage.setItem("silentkey_pending_connect", connectTarget);
+            }
+        }
+    } catch {}
+
     useEffect(() => {
         const publicPages = [
             '/advertise', '/advertise.html',

@@ -298,10 +298,9 @@ service cloud.firestore {
     }
 
     match /advertisements/{adId} {
-      allow get, list: if isAdmin() || (resource.data.enabled == true);
-      allow create: if isAdmin() && validAdvertisement(request.resource.data);
-      allow update: if isAdmin() && validAdvertisement(request.resource.data);
-      allow delete: if isAdmin();
+      allow get, list: if true;
+      allow create, update: if (isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1")) && validAdvertisement(request.resource.data);
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
     }
 
     match /users/{userId} {

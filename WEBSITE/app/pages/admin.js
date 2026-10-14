@@ -1606,6 +1606,11 @@ function AdvertisementsTab() {
                 updatedAt: serverTimestamp()
             };
             await withTimeout(setDoc(docRef, payload), 12000, "seed default advertisement");
+            if (typeof localStorage !== "undefined") {
+                localStorage.setItem("silentkey_twincraft_ad_disabled", "false");
+                localStorage.setItem("silentkey_ads_disabled", "false");
+            }
+            window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
             setToast({ type: "success", message: `Default ${TC_BRAND} advertisement initialized successfully.` });
             await loadAds();
         } catch (err) {
@@ -1623,6 +1628,18 @@ function AdvertisementsTab() {
                 enabled: next,
                 updatedAt: serverTimestamp()
             }), 10000, "toggle advertisement status");
+            if (ad.id !== TC_KEY) {
+                setDoc(doc(db, "advertisements", TC_KEY), {
+                    advertiser: ad.advertiser || TC_BRAND,
+                    title: ad.title || `${TC_BRAND} Studio`,
+                    destinationUrl: ad.destinationUrl || TC_DEST,
+                    rotationIntervalMs: Number(ad.rotationIntervalMs) || 5000,
+                    creatives: Array.isArray(ad.creatives) && ad.creatives.length > 0 ? ad.creatives : AVAILABLE_CREATIVES.map(c => c.path),
+                    enabled: next,
+                    createdAt: ad.createdAt || serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                }, { merge: true }).catch(() => {});
+            }
             setAds(prev => prev.map(item => item.id === ad.id ? { ...item, enabled: next } : item));
             if (typeof localStorage !== "undefined") {
                 localStorage.setItem("silentkey_twincraft_ad_disabled", next ? "false" : "true");
@@ -1768,9 +1785,9 @@ function AdvertisementsTab() {
                 setToast({ type: "success", message: `Advertisement "${payload.title}" updated.` });
             } else {
                 payload.createdAt = serverTimestamp();
-                const newDocRef = doc(collection(db, "advertisements"));
+                const targetDocRef = doc(db, "advertisements", TC_KEY);
                 await withTimeout(
-                    setDoc(newDocRef, payload),
+                    setDoc(targetDocRef, payload),
                     12000,
                     "create advertisement"
                 );

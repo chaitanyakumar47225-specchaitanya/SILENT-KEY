@@ -34,12 +34,19 @@ export default function Login() {
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState(null);
 
+    const [pendingConnect, setPendingConnect] = useState("");
+
     useEffect(() => {
         try {
             const params = new URLSearchParams(window.location.search);
-            const connectParam = params.get("connect") || params.get("to");
+            const connectParam = (params.get("connect") || params.get("to") || "").toUpperCase().replace(/\s+/g, "");
             if (connectParam) {
-                sessionStorage.setItem("silentkey_pending_connect", connectParam.toUpperCase().replace(/\s+/g, ""));
+                sessionStorage.setItem("silentkey_pending_connect", connectParam);
+                localStorage.setItem("silentkey_pending_connect", connectParam);
+                setPendingConnect(connectParam);
+            } else {
+                const existing = sessionStorage.getItem("silentkey_pending_connect") || localStorage.getItem("silentkey_pending_connect") || "";
+                if (existing) setPendingConnect(existing);
             }
         } catch (e) {}
     }, []);
