@@ -115,6 +115,7 @@ export default function Conversation() {
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
     const [showWallpaperModal, setShowWallpaperModal] = useState(false);
     const [showE2eeModal, setShowE2eeModal] = useState(false);
+    const [showChatInfoMenu, setShowChatInfoMenu] = useState(false);
     const [e2eeInfo, setE2eeInfo] = useState({ myFp: "", peerFp: "", sampleCipher: "" });
     const [showNicknameModal, setShowNicknameModal] = useState(false);
     const [chatWallpaper, setChatWallpaper] = useState(null);
@@ -1082,11 +1083,31 @@ export default function Conversation() {
                 zIndex: 0,
             }
         }),
-        _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
-                    _jsxs("button", { className: "conv-theme-btn", onClick: openE2eeModal, title: "Verify End-to-End Encryption (AES-256-GCM + ECDH P-256)", style: { borderColor: "rgba(16, 185, 129, 0.45)", background: "rgba(16, 185, 129, 0.12)", color: "#34d399" }, children: [_jsx("span", { children: "🔒" }), _jsx("span", { children: "E2EE" })] }),
-                    _jsx("button", { className: "icon-btn", onClick: exportChatTranscript, title: "Export chat transcript (.txt)", children: "💾" }),
-                    _jsxs("button", { className: "conv-theme-btn", onClick: () => setShowWallpaperModal(true), title: "Themes & Wallpaper", children: [_jsx("span", { children: "🎨" }), _jsx("span", { children: "Themes" })] }),
-                    !isGroup && otherUser && _jsx("button", { className: "icon-btn", onClick: () => setShowNicknameModal(true), title: "Custom nickname", children: "✏️" }),isGroup ? (_jsx("button", { className: "icon-btn", onClick: openGroupInfo, title: "Group info", children: "\uD83D\uDC65" })) : (_jsx("button", { className: `icon-btn ${iBlocked ? "" : "danger"}`, onClick: () => setPendingBlock(iBlocked ? "unblock" : "block"), title: iBlocked ? "Unblock user" : "Block user", children: iBlocked ? "✅" : "🚫" })), _jsx("button", { className: "icon-btn", onClick: () => setReportTarget(isGroup ? "group" : "user"), title: "Report", children: "\uD83D\uDEA9" })] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
+        _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", onClick: () => setShowChatInfoMenu(true), style: { cursor: "pointer", minWidth: 0, flex: 1 }, children: [_jsx("div", { className: "conv-header-name", style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }), _jsxs("div", { className: "conv-header-sub", style: { display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [_jsx("span", { children: headerSub }), _jsx("span", { style: { color: "#34d399", fontSize: "11px", fontWeight: 600 }, children: "• 🔒 E2EE" })] })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
+                    _jsx("button", {
+                        type: "button",
+                        className: "icon-btn conv-info-trigger-btn",
+                        onClick: () => setShowChatInfoMenu(true),
+                        title: "Chat Info & Options",
+                        "aria-label": "Chat Info & Options",
+                        style: {
+                            width: "38px",
+                            height: "38px",
+                            borderRadius: "50%",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: "var(--surface2, #20242b)",
+                            border: "1px solid var(--border-light, rgba(255,255,255,0.16))",
+                            color: "var(--text, #f8fafc)",
+                            fontSize: "18px",
+                            fontWeight: 700,
+                            flexShrink: 0,
+                            cursor: "pointer"
+                        },
+                        children: "ⓘ"
+                    })
+                ] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
                     const unsent = msg.unsent === true;
@@ -1153,7 +1174,90 @@ export default function Conversation() {
                     ? "This stops both sides from sending messages in this chat until you unblock them. The old messages stay visible."
                     : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (emoji) => { setText((prev) => prev + emoji); setShowEmojiPicker(false); inputRef.current?.focus(); }, onClose: () => setShowEmojiPicker(false) }),
         showWallpaperModal && _jsx(ChatWallpaperModal, { conversationId: id, onClose: () => { setShowWallpaperModal(false); setChatWallpaper(getChatWallpaperConfig(id)); } }),
-                showE2eeModal && (_jsx("div", { className: "modal-overlay", onClick: () => setShowE2eeModal(false), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "480px" }, children: [
+                        showChatInfoMenu && (_jsx("div", { className: "modal-overlay", onClick: () => setShowChatInfoMenu(false), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "400px", width: "92vw", padding: "20px" }, children: [
+            _jsxs("div", { style: { display: "flex", alignItems: "center", gap: "12px", paddingBottom: "14px", marginBottom: "14px", borderBottom: "1px solid var(--border)" }, children: [
+                _jsx(Avatar, { photoURL: isGroup ? (conversation?.photoURL || "") : (otherUser?.photoURL || ""), nickname: headerTitle, size: 48, online: !isGroup && isActiveNow(otherUser) }),
+                _jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
+                    _jsx("div", { style: { fontWeight: 800, fontSize: "1.05rem", color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }),
+                    _jsx("div", { style: { fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "monospace" }, children: headerSub }),
+                    _jsx("div", { style: { fontSize: "0.74rem", color: "#34d399", fontWeight: 600, marginTop: "2px" }, children: "🔒 End-to-End Encrypted (AES-256-GCM)" })
+                ] })
+            ] }),
+            _jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "8px" }, children: [
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); setShowWallpaperModal(true); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "🎨" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--text)" }, children: "Theme & Wallpaper" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Change color theme or chat background" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); openE2eeModal(); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "🔒" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "#34d399" }, children: "Encryption Details (E2EE)" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Verify SHA-256 fingerprints & ciphertext" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                !isGroup && otherUser && _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); setShowNicknameModal(true); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "✏️" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--text)" }, children: "Custom Nickname" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Set a private nickname for this contact" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                isGroup && _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); openGroupInfo(); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "👥" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--text)" }, children: "Group Info & Members" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Manage group name, photo, and members" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); exportChatTranscript(); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "💾" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--text)" }, children: "Export Chat Backup (.txt)" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Download transcript before 7-day expiry" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                !isGroup && _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px", borderColor: iBlocked ? undefined : "rgba(239, 68, 68, 0.3)" },
+                    onClick: () => { setShowChatInfoMenu(false); setPendingBlock(iBlocked ? "unblock" : "block"); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: iBlocked ? "✅" : "🚫" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: iBlocked ? "#34d399" : "#f87171" }, children: iBlocked ? "Unblock User" : "Block User" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: iBlocked ? "Allow messages in this chat again" : "Stop sending and receiving messages" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); setReportTarget(isGroup ? "group" : "user"); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "🚩" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "#fbbf24" }, children: isGroup ? "Report Group" : "Report User" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Flag abusive or spam behavior to Admin" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                })
+            ] }),
+            _jsx("div", { className: "modal-actions", style: { marginTop: "14px" }, children: _jsx("button", { className: "ghost", onClick: () => setShowChatInfoMenu(false), children: "Close" }) })
+        ] }) })),
+        showE2eeModal && (_jsx("div", { className: "modal-overlay", onClick: () => setShowE2eeModal(false), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "480px" }, children: [
             _jsx("div", { className: "modal-title", children: "🔒 End-to-End Encryption (E2EE)" }),
             _jsxs("div", { className: "modal-body", style: { display: "flex", flexDirection: "column", gap: "12px" }, children: [
                 _jsx("div", { className: "settings-note", style: { color: "#34d399", fontWeight: 600 }, children: "✓ Active • Messages in this chat are encrypted on your device before reaching Firestore." }),

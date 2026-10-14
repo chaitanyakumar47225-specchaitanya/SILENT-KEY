@@ -1,9 +1,9 @@
 /**
- * Silent Key Service Worker — v8.0.2 (Zero-Redirect Edge Native)
+ * Silent Key Service Worker — v8.1.0 (Zero-Redirect Edge Native)
  * Lets Cloudflare Pages natively serve all routes and JS modules without redirect conflicts.
  */
 
-const CACHE_NAME = "silent-key-v8.0.2";
+const CACHE_NAME = "silent-key-v8.1.0";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

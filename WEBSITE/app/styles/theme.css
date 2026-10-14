@@ -2732,3 +2732,28 @@ html, body, #root {
     letter-spacing: 0.05em !important;
   }
 }
+
+
+/* v8.1.0 Mobile Ad & Clean Header Layout */
+@media (max-width: 560px) {
+  .sidebar .sidebar-ad-desktop-only {
+    display: none !important;
+  }
+}
+.conv-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 14px !important;
+}
+.conv-header-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+.conv-header-actions {
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+  display: flex !important;
+  align-items: center !important;
+}

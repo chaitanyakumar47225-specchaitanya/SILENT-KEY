@@ -19,6 +19,7 @@ const SVG_FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo, useRef } from "react";
 import { auth } from "../firebase.js";
+import { applyCustomWikiTheme, AVAILABLE_THEMES, applyTheme, getStoredTheme } from "../utils/theme.js";
 
 // Curated high-res cool wallpapers across 10 diverse categories
 const CURATED_WALLPAPERS = [
@@ -438,15 +439,30 @@ export default function ChatWallpaperModal({ conversationId = null, chatName = "
   const [galleryQuery, setGalleryQuery] = useState("");
   const [galleryCategory, setGalleryCategory] = useState("all");
 
-  const selectWallpaper = (url, title = "", theme = null) => {
+  const selectWallpaper = (url, title = "", theme = null, instantApply = true) => {
     setSelectedUrl(url);
-    setSelectedTitle(title || "Selected Wallpaper");
+    const finalTitle = title || "Selected Wallpaper";
+    setSelectedTitle(finalTitle);
+    const colors = {
+      primary: theme?.primary || null,
+      bg: theme?.bg || null,
+      surface: theme?.surface || null
+    };
     if (theme) {
-      setSelectedThemeColors({
-        primary: theme.primary || null,
-        bg: theme.bg || null,
-        surface: theme.surface || null
-      });
+      setSelectedThemeColors(colors);
+      applyCustomWikiTheme({ title: finalTitle, image: url, ...colors }, conversationId);
+    }
+    if (instantApply) {
+      const newCfg = {
+        url: (url || "").trim(),
+        opacity: Number(opacity),
+        blur: Number(blur),
+        title: finalTitle,
+        ...colors
+      };
+      saveChatWallpaperConfig(conversationId, newCfg);
+      if (onApplied) onApplied(newCfg);
+      onClose();
     }
   };
 
@@ -779,7 +795,7 @@ export default function ChatWallpaperModal({ conversationId = null, chatName = "
                               className: "button sm",
                               style: { fontSize: "0.72rem", padding: "4px 8px", flex: 1 },
                               onClick: () => selectWallpaper(item.image, item.title, item),
-                              children: "Select Theme"
+                              children: "✓ Apply in 1 Tap"
                             })
                           ]
                         })
