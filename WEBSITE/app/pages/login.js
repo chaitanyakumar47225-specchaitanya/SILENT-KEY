@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from "firebase/auth";
 import { auth } from "../firebase.js";
 import Toast from "../components/toast.js";
 import withTimeout from "../utils/withtimeout.js";
@@ -38,6 +38,9 @@ export default function Login() {
 
     useEffect(() => {
         try {
+            getRedirectResult(auth).catch(() => {});
+        } catch (e) {}
+        try {
             const params = new URLSearchParams(window.location.search);
             const connectParam = (params.get("connect") || params.get("to") || "").toUpperCase().replace(/\s+/g, "");
             if (connectParam) {
@@ -64,8 +67,17 @@ export default function Login() {
         const signInPromise = signInWithPopup(auth, provider);
 
         withTimeout(signInPromise, 60000, "Google sign-in")
-            .catch((error) => {
+            .catch(async (error) => {
                 const code = String(error?.code || "");
+                if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+                    try {
+                        setToast({ type: "info", message: "Popup blocked — redirecting to Google Sign-In in this tab…" });
+                        await signInWithRedirect(auth, provider);
+                        return;
+                    } catch (redirErr) {
+                        console.error("Redirect sign-in fallback failed:", redirErr);
+                    }
+                }
                 if (code === "auth/popup-closed-by-user"
                     || code === "auth/cancelled-popup-request") {
                     console.info("Google sign-in did not complete:", code);
