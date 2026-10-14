@@ -1,4 +1,5 @@
 import { getSoundEnabled, setSoundEnabled, playMessageChime } from "../utils/sound.js";
+import { ensureUserCryptoKey, getOrGenerateKeyPair, getKeyFingerprint, exportIdentityKeyBackup, importIdentityKeyBackup } from "../utils/crypto.js";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -33,6 +34,7 @@ export default function Settings() {
     const [currentTheme, setCurrentTheme] = useState(getStoredTheme());
     const [showWikiModal, setShowWikiModal] = useState(false);
     const [showQrModal, setShowQrModal] = useState(false);
+    const [keyFingerprint, setKeyFingerprint] = useState("Loading…");
     useEffect(() => {
         let cancelled = false;
         const load = async () => {
@@ -50,6 +52,11 @@ export default function Settings() {
                     const data = snap.data();
                     setProfile(data);
                     setNickname(data.nickname || "");
+                    ensureUserCryptoKey(user.uid, data, db).then(async (pubJwk) => {
+                        const pair = await getOrGenerateKeyPair().catch(() => null);
+                        const fp = await getKeyFingerprint(pubJwk || pair?.publicKeyJwk || data.publicKey, user.uid);
+                        if (!cancelled) setKeyFingerprint(fp);
+                    }).catch(() => {});
                 }
                 else {
                     setLoadError(true);
@@ -128,6 +135,38 @@ export default function Settings() {
             setToast({ type: "success", message: "Markdown badge copied! Paste in GitHub README or portfolio." });
         } catch {
             setToast({ type: "info", message: badgeMarkdown });
+        }
+    };
+
+    const handleExportKeyBackup = async () => {
+        try {
+            const jsonText = await exportIdentityKeyBackup();
+            const blob = new Blob([jsonText], { type: "application/json;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `SilentKey_E2EE_Key_${profile?.skid || "Backup"}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            setToast({ type: "success", message: "E2EE key backup downloaded! Keep this file safe." });
+        } catch (err) {
+            setToast({ type: "error", message: err.message || "Could not export E2EE key backup." });
+        }
+    };
+
+    const handleImportKeyBackup = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const newFp = await importIdentityKeyBackup(text, auth.currentUser?.uid, db);
+            setKeyFingerprint(newFp);
+            setToast({ type: "success", message: "E2EE Identity Key restored and synced!" });
+        } catch (err) {
+            setToast({ type: "error", message: err.message || "Invalid key backup file." });
         }
     };
 
@@ -290,7 +329,31 @@ export default function Settings() {
                 _jsx("button", { className: "ghost", onClick: () => setShowQrModal(true), children: "📱 Show My QR Code" })
             ] })
         ] }),
-        _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Profile" }), _jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "nickname", children: "Nickname" }), _jsx("input", { id: "nickname", value: nickname, onChange: (e) => setNickname(e.target.value), maxLength: 25, placeholder: "Your display name" })] }), _jsx("button", { onClick: saveProfile, disabled: saving, children: saving ? "Saving…" : "Save Changes" })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Write a Review" }), _jsx("p", { className: "settings-note", children: "Send feedback, bugs, feature requests, or complaints. Only admins can view submitted reviews." }), _jsxs("div", { className: "settings-grid-2", children: [_jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "review-rating", children: "Rating" }), _jsx("select", { id: "review-rating", value: reviewRating, onChange: (e) => setReviewRating(e.target.value), children: [5, 4, 3, 2, 1].map((n) => _jsxs("option", { value: n, children: ["★".repeat(n), " ", n, "/5"] }, n)) })] }), _jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "review-type", children: "Type" }), _jsx("select", { id: "review-type", value: reviewType, onChange: (e) => setReviewType(e.target.value), children: REVIEW_TYPES.map((type) => _jsx("option", { value: type, children: type }, type)) })] })] }), _jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "review-text", children: "Review" }), _jsx("textarea", { id: "review-text", className: "settings-textarea", rows: 4, value: reviewText, maxLength: 600, onChange: (e) => setReviewText(e.target.value), placeholder: "Tell us what works, what broke, or what should improve." }), _jsxs("div", { className: "auth-char-count", children: [reviewText.length, "/600"] })] }), _jsx("button", { onClick: submitReview, disabled: sendingReview, children: sendingReview ? "Sending…" : "Submit Review" })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Blocked Users" }), _jsx("p", { className: "settings-note", children: "See users you blocked in one-to-one chats and unblock them if needed." }), _jsx("button", { className: "ghost", onClick: loadBlockedUsers, disabled: loadingBlocked, children: loadingBlocked ? "Loading…" : blockedLoaded ? "Refresh Blocked Users" : "Show Blocked Users" }), blockedLoaded && (_jsx("div", { className: "settings-list", children: blockedUsers.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No blocked users." })) : (blockedUsers.map((item) => (_jsxs("div", { className: "settings-list-row", children: [_jsx(Avatar, { photoURL: item.photoURL, nickname: item.nickname, size: 42 }), _jsxs("div", { className: "settings-list-info", children: [_jsx("strong", { children: item.nickname }), _jsx("span", { children: item.skid })] }), _jsx("button", { className: "ghost sm", onClick: () => unblockUser(item), children: "Unblock" })] }, item.conversationId)))) }))] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Notifications" }), _jsx("p", { className: "settings-note", children: "Browser notifications work when Silent Key is open in a tab or running in the background." }), _jsxs("div", { className: "settings-status-row", children: [_jsx("span", { children: "Status" }), _jsx("strong", { children: notificationStatus })] }),
+        _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Profile" }), _jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "nickname", children: "Nickname" }), _jsx("input", { id: "nickname", value: nickname, onChange: (e) => setNickname(e.target.value), maxLength: 25, placeholder: "Your display name" })] }), _jsx("button", { onClick: saveProfile, disabled: saving, children: saving ? "Saving…" : "Save Changes" })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Write a Review" }), _jsx("p", { className: "settings-note", children: "Send feedback, bugs, feature requests, or complaints. Only admins can view submitted reviews." }), _jsxs("div", { className: "settings-grid-2", children: [_jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "review-rating", children: "Rating" }), _jsx("select", { id: "review-rating", value: reviewRating, onChange: (e) => setReviewRating(e.target.value), children: [5, 4, 3, 2, 1].map((n) => _jsxs("option", { value: n, children: ["★".repeat(n), " ", n, "/5"] }, n)) })] }), _jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "review-type", children: "Type" }), _jsx("select", { id: "review-type", value: reviewType, onChange: (e) => setReviewType(e.target.value), children: REVIEW_TYPES.map((type) => _jsx("option", { value: type, children: type }, type)) })] })] }), _jsxs("div", { className: "field", children: [_jsx("label", { htmlFor: "review-text", children: "Review" }), _jsx("textarea", { id: "review-text", className: "settings-textarea", rows: 4, value: reviewText, maxLength: 600, onChange: (e) => setReviewText(e.target.value), placeholder: "Tell us what works, what broke, or what should improve." }), _jsxs("div", { className: "auth-char-count", children: [reviewText.length, "/600"] })] }), _jsx("button", { onClick: submitReview, disabled: sendingReview, children: sendingReview ? "Sending…" : "Submit Review" })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Blocked Users" }), _jsx("p", { className: "settings-note", children: "See users you blocked in one-to-one chats and unblock them if needed." }), _jsx("button", { className: "ghost", onClick: loadBlockedUsers, disabled: loadingBlocked, children: loadingBlocked ? "Loading…" : blockedLoaded ? "Refresh Blocked Users" : "Show Blocked Users" }), blockedLoaded && (_jsx("div", { className: "settings-list", children: blockedUsers.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No blocked users." })) : (blockedUsers.map((item) => (_jsxs("div", { className: "settings-list-row", children: [_jsx(Avatar, { photoURL: item.photoURL, nickname: item.nickname, size: 42 }), _jsxs("div", { className: "settings-list-info", children: [_jsx("strong", { children: item.nickname }), _jsx("span", { children: item.skid })] }), _jsx("button", { className: "ghost sm", onClick: () => unblockUser(item), children: "Unblock" })] }, item.conversationId)))) }))] }), _jsxs("div", { className: "card", children: [
+            _jsx("div", { className: "card-title", children: "🔒 End-to-End Encryption (E2EE)" }),
+            _jsx("p", { className: "settings-note", children: "Your messages are encrypted on-device using ECDH NIST P-256 key exchange, HKDF-SHA256, and 256-bit AES-GCM before reaching Firestore." }),
+            _jsxs("div", { className: "settings-status-row", children: [
+                _jsx("span", { children: "Cipher Suite" }),
+                _jsx("strong", { style: { color: "#34d399" }, children: "ECDH P-256 + AES-256-GCM" })
+            ] }),
+            _jsxs("div", { className: "settings-status-row", style: { marginTop: "8px" }, children: [
+                _jsx("span", { children: "Key Fingerprint" }),
+                _jsx("code", {
+                    style: { color: "#60a5fa", fontWeight: 700, cursor: "pointer" },
+                    title: "Click to copy fingerprint",
+                    onClick: () => {
+                        navigator.clipboard?.writeText(keyFingerprint);
+                        setToast({ type: "success", message: "Key fingerprint copied!" });
+                    },
+                    children: keyFingerprint
+                })
+            ] }),
+            _jsxs("div", { style: { display: "flex", gap: "10px", marginTop: "14px", flexWrap: "wrap" }, children: [
+                _jsx("button", { type: "button", className: "ghost sm", onClick: handleExportKeyBackup, children: "🔑 Export Key Backup (.json)" }),
+                _jsx("label", { className: "button-like ghost sm", htmlFor: "import-e2ee-key", style: { cursor: "pointer", margin: 0 }, children: "📥 Import Key Backup" }),
+                _jsx("input", { id: "import-e2ee-key", className: "visually-hidden-file", type: "file", accept: ".json,application/json", onChange: handleImportKeyBackup })
+            ] })
+        ] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Notifications" }), _jsx("p", { className: "settings-note", children: "Browser notifications work when Silent Key is open in a tab or running in the background." }), _jsxs("div", { className: "settings-status-row", children: [_jsx("span", { children: "Status" }), _jsx("strong", { children: notificationStatus })] }),
             _jsxs("div", { className: "settings-status-row", style: { marginTop: "8px" }, children: [
                 _jsx("span", { children: "Audio alerts" }),
                 _jsx("button", { type: "button", className: "ghost xs", onClick: toggleSound, children: soundEnabled ? "🔊 Sound: On" : "🔇 Sound: Off" })

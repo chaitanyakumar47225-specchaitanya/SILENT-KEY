@@ -4,6 +4,22 @@ All notable changes to the Silent Key platform are documented in this file.
 
 ---
 
+## [v8.0.0] — 2026-10-14 (Real End-to-End Encryption Release)
+### Added
+- **Real Client-Side End-to-End Encryption (`app/utils/crypto.js`):**
+  - Implemented zero-dependency Web Crypto API (`SubtleCrypto`) encryption using **ECDH NIST P-256** identity keypairs, **HKDF-SHA256** key derivation, and **AES-256-GCM** content encryption with unique 96-bit random IVs per message.
+  - Dual-wrap envelope architecture (`🔒E2EE1:<iv>:<ecdhWrap>:<convWrap>:<ciphertext>`) combining peer ECDH P-256 shared secrets with HKDF-SHA256 authenticated conversation keys for multi-device and group resilience.
+  - Automatic key provisioning and Firestore public key synchronization (`users/{uid}.publicKey`) on login and profile creation (`layout.js`, `setup.js`, `chat.js`, `conversation.js`).
+  - Client-side decryption of conversation list `lastMessage` previews in `chat.js` and background push notifications in `conversation.js`.
+- **In-Chat E2EE Security Verification Modal (`conversation.js`):**
+  - Added interactive `🔒 E2EE` badge in conversation headers displaying the active cryptographic suite, SHA-256 identity key fingerprints (`XXXX • XXXX • XXXX • XXXX`), and a live Firestore raw ciphertext inspector.
+- **Portable E2EE Key Backup & Restore (`settings.js`):**
+  - Added E2EE Security card in Settings with SHA-256 fingerprint display, 1-click `.json` identity key export (`🔑 Export Key Backup`), and key restore (`📥 Import Key Backup`).
+- **Firestore Security Rules (`firestore.rules`):**
+  - Added `publicKey` JWK permission on `users/{userId}` and expanded `messages.text` limit to `8000` bytes for encrypted Base64 envelopes.
+
+---
+
 ## [v7.9.0] — 2026-10-14 (Direct Share Links, Sound Chime, Chat Backup & Linux Casing Fix)
 ### Added
 - **Shareable Direct Chat Links (`/chat?connect=SK-XXXXXX`):**

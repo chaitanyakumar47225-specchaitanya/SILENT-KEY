@@ -8,6 +8,7 @@ import Sidebar from "./sidebar.js";
 import WelcomeTutorial from "./welcometutorial.js";
 import AnnouncementBar from "./announcementbar.js";
 import TimedAd from "./timedad.js";
+import { ensureUserCryptoKey } from "../utils/crypto.js";
 const HEARTBEAT_MS = 10 * 60 * 1000; // update lastSeen every 10 minutes to keep Firestore writes low
 export default function Layout() {
     const [profile, setProfile] = useState(null);
@@ -32,6 +33,7 @@ export default function Layout() {
                     data.isAdmin = user.email === ADMIN_EMAIL;
                 }
                 setProfile(data);
+                ensureUserCryptoKey(user.uid, data, db).catch(() => {});
                 if (data.hasSeenTutorial === false) {
                     setShowTutorial(true);
                 }

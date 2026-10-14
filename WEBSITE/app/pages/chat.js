@@ -12,6 +12,7 @@ import { SidebarAdCard } from "../components/sidebar.js";
 import { normalizeSkId, isValidSkId } from "../utils/skid.js";
 import { toMillis } from "../utils/time.js";
 import { compressAvatar } from "../utils/avatarimage.js";
+import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_MEMBERS = 30;
@@ -68,7 +69,10 @@ export default function Chat() {
         setLoadError(false);
         try {
             getDoc(doc(db, "users", user.uid)).then((snap) => {
-                if (snap.exists() && snap.data().skid) setMySkId(snap.data().skid);
+                if (snap.exists()) {
+                    if (snap.data().skid) setMySkId(snap.data().skid);
+                    ensureUserCryptoKey(user.uid, snap.data(), db).catch(() => {});
+                }
             }).catch(() => {});
             const q = query(collection(db, "conversations"), where("participants", "array-contains", user.uid));
             const snap = await withTimeout(getDocs(q), 15000, "connections load");
@@ -100,7 +104,11 @@ export default function Chat() {
                         skid: `Group • ${convo.participants?.length || 0} members`,
                         photoURL: convo.photoURL || "",
                         online: false,
-                        lastMessage: hidePreview ? "" : (convo.lastMessage || "No messages yet"),
+                        lastMessage: hidePreview ? "" : await decryptChatPayload(convo.lastMessage || "No messages yet", {
+                            conversationId: conversationDoc.id,
+                            participants: convo.participants || [],
+                            peerPublicKeyJwk: null,
+                        }),
                         lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
                         lastSenderId: convo.lastSenderId || "",
                         unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),
@@ -116,7 +124,11 @@ export default function Chat() {
                 return {
                     conversationId: conversationDoc.id,
                     type: "private",
-                    lastMessage: hidePreview ? "" : (convo.lastMessage || ""),
+                    lastMessage: hidePreview ? "" : await decryptChatPayload(convo.lastMessage || "", {
+                        conversationId: conversationDoc.id,
+                        participants: convo.participants || [user.uid, otherUid],
+                        peerPublicKeyJwk: partner?.publicKey || null,
+                    }),
                     lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
                     lastSenderId: convo.lastSenderId || "",
                     unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),

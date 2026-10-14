@@ -221,7 +221,7 @@ service cloud.firestore {
         && data.online is bool
         && data.keys().hasOnly([
           'uid', 'email', 'photoURL', 'nickname', 'skid', 'blocked',
-          'suspendedUntil', 'hasSeenTutorial', 'createdAt', 'lastSeen', 'lastLogin', 'online'
+          'suspendedUntil', 'hasSeenTutorial', 'createdAt', 'lastSeen', 'lastLogin', 'online', 'publicKey'
         ]);
     }
 
@@ -231,7 +231,7 @@ service cloud.firestore {
         && validNewProfile(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'uid', 'email', 'photoURL', 'nickname', 'skid', 'blocked',
-          'suspendedUntil', 'hasSeenTutorial', 'createdAt', 'lastSeen', 'lastLogin', 'online'
+          'suspendedUntil', 'hasSeenTutorial', 'createdAt', 'lastSeen', 'lastLogin', 'online', 'publicKey'
         ]);
     }
 
@@ -324,7 +324,7 @@ service cloud.firestore {
         && userId == uid()
         && accountAllowed()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'nickname', 'photoURL', 'hasSeenTutorial', 'lastSeen', 'lastLogin', 'online'
+          'nickname', 'photoURL', 'hasSeenTutorial', 'lastSeen', 'lastLogin', 'online', 'publicKey'
         ])
         && (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['nickname'])
@@ -451,7 +451,7 @@ service cloud.firestore {
         && conversationOpen(request.resource.data.conversationId)
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 4000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.deletedFor is list
         && request.resource.data.deletedFor.size() == 0
         && request.resource.data.reactions is map
@@ -489,7 +489,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 4000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.editedAt is timestamp;
 
       allow update: if signedIn()

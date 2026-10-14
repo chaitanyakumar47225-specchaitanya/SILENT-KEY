@@ -1,9 +1,9 @@
 /**
- * Silent Key Service Worker — v7.8.11 (Production Resilient)
+ * Silent Key Service Worker — v8.0.0 (Production Resilient)
  * Clean bypass for all application code, zero redirect interference, and instant auto-update.
  */
 
-const CACHE_NAME = 'silent-key-v7.9.0';
+const CACHE_NAME = 'silent-key-v8.0.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

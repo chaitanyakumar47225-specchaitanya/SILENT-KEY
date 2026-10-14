@@ -7,6 +7,7 @@ import withTimeout from "../utils/withtimeout.js";
 import generateSkId from "../utils/generateid.js";
 import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js";
 import Avatar from "../components/avatar.js";
+import { ensureUserCryptoKey } from "../utils/crypto.js";
 
 function normalizeNickname(value) {
     return String(value || "").replace(/\s+/g, " ").trim();
@@ -140,6 +141,7 @@ export default function Setup() {
             batch.set(userRef, profileData, { merge: true });
             batch.set(doc(db, "skids", skid), { uid: user.uid, skid });
             await withTimeout(batch.commit(), 20000, "profile creation");
+            await ensureUserCryptoKey(user.uid, profileData, db).catch(() => {});
 
             navigate("/success", { replace: true, state: { skid } });
         }
