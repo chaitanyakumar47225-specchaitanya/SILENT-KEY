@@ -7,15 +7,7 @@ https://silent-key.netlify.app/*  https://silent-key.in/:splat       301
 http://silent-key.netlify.app/*   https://silent-key.in/:splat       301
 
 # ==============================================================================
-# 2. SPA CLIENT-SIDE DYNAMIC ROUTES
-# Note: /chat, /login, and /app are served directly by chat.html, login.html,
-# and app.html with 200 OK (no 308 redirect, preserving ?connect= query params).
+# 2. SPA CLIENT-SIDE DYNAMIC ROUTES (Extensionless targets prevent 308 redirects)
 # ==============================================================================
-/chat/:id                         /chat.html                         200
-/conversation                     /chat.html                         200
-/conversation/:id                 /chat.html                         200
-/settings                         /app.html                          200
-/avatar                           /app.html                          200
-/admin                            /app.html                          200
-/setup                            /app.html                          200
-/success                          /app.html                          200
+/chat/*                           /chat                              200
+/conversation/*                   /chat                              200

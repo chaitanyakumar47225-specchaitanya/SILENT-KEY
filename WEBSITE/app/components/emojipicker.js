@@ -13,7 +13,7 @@
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo } from "react";
-import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=8.2.0";
+import { EMOJI_CATEGORIES } from "../utils/emojis.js";
 
 export default function EmojiPicker({ onSelect, onClose }) {
   const [activeCategory, setActiveCategory] = useState("smileys");
