@@ -17,6 +17,7 @@ service cloud.firestore {
       return signedIn() && (
         request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1"
         || request.auth.token.email == "silent.key.msg@gmail.com"
+        || request.auth.token.email == "chaitanyakumar47225@gmail.com"
         || (('admin' in request.auth.token) && request.auth.token.admin == true)
       );
     }
@@ -299,8 +300,7 @@ service cloud.firestore {
 
     match /advertisements/{adId} {
       allow get, list: if true;
-      allow create, update: if (isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1")) && validAdvertisement(request.resource.data);
-      allow delete: if isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
+      allow create, update, delete: if isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
     }
 
     match /users/{userId} {

@@ -1,6 +1,6 @@
 import { collection, getDocs, doc, getDoc, query, where } from "firebase/firestore";
-import { db } from "../firebase.js?v=8.5.1";
-import withTimeout from "./withtimeout.js?v=8.5.1";
+import { db } from "../firebase.js?v=8.5.4";
+import withTimeout from "./withtimeout.js?v=8.5.4";
 
 export const PLACEMENTS = [
     { key: "everywhere", label: "🌐 Everywhere (All Locations)" },
@@ -56,15 +56,36 @@ export function adMatchesPlacement(ad, targetPlacement) {
     return false;
 }
 
+function mergeLocalExtended(adData, id) {
+    if (typeof localStorage === "undefined" || !id) return adData;
+    try {
+        const raw = localStorage.getItem("silentkey_ad_ext_" + id);
+        if (raw) {
+            const ext = JSON.parse(raw);
+            return {
+                ...adData,
+                description: adData.description || ext.description || "",
+                videoUrl: adData.videoUrl || ext.videoUrl || (Array.isArray(adData.creatives) ? adData.creatives[1] || adData.creatives[0] : ""),
+                posterUrl: adData.posterUrl || ext.posterUrl || (Array.isArray(adData.creatives) ? adData.creatives[0] : ""),
+                placements: Array.isArray(adData.placements) && adData.placements.length > 0 ? adData.placements : (ext.placements || ["everywhere"]),
+                forcedAd: adData.forcedAd !== undefined ? adData.forcedAd : Boolean(ext.forcedAd),
+                forcedSkipSeconds: adData.forcedSkipSeconds || ext.forcedSkipSeconds || 5
+            };
+        }
+    } catch (e) {}
+    return adData;
+}
+
 export async function fetchAdsForPlacement(placement = "sidebar") {
     const results = [];
     try {
         const q = query(collection(db, "advertisements"), where("enabled", "==", true));
         const snap = await withTimeout(getDocs(q), 8000, "fetch ads");
         snap.forEach((d) => {
-            const data = { id: d.id, ...d.data() };
-            if (adMatchesPlacement(data, placement)) {
-                results.push(data);
+            const raw = { id: d.id, ...d.data() };
+            const merged = mergeLocalExtended(raw, d.id);
+            if (adMatchesPlacement(merged, placement)) {
+                results.push(merged);
             }
         });
     } catch (err) {
@@ -75,9 +96,10 @@ export async function fetchAdsForPlacement(placement = "sidebar") {
         try {
             const twSnap = await withTimeout(getDoc(doc(db, "advertisements", "twincraft")), 4000, "fallback twincraft ad");
             if (twSnap.exists()) {
-                const twData = { id: twSnap.id, ...twSnap.data() };
-                if (adMatchesPlacement(twData, placement)) {
-                    results.push(twData);
+                const raw = { id: twSnap.id, ...twSnap.data() };
+                const merged = mergeLocalExtended(raw, "twincraft");
+                if (adMatchesPlacement(merged, placement)) {
+                    results.push(merged);
                 }
             } else if (adMatchesPlacement(DEFAULT_AD, placement)) {
                 results.push(DEFAULT_AD);

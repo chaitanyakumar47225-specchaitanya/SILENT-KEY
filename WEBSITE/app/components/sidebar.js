@@ -3,12 +3,13 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.5.2";
-import Avatar from "./avatar.js?v=8.5.2";
-import { cycleNextTheme } from "../utils/theme.js?v=8.5.2";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.5.2";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import Avatar from "./avatar.js?v=8.5.4";
+import { cycleNextTheme } from "../utils/theme.js?v=8.5.4";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.5.4";
 
-const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
+const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
+const ADMIN_EMAIL = "silent.key.msg@gmail.com";
 
 function Icon({ d, d2, circle, viewBox = "0 0 24 24" }) {
     return (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: viewBox, fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": "true", children: [circle && _jsx("circle", { cx: circle.cx, cy: circle.cy, r: circle.r }), d && _jsx("path", { d: d }), d2 && _jsx("path", { d: d2 })] }));
@@ -432,7 +433,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
 export default function Sidebar({ profile }) {
     const navigate = useNavigate();
     const { pathname } = useLocation();
-    const isAdmin = auth.currentUser?.email === ADMIN_EMAIL || Boolean(profile?.isAdmin);
+    const isAdmin = (ADMIN_EMAILS.includes((auth.currentUser?.email || "").toLowerCase()) || auth.currentUser?.email === ADMIN_EMAIL) || Boolean(profile?.isAdmin);
     const at = (base) => pathname === base || pathname.startsWith(base + "/");
     const go = (path) => navigate(path);
     const handleLogout = async () => {

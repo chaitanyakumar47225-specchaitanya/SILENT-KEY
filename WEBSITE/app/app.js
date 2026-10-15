@@ -3,12 +3,12 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=8.5.2";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.5.2";
-import withTimeout from "./utils/withtimeout.js?v=8.5.2";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.5.2";
-import Login from "./pages/login.js?v=8.5.2";
-import { fetchAdsForPlacement } from "./utils/campaigns.js?v=8.5.2";
+import { auth, db } from "./firebase.js?v=8.5.4";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.5.4";
+import withTimeout from "./utils/withtimeout.js?v=8.5.4";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.5.4";
+import Login from "./pages/login.js?v=8.5.4";
+import { fetchAdsForPlacement } from "./utils/campaigns.js?v=8.5.4";
 
 const Layout = lazy(() => import("./components/layout.js?v=8.5.1"));
 const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.5.1"));
@@ -20,7 +20,8 @@ const Settings = lazy(() => import("./pages/settings.js?v=8.5.1"));
 const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.5.1"));
 const Admin = lazy(() => import("./pages/admin.js?v=8.5.1"));
 
-const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
+const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
+const ADMIN_EMAIL = "silent.key.msg@gmail.com";
 const AUTH_STARTUP_FALLBACK_MS = 12000;
 const PROFILE_CHECK_TIMEOUT_MS = 10000;
 
@@ -49,7 +50,7 @@ function Protected({ user, children }) {
 function AdminOnly({ user, children }) {
     if (!user)
         return _jsx(Navigate, { to: "/login", replace: true });
-    const isAdmin = user.email === ADMIN_EMAIL || Boolean(user.claims?.admin);
+    const isAdmin = (ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || user.email === ADMIN_EMAIL) || Boolean(user.claims?.admin);
     if (!isAdmin)
         return _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true });
     return children;

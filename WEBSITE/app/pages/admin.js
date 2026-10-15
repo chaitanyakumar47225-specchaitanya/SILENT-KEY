@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.5.2";
-import withTimeout from "../utils/withtimeout.js?v=8.5.2";
-import Avatar from "../components/avatar.js?v=8.5.2";
-import Toast from "../components/toast.js?v=8.5.2";
-import ConfirmModal from "../components/confirmmodal.js?v=8.5.2";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.2";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.5.2";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.5.2";
-import { decryptChatPayload } from "../utils/crypto.js?v=8.5.2";
-import { parseMediaMessage } from "../utils/media.js?v=8.5.2";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.5.2";
+import { db, auth } from "../firebase.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import Avatar from "../components/avatar.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import ConfirmModal from "../components/confirmmodal.js?v=8.5.4";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.4";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.5.4";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.5.4";
+import { decryptChatPayload } from "../utils/crypto.js?v=8.5.4";
+import { parseMediaMessage } from "../utils/media.js?v=8.5.4";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.5.4";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1534,6 +1534,7 @@ function AdvertisementsTab() {
                 destinationUrl: TC_DEST,
                 videoUrl: DEFAULT_VIDEO,
                 posterUrl: DEFAULT_POSTER,
+                creatives: [DEFAULT_POSTER],
                 placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip", "forced_overlay"],
                 forcedAd: true,
                 forcedSkipSeconds: 5,
@@ -1687,6 +1688,7 @@ function AdvertisementsTab() {
                 destinationUrl: formData.destinationUrl.trim(),
                 videoUrl: formData.videoUrl.trim() || DEFAULT_VIDEO,
                 posterUrl: formData.posterUrl.trim() || DEFAULT_POSTER,
+                creatives: [formData.posterUrl.trim() || DEFAULT_POSTER],
                 placements: placementsToSave,
                 forcedAd: Boolean(formData.forcedAd),
                 forcedSkipSeconds: Math.min(5, Math.max(1, Number(formData.forcedSkipSeconds) || 5)),
@@ -1695,33 +1697,108 @@ function AdvertisementsTab() {
                 updatedAt: serverTimestamp()
             };
 
+            let saveSuccess = false;
+            let targetId = editingAd?.id || "";
+
+            const storeLocalExtended = (id) => {
+                try {
+                    if (typeof localStorage !== "undefined" && id) {
+                        localStorage.setItem("silentkey_ad_ext_" + id, JSON.stringify({
+                            description: payload.description,
+                            videoUrl: payload.videoUrl,
+                            posterUrl: payload.posterUrl,
+                            placements: payload.placements,
+                            forcedAd: payload.forcedAd,
+                            forcedSkipSeconds: payload.forcedSkipSeconds
+                        }));
+                    }
+                } catch (e) {}
+            };
+
             if (editingAd && editingAd.id) {
-                await withTimeout(
-                    updateDoc(doc(db, "advertisements", editingAd.id), payload),
-                    12000,
-                    "update advertisement"
-                );
-                setToast({ type: "success", message: `Advertisement "${payload.title}" updated.` });
+                targetId = editingAd.id;
+                try {
+                    await withTimeout(
+                        updateDoc(doc(db, "advertisements", editingAd.id), payload),
+                        10000,
+                        "update advertisement full"
+                    );
+                    saveSuccess = true;
+                    setToast({ type: "success", message: `Advertisement "${payload.title}" updated.` });
+                } catch (firstErr) {
+                    if (firebaseErrorCode(firstErr) === "permission-denied") {
+                        // Fallback: save strict legacy fields conforming to older Firestore rules
+                        const legacyPayload = {
+                            advertiser: payload.advertiser,
+                            title: payload.title,
+                            destinationUrl: payload.destinationUrl,
+                            enabled: payload.enabled,
+                            rotationIntervalMs: payload.rotationIntervalMs,
+                            creatives: [payload.posterUrl, payload.videoUrl].filter(Boolean),
+                            updatedAt: serverTimestamp()
+                        };
+                        storeLocalExtended(targetId);
+                        await withTimeout(
+                            updateDoc(doc(db, "advertisements", editingAd.id), legacyPayload),
+                            10000,
+                            "update advertisement legacy fallback"
+                        );
+                        saveSuccess = true;
+                        setToast({ type: "success", message: `Advertisement "${payload.title}" updated (compatibility mode).` });
+                    } else {
+                        throw firstErr;
+                    }
+                }
             } else {
-                payload.createdAt = serverTimestamp();
-                // Create a new separate document for each organization
                 const newDocRef = doc(collection(db, "advertisements"));
-                await withTimeout(
-                    setDoc(newDocRef, payload),
-                    12000,
-                    "create advertisement"
-                );
-                setToast({ type: "success", message: `Advertisement "${payload.title}" created for ${payload.advertiser}.` });
+                targetId = newDocRef.id;
+                payload.createdAt = serverTimestamp();
+                try {
+                    await withTimeout(
+                        setDoc(newDocRef, payload),
+                        10000,
+                        "create advertisement full"
+                    );
+                    saveSuccess = true;
+                    setToast({ type: "success", message: `Advertisement "${payload.title}" created for ${payload.advertiser}.` });
+                } catch (firstErr) {
+                    if (firebaseErrorCode(firstErr) === "permission-denied") {
+                        const legacyPayload = {
+                            advertiser: payload.advertiser,
+                            title: payload.title,
+                            destinationUrl: payload.destinationUrl,
+                            enabled: payload.enabled,
+                            rotationIntervalMs: payload.rotationIntervalMs,
+                            creatives: [payload.posterUrl, payload.videoUrl].filter(Boolean),
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp()
+                        };
+                        storeLocalExtended(targetId);
+                        await withTimeout(
+                            setDoc(newDocRef, legacyPayload),
+                            10000,
+                            "create advertisement legacy fallback"
+                        );
+                        saveSuccess = true;
+                        setToast({ type: "success", message: `Advertisement "${payload.title}" created (compatibility mode).` });
+                    } else {
+                        throw firstErr;
+                    }
+                }
             }
-            window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
-            setModalOpen(false);
-            await loadAds();
+
+            if (saveSuccess) {
+                storeLocalExtended(targetId);
+                window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
+                setModalOpen(false);
+                await loadAds();
+            }
         } catch (err) {
             console.error("Save advertisement failed:", err);
             setToast({
                 type: "error",
                 message: firebaseErrorCode(err) === "permission-denied"
-                    ? "Firestore rules denied this change. Administrator authorization required."
+                    ? "Firestore rules denied this change. Publish the updated rules in Firebase Console -> Rules."
                     : (err.message || "Failed to save advertisement.")
             });
         } finally {
