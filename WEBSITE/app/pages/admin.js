@@ -1,14 +1,14 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.2.3";
-import withTimeout from "../utils/withtimeout.js?v=8.2.3";
-import Avatar from "../components/avatar.js?v=8.2.3";
-import Toast from "../components/toast.js?v=8.2.3";
-import ConfirmModal from "../components/confirmmodal.js?v=8.2.3";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.2.3";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.2.3";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.2.3";
+import { db, auth } from "../firebase.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import Avatar from "../components/avatar.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import ConfirmModal from "../components/confirmmodal.js?v=8.5.4";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.4";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.5.4";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.5.4";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1312,73 +1312,46 @@ const TC_BRAND = ["Twin", "Craft"].join("");
 const TC_DEST = "https://" + [TC_KEY, "netlify.app/"].join(".");
 const AD_ASSET_BASE = "/assets/advertisements/" + TC_KEY;
 
+const DEFAULT_VIDEO_CREATIVE = `${AD_ASSET_BASE}/${TC_KEY}_video.mp4`;
 const AVAILABLE_CREATIVES = [
     {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_banner.jpg`,
-        name: `${TC_KEY}_banner.jpg`,
-        label: `${TC_BRAND} Master Workspace Collection (Banner 1200x675)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_01.jpg`,
-        name: `${TC_KEY}_product_01.jpg`,
-        label: `${TC_BRAND} Horizon 75 (Custom Mechanical Keyboard)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_02.jpg`,
-        name: `${TC_KEY}_product_02.jpg`,
-        label: `${TC_BRAND} Artisan Caps (Precision Metallic Keycaps)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_03.jpg`,
-        name: `${TC_KEY}_product_03.jpg`,
-        label: `${TC_BRAND} Desk Surface (Dual-Texture Desk Mat)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_04.jpg`,
-        name: `${TC_KEY}_product_04.jpg`,
-        label: `${TC_BRAND} Studio Acoustic (Linear Switches)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_05.jpg`,
-        name: `${TC_KEY}_product_05.jpg`,
-        label: `${TC_BRAND} Elevation Riser (Aerospace Aluminum Stand)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_06.jpg`,
-        name: `${TC_KEY}_product_06.jpg`,
-        label: `${TC_BRAND} Aviator Link (Custom Coiled Paracord Cable)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_07.jpg`,
-        name: `${TC_KEY}_product_07.jpg`,
-        label: `${TC_BRAND} Ambient Glow (Glare-Free Monitor Light Bar)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_08.jpg`,
-        name: `${TC_KEY}_product_08.jpg`,
-        label: `${TC_BRAND} Leather Folio (Handcrafted Tech Organizer)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_09.jpg`,
-        name: `${TC_KEY}_product_09.jpg`,
-        label: `${TC_BRAND} Rotary Dial (Knurled Brass Media Controller)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_10.jpg`,
-        name: `${TC_KEY}_product_10.jpg`,
-        label: `${TC_BRAND} Sound Dampener (Poron Switch Pads)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_11.jpg`,
-        name: `${TC_KEY}_product_11.jpg`,
-        label: `${TC_BRAND} Walnut Rest (Hardwood Wrist Rest)`
-    },
-    {
-        path: `${AD_ASSET_BASE}/${TC_KEY}_product_12.jpg`,
-        name: `${TC_KEY}_product_12.jpg`,
-        label: `${TC_BRAND} Toolkit Pro (Keyboard Maintenance Suite)`
+        path: DEFAULT_VIDEO_CREATIVE,
+        name: `${TC_KEY}_video.mp4`,
+        label: `${TC_BRAND} Official Video Ad (MP4 Video Only — 1280x720)`
     }
 ];
+
+function extractTargetFromAdDoc(raw) {
+    if (!raw) return "both";
+    if (Array.isArray(raw.creatives) && raw.creatives.length > 0) {
+        const c0 = String(raw.creatives[0] || "").toLowerCase();
+        if (c0.includes("target=mobile")) return "mobile";
+        if (c0.includes("target=website")) return "website";
+        if (c0.includes("target=both")) return "both";
+    }
+    const tp = String(raw.targetPlatform || "").toLowerCase().trim();
+    if (tp === "both" || tp === "all") return "both";
+    if (tp === "mobile" || tp === "apk") return "mobile";
+    if (tp === "website" || tp === "web") return "website";
+
+    const pl = String(raw.placement || "").toLowerCase().trim();
+    if (!pl || pl.includes("both")) return "both";
+    if (pl.includes("mobile") || pl.includes("apk")) return "mobile";
+    if (pl.includes("web")) return "website";
+    return "both";
+}
+
+function normalizeAdminVideoCreatives(list, targetMode = "") {
+    const baseList = Array.isArray(list) ? list : [DEFAULT_VIDEO_CREATIVE];
+    const videos = baseList
+        .filter(item => typeof item === "string" && (item.toLowerCase().split("?")[0].endsWith(".mp4") || item.toLowerCase().split("?")[0].endsWith(".webm")))
+        .map(item => item.split("?")[0]);
+    const cleanVideos = videos.length > 0 ? videos : [DEFAULT_VIDEO_CREATIVE];
+    if (targetMode === "mobile" || targetMode === "website") {
+        return cleanVideos.map(v => `${v}?target=${targetMode}`);
+    }
+    return cleanVideos;
+}
 
 function validateAdData(data) {
     const errs = {};
@@ -1470,9 +1443,8 @@ function AdvertisementsTab() {
         destinationUrl: TC_DEST,
         rotationIntervalMs: 5000,
         targetPlatform: "both",
-        placement: "🌍 Both (Website & 📲 Mobile Application APK)",
         enabled: true,
-        creatives: AVAILABLE_CREATIVES.map(c => c.path)
+        creatives: [DEFAULT_VIDEO_CREATIVE]
     });
 
     const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -1489,7 +1461,15 @@ function AdvertisementsTab() {
                 "ad applications load"
             );
             const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            snap.forEach((d) => {
+                const raw = d.data() || {};
+                list.push({
+                    id: d.id,
+                    ...raw,
+                    targetPlatform: extractTargetFromAdDoc(raw),
+                    creatives: normalizeAdminVideoCreatives(raw.creatives)
+                });
+            });
             // Also merge any offline / local live-server applications
             if (typeof localStorage !== "undefined") {
                 try {
@@ -1564,7 +1544,15 @@ function AdvertisementsTab() {
                 "advertisements list load"
             );
             const list = [];
-            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            snap.forEach((d) => {
+                const raw = d.data() || {};
+                list.push({
+                    id: d.id,
+                    ...raw,
+                    targetPlatform: extractTargetFromAdDoc(raw),
+                    creatives: normalizeAdminVideoCreatives(raw.creatives)
+                });
+            });
             list.sort((a, b) => (toMillis(b.updatedAt || b.createdAt) - toMillis(a.updatedAt || a.createdAt)));
             setAds(list);
         } catch (err) {
@@ -1602,8 +1590,11 @@ function AdvertisementsTab() {
                 title: `${TC_BRAND} Studio`,
                 destinationUrl: TC_DEST,
                 enabled: true,
+                targetPlatform: "both",
+                placement: "🌍 Both (Website & 📲 Mobile Application APK)",
+                mediaType: "video",
                 rotationIntervalMs: 5000,
-                creatives: allCreatives,
+                creatives: [DEFAULT_VIDEO_CREATIVE],
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
             };
@@ -1704,8 +1695,9 @@ function AdvertisementsTab() {
             title: `${TC_BRAND} Studio`,
             destinationUrl: TC_DEST,
             rotationIntervalMs: 5000,
+            targetPlatform: "both",
             enabled: true,
-            creatives: AVAILABLE_CREATIVES.map(c => c.path)
+            creatives: [DEFAULT_VIDEO_CREATIVE]
         });
         setFormErrors({});
         setModalOpen(true);
@@ -1719,9 +1711,8 @@ function AdvertisementsTab() {
             destinationUrl: ad.destinationUrl || "",
             rotationIntervalMs: Number(ad.rotationIntervalMs) || 5000,
             targetPlatform: ad.targetPlatform || "both",
-            placement: ad.placement || "🌍 Both (Website & 📲 Mobile Application APK)",
             enabled: ad.enabled !== false,
-            creatives: Array.isArray(ad.creatives) ? [...ad.creatives] : []
+            creatives: normalizeAdminVideoCreatives(ad.creatives)
         });
         setFormErrors({});
         setModalOpen(true);
@@ -1770,15 +1761,20 @@ function AdvertisementsTab() {
         setFormErrors({});
         setSaving(true);
         try {
+            const targetMode = formData.targetPlatform || "both";
+            const placementLabel = targetMode === "mobile"
+                ? "📲 Mobile Application (Android APK)"
+                : (targetMode === "website" ? "🌐 Only Website" : "🌍 Both (Website & 📲 Mobile Application APK)");
             const payload = {
                 advertiser: formData.advertiser.trim(),
                 title: formData.title.trim(),
                 destinationUrl: formData.destinationUrl.trim(),
                 rotationIntervalMs: Number(formData.rotationIntervalMs),
-                targetPlatform: formData.targetPlatform || "both",
-                placement: formData.targetPlatform === "mobile" ? "📲 Mobile Application (Android APK)" : (formData.targetPlatform === "website" ? "🌐 Only Website" : "🌍 Both (Website & 📲 Mobile Application APK)"),
+                targetPlatform: targetMode,
+                placement: placementLabel,
+                mediaType: "video",
                 enabled: Boolean(formData.enabled),
-                creatives: formData.creatives,
+                creatives: normalizeAdminVideoCreatives(formData.creatives, targetMode),
                 updatedAt: serverTimestamp()
             };
 
@@ -1808,7 +1804,7 @@ function AdvertisementsTab() {
                     localStorage.setItem("silentkey_ads_disabled", "false");
                 }
             }
-            window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
+            window.dispatchEvent(new CustomEvent("silentkey:ad-updated", { detail: payload }));
             setModalOpen(false);
             await loadAds();
         } catch (err) {
@@ -1901,10 +1897,10 @@ function AdvertisementsTab() {
                                     _jsx("button", { type: "button", className: "ghost sm", onClick: () => toggleAdEnabled(ad), children: ad.enabled ? "Disable" : "Enable" })
                                 ] })
                             ] }),
-                            _jsxs("div", { className: "admin-ad-meta", children: [
+                            _jsxs("div", { className: "admin-ad-meta", style: { display: "flex", gap: "16px", flexWrap: "wrap", alignItems: "center" }, children: [
                                 _jsxs("span", { children: ["Destination: ", _jsx("a", { href: ad.destinationUrl, target: "_blank", rel: "noopener noreferrer", children: ad.destinationUrl })] }),
-                                _jsxs("span", { children: ["Creatives: ", _jsx("strong", { children: ad.creatives ? ad.creatives.length : 0 })] }),
-                                _jsxs("span", { children: ["Rotation: ", _jsx("strong", { children: `${ad.rotationIntervalMs || 5000}ms` })] }), _jsxs("span", { children: ["Target: ", _jsx("strong", { style: { color: "#58a6ff" }, children: ad.targetPlatform === "mobile" ? "📲 Mobile APK Only" : (ad.targetPlatform === "website" ? "🌐 Website Only" : "🌍 Both (Web & APK)") })] })
+                                _jsxs("span", { children: ["Format: ", _jsx("strong", { style: { color: "#34d399" }, children: "🎬 Video Only (MP4)" })] }),
+                                _jsxs("span", { children: ["Target: ", _jsx("strong", { style: { color: "#58a6ff" }, children: ad.targetPlatform === "mobile" ? "📲 Mobile APK Only" : (ad.targetPlatform === "website" ? "🌐 Website Only" : "🌍 Both (Web & APK)") })] })
                             ] }),
                             _jsxs("div", { className: "admin-ad-actions", children: [
                                 _jsx("button", { type: "button", className: "ghost sm", onClick: () => openPreviewModal(ad), children: "👁 Preview Live" }),
@@ -2027,13 +2023,14 @@ function AdvertisementsTab() {
                             value: formData.targetPlatform || "both",
                             disabled: saving,
                             onChange: (e) => setFormData(p => ({ ...p, targetPlatform: e.target.value })),
+                            style: { width: "100%", padding: "10px 12px", borderRadius: "8px", background: "#0f1115", border: "1px solid #30363d", color: "#f0f6fc" },
                             children: [
                                 _jsx("option", { value: "both", children: "🌍 Both (Website & 📲 Mobile Application APK)" }),
                                 _jsx("option", { value: "mobile", children: "📲 Only Mobile Application (Android APK)" }),
-                                _jsx("option", { value: "website", children: "🌐 Only Website (Browsers Only)" })
+                                _jsx("option", { value: "website", children: "🌐 Only Website (Web Browsers Only)" })
                             ]
                         }),
-                        _jsx("span", { className: "admin-field-hint", children: "Choose whether this advertisement runs on the Website only, inside the Android APK only, or across both." })
+                        _jsx("span", { className: "admin-field-hint", children: "When set to Mobile APK Only, the video ad is hidden on the website and shown only inside the Android APK." })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", style: { marginTop: "12px" }, children: [
                         _jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
@@ -2050,7 +2047,7 @@ function AdvertisementsTab() {
                             return (
                                 _jsxs("label", { className: `admin-creative-item ${isSelected ? "selected" : ""}`, key: c.path, children: [
                                     _jsx("input", { type: "checkbox", checked: isSelected, onChange: () => toggleCreative(c.path) }),
-                                    _jsx("img", { src: c.path, alt: c.name, className: "admin-creative-thumb", width: "56", height: "32", loading: "lazy" }),
+                                    _jsx("video", { src: c.path, className: "admin-creative-thumb", width: "72", height: "42", autoPlay: true, muted: true, loop: true, playsInline: true, style: { objectFit: "cover", borderRadius: "4px" } }),
                                     _jsxs("div", { className: "admin-creative-info", children: [
                                         _jsx("span", { className: "admin-creative-name", children: c.name }),
                                         _jsx("span", { className: "admin-creative-label", children: c.label })
@@ -2095,13 +2092,17 @@ function AdvertisementsTab() {
                             ] }),
                             _jsxs("div", { className: `${TC_KEY}-ad-body`, children: [
                                 _jsx("div", { className: `${TC_KEY}-ad-media-container`, children: (
-                                    _jsx("img", {
-                                        className: `${TC_KEY}-ad-image`,
-                                        src: (previewAd.creatives && previewAd.creatives[previewIndex]) || `${AD_ASSET_BASE}/${TC_KEY}_banner.jpg`,
-                                        alt: previewAd.title || TC_BRAND,
+                                    _jsx("video", {
+                                        className: `${TC_KEY}-ad-video`,
+                                        src: (previewAd.creatives && previewAd.creatives[previewIndex]) || DEFAULT_VIDEO_CREATIVE,
+                                        autoPlay: true,
+                                        muted: true,
+                                        loop: true,
+                                        playsInline: true,
+                                        controls: true,
                                         width: "1200",
                                         height: "675",
-                                        style: { opacity: 1 }
+                                        style: { width: "100%", height: "auto", display: "block", objectFit: "cover" }
                                     })
                                 ) }),
                                 _jsxs("div", { className: `${TC_KEY}-ad-details`, children: [

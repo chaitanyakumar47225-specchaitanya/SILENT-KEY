@@ -1,48 +1,22 @@
-/**
- * Silent Key — Timed Ad Component
- * Displays a non-intrusive 3-second advertisement after 15 minutes of usage,
- * strictly when the user is not actively chatting.
- */
-
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase.js?v=8.2.3";
+import { doc, getDoc, onSnapshot } from "firebase/firestore";
+import { db } from "../firebase.js?v=8.5.4";
+import {
+    isAdAllowedForCurrentPlatform,
+    normalizeVideoCreatives,
+    DEFAULT_VIDEO_PATH
+} from "./sidebar.js?v=8.5.4";
 
-const DEFAULT_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
-const DISPLAY_DURATION_SECONDS = 3; // 3 seconds
-
-
-function isRunningInMobileApk() {
-    if (typeof window === "undefined") return false;
-    if (window.isSilentKeyNative === true || window.isNativeApp === true || window.isApk === true) return true;
-    if (window.SilentKeyNative && typeof window.SilentKeyNative.isNativeApp === "function" && window.SilentKeyNative.isNativeApp()) return true;
-    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
-    const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
-    if (ua.includes("SilentKeyAPK") || ua.includes("SilentKeyApp")) return true;
-    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && /Android/i.test(ua)) return true;
-    return false;
-}
-
-function isAdAllowedForCurrentPlatform(adData) {
-    if (!adData) return true;
-    const rawTarget = String(adData.targetPlatform || adData.placement || "both").toLowerCase().trim();
-    const inApk = isRunningInMobileApk();
-    if (rawTarget === "website" || rawTarget === "web" || rawTarget === "only-website" || rawTarget.includes("only website")) {
-        return !inApk;
-    }
-    if (rawTarget === "mobile" || rawTarget === "apk" || rawTarget === "only-mobile" || rawTarget.includes("mobile application") || rawTarget.includes("android apk")) {
-        return inApk;
-    }
-    return true; // "both"
-}
+const DEFAULT_INTERVAL_MS = 15 * 60 * 1000;
+const DISPLAY_DURATION_SECONDS = 5;
 
 const DEFAULT_AD = {
-    targetPlatform: "both",
     advertiser: "TwinCraft",
     title: "TwinCraft Studio",
     destinationUrl: "https://twincraft.netlify.app/",
-    creative: "/assets/advertisements/twincraft/twincraft_banner.jpg",
+    creative: DEFAULT_VIDEO_PATH,
+    targetPlatform: "both",
     enabled: true
 };
 
@@ -56,7 +30,6 @@ export default function TimedAd() {
     const lastChatTypingRef = useRef(0);
     const isShowingRef = useRef(false);
 
-    // Track user typing in chat inputs to detect if they are chatting
     useEffect(() => {
         const handleUserTyping = (e) => {
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
@@ -65,7 +38,6 @@ export default function TimedAd() {
             }
             lastActivityTimeRef.current = Date.now();
         };
-
         const handleGeneralActivity = () => {
             lastActivityTimeRef.current = Date.now();
         };
@@ -75,7 +47,19 @@ export default function TimedAd() {
         window.addEventListener("mousemove", handleGeneralActivity, { passive: true });
         window.addEventListener("touchstart", handleGeneralActivity, { passive: true });
 
+        // Close immediately if admin disables or switches platform target away from current platform
+        let unsub = null;
+        try {
+            unsub = onSnapshot(doc(db, "advertisements", "twincraft"), (snap) => {
+                if (!snap.exists() || !isAdAllowedForCurrentPlatform(snap.data())) {
+                    setVisible(false);
+                    isShowingRef.current = false;
+                }
+            });
+        } catch {}
+
         return () => {
+            if (typeof unsub === "function") unsub();
             window.removeEventListener("keydown", handleUserTyping);
             window.removeEventListener("input", handleUserTyping);
             window.removeEventListener("mousemove", handleGeneralActivity);
@@ -83,89 +67,65 @@ export default function TimedAd() {
         };
     }, []);
 
-    // Function to trigger the 3-second ad
     const triggerAd = async () => {
-        if (isShowingRef.current) return;
+        if (isShowingRef.current) return false;
 
-        if (typeof localStorage !== "undefined") {
-            if (localStorage.getItem("silentkey_twincraft_ad_disabled") === "true" ||
-                localStorage.getItem("silentkey_ads_disabled") === "true") {
-                return false;
-            }
-        }
-
-        // Condition: User must NOT be actively chatting
-        // If user typed within the last 20 seconds, defer
         const isCurrentlyChatting = (Date.now() - lastChatTypingRef.current) < 20000;
         if (isCurrentlyChatting) {
-            // Defer check by 15 seconds
             return false;
         }
 
-        // Fetch live advertisement configuration from Firestore
-        let currentAd = DEFAULT_AD;
         try {
             const snap = await getDoc(doc(db, "advertisements", "twincraft"));
-            if (snap.exists()) {
-                const data = snap.data();
-                if (data.enabled === false || !isAdAllowedForCurrentPlatform(data)) {
-                    // Advertisement is disabled by admin in Firestore
-                    return false;
-                }
-                currentAd = {
-                    advertiser: data.advertiser || DEFAULT_AD.advertiser,
-                    title: data.title || DEFAULT_AD.title,
-                    destinationUrl: data.destinationUrl || DEFAULT_AD.destinationUrl,
-                    creative: (data.creatives && data.creatives[0]) || DEFAULT_AD.creative,
-                    enabled: data.enabled !== false,
-                    targetPlatform: data.targetPlatform || "both"
-                };
+            if (!snap.exists()) return false;
+            const data = snap.data();
+            if (!isAdAllowedForCurrentPlatform(data)) {
+                return false;
             }
-        } catch (err) {
-            // Permission denied or network block indicates ad is disabled
+            const videoList = normalizeVideoCreatives(data.creatives);
+            const currentAd = {
+                advertiser: data.advertiser || DEFAULT_AD.advertiser,
+                title: data.title || DEFAULT_AD.title,
+                destinationUrl: data.destinationUrl || DEFAULT_AD.destinationUrl,
+                creative: videoList[0] || DEFAULT_VIDEO_PATH,
+                targetPlatform: data.targetPlatform || "both",
+                enabled: true
+            };
+            setAdData(currentAd);
+            setSecondsLeft(DISPLAY_DURATION_SECONDS);
+            setIsHovered(false);
+            setVisible(true);
+            isShowingRef.current = true;
+            return true;
+        } catch {
             return false;
         }
-
-        if (currentAd.enabled === false) {
-            return false;
-        }
-
-        setAdData(currentAd);
-        setSecondsLeft(DISPLAY_DURATION_SECONDS);
-        setIsHovered(false);
-        setVisible(true);
-        isShowingRef.current = true;
-        return true;
     };
 
-    // 15-minute usage timer
     useEffect(() => {
-        // Retrieve accumulated session time if available
         let accumulatedMs = 0;
         try {
             accumulatedMs = Number(sessionStorage.getItem("silentkey_session_usage_ms") || 0);
-        } catch (e) {}
+        } catch {}
 
         const intervalTimer = setInterval(() => {
             accumulatedMs += 5000;
             try {
                 sessionStorage.setItem("silentkey_session_usage_ms", String(accumulatedMs));
-            } catch (e) {}
+            } catch {}
 
             if (accumulatedMs >= DEFAULT_INTERVAL_MS && !isShowingRef.current) {
                 triggerAd().then((shown) => {
                     if (shown) {
-                        // Reset accumulated usage counter for the next 15-minute period
                         accumulatedMs = 0;
                         try {
                             sessionStorage.setItem("silentkey_session_usage_ms", "0");
-                        } catch (e) {}
+                        } catch {}
                     }
                 });
             }
         }, 5000);
 
-        // Expose helper on window for dev/test verification
         if (typeof window !== "undefined") {
             window.__trigger15MinAd = () => {
                 lastChatTypingRef.current = 0;
@@ -173,30 +133,20 @@ export default function TimedAd() {
             };
         }
 
-        return () => {
-            clearInterval(intervalTimer);
-        };
+        return () => clearInterval(intervalTimer);
     }, []);
 
-    // 3-second countdown timer when ad is visible
     useEffect(() => {
         if (!visible) return;
-
         if (secondsLeft <= 0) {
             setVisible(false);
             isShowingRef.current = false;
             return;
         }
-
-        if (isHovered) {
-            // Pause timer if user hovers to read or click
-            return;
-        }
-
+        if (isHovered) return;
         const timer = setTimeout(() => {
             setSecondsLeft((s) => s - 1);
         }, 1000);
-
         return () => clearTimeout(timer);
     }, [visible, secondsLeft, isHovered]);
 
@@ -206,7 +156,7 @@ export default function TimedAd() {
         _jsx("div", {
             className: "timed-ad-overlay",
             role: "dialog",
-            "aria-label": "Sponsored Advertisement",
+            "aria-label": "Sponsored Video Advertisement",
             onMouseEnter: () => setIsHovered(true),
             onMouseLeave: () => setIsHovered(false),
             children: _jsxs("div", {
@@ -218,7 +168,7 @@ export default function TimedAd() {
                             _jsxs("div", {
                                 className: "timed-ad-badge-group",
                                 children: [
-                                    _jsx("span", { className: "timed-ad-badge", children: "Sponsored" }),
+                                    _jsx("span", { className: "timed-ad-badge", children: "Sponsored Video" }),
                                     _jsx("span", { className: "timed-ad-advertiser", children: adData.advertiser })
                                 ]
                             }),
@@ -248,12 +198,15 @@ export default function TimedAd() {
                         children: [
                             _jsx("div", {
                                 className: "timed-ad-media",
-                                children: _jsx("img", {
+                                children: _jsx("video", {
                                     src: adData.creative,
-                                    alt: adData.title,
+                                    autoPlay: true,
+                                    muted: true,
+                                    loop: true,
+                                    playsInline: true,
                                     width: "480",
                                     height: "270",
-                                    loading: "eager"
+                                    style: { width: "100%", height: "auto", display: "block", objectFit: "cover" }
                                 })
                             }),
                             _jsxs("div", {

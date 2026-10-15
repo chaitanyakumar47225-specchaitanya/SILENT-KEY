@@ -17,7 +17,6 @@ service cloud.firestore {
       return signedIn() && (
         request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1"
         || request.auth.token.email == "silent.key.msg@gmail.com"
-        || request.auth.token.email == "chaitanyakumar47225@gmail.com"
         || (('admin' in request.auth.token) && request.auth.token.admin == true)
       );
     }
@@ -300,7 +299,8 @@ service cloud.firestore {
 
     match /advertisements/{adId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
+      allow create, update: if (isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1")) && validAdvertisement(request.resource.data);
+      allow delete: if isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
     }
 
     match /users/{userId} {
@@ -452,7 +452,7 @@ service cloud.firestore {
         && conversationOpen(request.resource.data.conversationId)
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 120000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.deletedFor is list
         && request.resource.data.deletedFor.size() == 0
         && request.resource.data.reactions is map
@@ -490,7 +490,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 120000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.editedAt is timestamp;
 
       allow update: if signedIn()

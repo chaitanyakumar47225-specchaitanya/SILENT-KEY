@@ -740,7 +740,8 @@ class MainActivity : ComponentActivity() {
                     // Evaluates whether an ad is set to "website", "mobile", or "both"
                     window.__skEvaluateAdTarget = function(targetPlatform, adEnabled) {
                         const norm = String(targetPlatform || 'both').toLowerCase().trim();
-                        const isWebsiteOnly = (
+                        const isBoth = (norm === 'both' || norm.includes('both'));
+                        const isWebsiteOnly = !isBoth && (
                             norm === 'website' ||
                             norm === 'web' ||
                             norm === 'website-only' ||
@@ -785,9 +786,15 @@ class MainActivity : ComponentActivity() {
                             if (!doc || !doc.fields) return;
                             const f = doc.fields;
                             const enabled = !(f.enabled && f.enabled.booleanValue === false);
-                            const targetPlatform = (f.targetPlatform && f.targetPlatform.stringValue) ||
-                                                   (f.placement && f.placement.stringValue) ||
-                                                   (window.SilentKeyNative ? window.SilentKeyNative.getAdTargetMode() : 'both');
+                            var cr0 = '';
+                            if (f.creatives && f.creatives.arrayValue && f.creatives.arrayValue.values && f.creatives.arrayValue.values[0]) {
+                                cr0 = String(f.creatives.arrayValue.values[0].stringValue || '').toLowerCase();
+                            }
+                            var targetPlatform = (f.targetPlatform && f.targetPlatform.stringValue) ||
+                                                 (f.placement && f.placement.stringValue) ||
+                                                 (window.SilentKeyNative ? window.SilentKeyNative.getAdTargetMode() : 'both');
+                            if (cr0.indexOf('target=website') !== -1) targetPlatform = 'website';
+                            else if (cr0.indexOf('target=mobile') !== -1) targetPlatform = 'mobile';
                             window.__skCurrentAdTarget = targetPlatform;
                             window.__skEvaluateAdTarget(targetPlatform, enabled);
                         })
