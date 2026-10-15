@@ -7,7 +7,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase.js?v=8.3.0";
+import { db } from "../firebase.js?v=8.4.0";
 
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 const DISPLAY_DURATION_SECONDS = 3; // 3 seconds

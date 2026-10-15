@@ -163,7 +163,7 @@
 </div>
 <aside aria-label="Important service facts" class="hero-card">
 <h2>What Silent Key does</h2>
-<ul class="hero-list"><li>Uses a unique SK-ID for user discovery.</li><li>Stores chats in Firebase Firestore.</li><li>Assigns a seven-day expiry timestamp to new messages.</li><li>Keeps conversation connections even when all messages are removed.</li><li>Supports blocking, reporting and admin moderation.</li><li>Does not claim end-to-end encryption.</li></ul>
+<ul class="hero-list"><li>Uses a unique SK-ID for user discovery.</li><li>Stores chats in Firebase Firestore.</li><li>Assigns a seven-day expiry timestamp to new messages.</li><li>Keeps conversation connections even when all messages are removed.</li><li>Supports blocking, reporting and admin moderation.</li><li>Protects chats with client-side End-to-End Encryption (ECDH P-256 + AES-256-GCM) and verifiable SHA-256 safety fingerprints.</li></ul>
 </aside>
 </section>
 <section class="section">
@@ -178,7 +178,7 @@
 <div class="section-head"><span class="eyebrow">No theatrical security language</span><h2>What “private” means here</h2></div>
 <div class="grid two">
 <article class="card"><h3>Private from ordinary user discovery</h3><p>Silent Key does not require users to expose a phone number to begin a chat. A nickname and SK-ID are the visible identity elements used inside the service. A person still needs your SK-ID, or an existing connection, to find you.</p><p>This is an identity and discoverability choice. It is not a promise that every piece of account data is invisible to the service operator.</p></article>
-<article class="card"><h3>Moderated, not end-to-end encrypted</h3><p>Messages are stored in Firestore and authorized administrators may review reports, suspend accounts, block users, remove individual messages or clear messages while preserving a conversation connection. Because the service can perform these actions, Silent Key must not be described as end-to-end encrypted.</p><p>Use a dedicated audited encrypted messenger when end-to-end confidentiality is required.</p></article>
+<article class="card"><h3>Client-Side End-to-End Encrypted (E2EE)</h3><p>Direct messages are encrypted in your browser using <strong>ECDH NIST P-256 key agreement, HKDF-SHA256, and AES-256-GCM</strong> before reaching Firestore. Participants can verify their 64-character SHA-256 safety fingerprint via the in-chat <strong>🔒 E2EE</strong> badge and export portable key backups in Settings.</p><p>Administrators do not have a conversation viewer; moderation only reviews the last 5 non-deleted messages attached when a participant explicitly submits an abuse report.</p></article>
 </div>
 </section>
 <section class="section narrow">
@@ -194,7 +194,7 @@
 </div>
 </section>
 <section class="section narrow"><div class="callout"><strong>Ready to use Silent Key?</strong> The private application is separated from this public information site. Ads are not loaded on sign-in, setup, chat, settings, profile or admin routes. <a href="/login">Open the app</a>.</div></section>
-<section class="section"><div class="section-head"><span class="eyebrow">Suitable uses</span><h2>Designed for ordinary conversations, not impossible promises</h2></div><div class="grid two"><article class="card"><h3>Reasonable use cases</h3><p>Silent Key can suit small groups, classmates, friends or project contacts who want browser-based chat without making a phone number the visible contact field. It is useful when temporary history, simple user discovery and moderation are more important than permanent archives or advanced media features.</p></article><article class="card"><h3>When to choose another service</h3><p>Choose a different tool for emergency communication, regulated records, medical or financial secrets, legal evidence, guaranteed delivery, long-term business archives or conversations requiring audited end-to-end encryption. Matching the tool to the risk is more useful than decorating every app with a lock icon.</p></article></div></section><section class="section" aria-label="Sponsored advertisement">
+<section class="section"><div class="section-head"><span class="eyebrow">Suitable uses</span><h2>Designed for ordinary conversations, not impossible promises</h2></div><div class="grid two"><article class="card"><h3>Reasonable use cases</h3><p>Silent Key can suit small groups, classmates, friends or project contacts who want browser-based chat without making a phone number the visible contact field. It is useful when temporary history, simple user discovery and moderation are more important than permanent archives or advanced media features.</p></article><article class="card"><h3>When to choose another service</h3><p>Choose a different tool for emergency communication, regulated records, medical or financial secrets, legal evidence, guaranteed delivery, long-term business archives or life-critical emergency alerts. Always verify your contact’s E2EE safety fingerprint for sensitive conversations.</p></article></div></section><section class="section" aria-label="Sponsored advertisement">
 <div class="section-head" class="section-head-sponsored"><span class="eyebrow" class="eyebrow eyebrow-sponsored">Sponsored Partner</span><h2>Workspace &amp; Creator Essentials</h2><p>Discover minimalist mechanical keyboards, artisan keycaps, and ergonomic desk accessories from our partner TwinCraft.</p></div>
 <div class="twincraft-ad-slot" data-twincraft-ad>
 <a class="twincraft-ad-link" href="https://twincraft.netlify.app/" target="_blank" rel="noopener noreferrer sponsored" aria-label="Sponsored advertisement by TwinCraft: Custom Keyboards and Minimalist Workspace Gear">
@@ -233,7 +233,7 @@
 </section>
 </main>
 <footer class="site-footer"><div class="footer-wrap">
-<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around temporary messages, user controls and clear limits. It is not presented as end-to-end encrypted.</div></div>
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
 <div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
 <div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
 <div class="footer-social-wrap">

@@ -3,24 +3,24 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.3.0";
-import withTimeout from "../utils/withtimeout.js?v=8.3.0";
-import { showMessageNotification } from "../utils/notifications.js?v=8.3.0";
-import Avatar from "../components/avatar.js?v=8.3.0";
-import Toast from "../components/toast.js?v=8.3.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.3.0";
-import MessageMenu from "../components/messagemenu.js?v=8.3.0";
-import ReportModal from "../components/reportmodal.js?v=8.3.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.3.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.3.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.3.0";
-import EmojiPicker from "../components/emojipicker.js?v=8.3.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.3.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.3.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.3.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage } from "../utils/media.js?v=8.3.0";
-import { playMessageChime } from "../utils/sound.js?v=8.3.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.3.0";
+import { auth, db } from "../firebase.js?v=8.4.0";
+import withTimeout from "../utils/withtimeout.js?v=8.4.0";
+import { showMessageNotification } from "../utils/notifications.js?v=8.4.0";
+import Avatar from "../components/avatar.js?v=8.4.0";
+import Toast from "../components/toast.js?v=8.4.0";
+import ConfirmModal from "../components/confirmmodal.js?v=8.4.0";
+import MessageMenu from "../components/messagemenu.js?v=8.4.0";
+import ReportModal from "../components/reportmodal.js?v=8.4.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.4.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.4.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.4.0";
+import EmojiPicker from "../components/emojipicker.js?v=8.4.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.4.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.4.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.4.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=8.4.0";
+import { playMessageChime } from "../utils/sound.js?v=8.4.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.4.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -535,7 +535,7 @@ export default function Conversation() {
         setSending(true);
         try {
             const rawPayload = formatMediaMessage(mediaType, mediaUrl, captionText);
-            const previewLabel = mediaType === "image" ? "📷 Photo" : mediaType === "audio" ? "🎤 Voice note" : "🎬 Video";
+            const previewLabel = mediaType === "sticker" ? "🎭 Sticker" : mediaType === "image" ? "📷 Photo" : mediaType === "audio" ? "🎤 Voice note" : "🎬 Video";
             const participantsList = conversationStateRef.current?.participants || [myUid, otherUser?.uid].filter(Boolean);
             const peerKey = isGroup ? null : (otherUser?.publicKey || otherUserRef.current?.publicKey || null);
             const encryptedOutgoing = await encryptChatPayload(rawPayload, {
@@ -664,10 +664,46 @@ export default function Conversation() {
 
     const renderMessageContent = (rawText) => {
         const parsed = parseMediaMessage(rawText);
-        if (!parsed) return rawText;
+        if (!parsed) {
+            if (isJumboEmojiMessage(rawText)) {
+                return _jsx("span", {
+                    style: { fontSize: "44px", lineHeight: 1.15, display: "inline-block", padding: "2px 0" },
+                    children: rawText
+                });
+            }
+            return rawText;
+        }
         return _jsxs("div", {
             style: { display: "flex", flexDirection: "column", gap: "6px" },
             children: [
+                parsed.mediaType === "sticker" && _jsxs("div", {
+                    style: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" },
+                    children: [
+                        _jsx("img", {
+                            src: parsed.mediaUrl,
+                            alt: "Sticker",
+                            style: {
+                                width: "146px",
+                                height: "146px",
+                                objectFit: "contain",
+                                borderRadius: "16px",
+                                display: "block",
+                                filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.38))"
+                            }
+                        }),
+                        _jsx("button", {
+                            type: "button",
+                            className: "ghost xs",
+                            onClick: (ev) => {
+                                ev.stopPropagation();
+                                saveStickerToTray(parsed.mediaUrl, "Saved Chat Sticker");
+                                setToast({ type: "success", message: "⭐ Sticker saved to your Sticker tray!" });
+                            },
+                            style: { fontSize: "10px", padding: "2px 7px", borderRadius: "999px", opacity: 0.78 },
+                            children: "⭐ Save Sticker"
+                        })
+                    ]
+                }),
                 parsed.mediaType === "image" && _jsx("img", {
                     src: parsed.mediaUrl,
                     alt: parsed.caption || "Chat photo",
@@ -1080,6 +1116,24 @@ export default function Conversation() {
             const reportedSkid = reportTarget === "user"
                 ? (otherUserRef.current?.skid || null)
                 : (reportedMessageProfile?.skid || (isGroup ? conversationStateRef.current?.name || "Group" : null));
+            const last5Active = visibleMessages
+                .filter((m) => !m.unsent && !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUid)))
+                .slice(-5)
+                .map((m) => {
+                    const senderLabel = m.senderId === myUid
+                        ? `${myProfile?.nickname || "Reporter"} (${myProfile?.skid || "You"})`
+                        : `${getSenderName(m.senderId)} (${otherUserRef.current?.skid || ""})`;
+                    const parsedM = parseMediaMessage(m.text);
+                    const contentSummary = parsedM
+                        ? `[${parsedM.mediaType.toUpperCase()}] ${parsedM.caption || ""}`.trim()
+                        : (m.text || "");
+                    return `[${formatMessageDateTime(m.createdAt)}] ${senderLabel}: ${contentSummary.slice(0, 120)}`;
+                });
+            const combinedNote = [
+                (note || "").trim(),
+                last5Active.length > 0 ? `--- LAST ${last5Active.length} ACTIVE MESSAGES ---\n${last5Active.join("\n")}` : ""
+            ].filter(Boolean).join("\n\n").slice(0, 990);
+
             await addDoc(collection(db, "reports"), {
                 reporterId: myUid,
                 reporterSkid: myProfile?.skid || "",
@@ -1088,7 +1142,7 @@ export default function Conversation() {
                 conversationId: id,
                 messageId: reportTarget?.messageId || null,
                 reason,
-                note,
+                note: combinedNote,
                 status: "pending",
                 actionTaken: "",
                 reviewedAt: null,
@@ -1323,7 +1377,7 @@ export default function Conversation() {
                         : replyMessage.unsent
                             ? "Message unsent"
                             : (replyMessage.text || "Message unavailable");
-                    return (_jsxs("div", { id: `message-${msg.id}`, className: `msg-row ${mine ? "mine" : "other"} ${highlightedMessageId === msg.id ? "msg-highlighted" : ""}`, children: [isGroup && !mine && senderProfile && _jsx("div", { className: "msg-sender-name", children: senderProfile.nickname }), _jsxs("div", { className: "msg-bubble-wrap", children: [_jsxs("div", { className: `msg-bubble ${(deletedEverywhere || unsent) ? "deleted-msg" : ""}`, onClick: (event) => !(deletedEverywhere || unsent) && toggleMessageMenu(event, msg.id), children: [!deletedEverywhere && !unsent && msg.replyTo && (_jsxs("button", { type: "button", className: `msg-reply-preview ${replyAvailable ? "" : "unavailable"}`, onClick: (event) => {
+                    return (_jsxs("div", { id: `message-${msg.id}`, className: `msg-row ${mine ? "mine" : "other"} ${highlightedMessageId === msg.id ? "msg-highlighted" : ""}`, children: [isGroup && !mine && senderProfile && _jsx("div", { className: "msg-sender-name", children: senderProfile.nickname }), _jsxs("div", { className: "msg-bubble-wrap", children: [_jsxs("div", { className: `msg-bubble ${(deletedEverywhere || unsent) ? "deleted-msg" : ""}`, style: (!deletedEverywhere && !unsent && !msg.replyTo && (isJumboEmojiMessage(msg.text) || parseMediaMessage(msg.text)?.mediaType === "sticker")) ? { background: "transparent", border: "none", boxShadow: "none", padding: "2px 0" } : undefined, onClick: (event) => !(deletedEverywhere || unsent) && toggleMessageMenu(event, msg.id), children: [!deletedEverywhere && !unsent && msg.replyTo && (_jsxs("button", { type: "button", className: `msg-reply-preview ${replyAvailable ? "" : "unavailable"}`, onClick: (event) => {
                                                     event.stopPropagation();
                                                     if (replyAvailable) {
                                                         scrollToMessage(msg.replyTo.messageId);
@@ -1357,7 +1411,7 @@ export default function Conversation() {
                                             return (_jsxs("div", { className: "group-member-row", children: [_jsx(Avatar, { photoURL: profile?.photoURL, nickname: profile?.nickname || "?", size: 32 }), _jsxs("div", { children: [_jsxs("div", { className: "group-member-name", children: [profile?.nickname || "Unknown member", " ", uid === myUid ? "(You)" : ""] }), _jsxs("div", { className: "group-member-sub", children: [profile?.skid || "", " ", isAdminMember ? "• Admin" : ""] })] }), isGroupAdmin && uid !== myUid && (_jsx("button", { className: "icon-btn danger icon-sm", onClick: () => removeGroupMember(uid), disabled: groupBusy, children: "\u00D7" }))] }, uid));
                                         })] })] }), conversation?.createdBy === myUid && (_jsx("div", { className: "settings-note", children: "The group creator cannot leave until ownership-transfer support is added." })), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "danger", disabled: groupBusy || conversation?.createdBy === myUid, onClick: leaveGroup, title: conversation?.createdBy === myUid ? "Group creator cannot leave" : "Leave group", children: "Leave Group" }), _jsx("button", { className: "ghost", disabled: groupBusy || groupPhotoBusy, onClick: closeGroupInfo, children: "Close" })] })] }) })), pendingBlock && (_jsx(ConfirmModal, { title: pendingBlock === "block" ? "Block this user?" : "Unblock this user?", body: pendingBlock === "block"
                     ? "This stops both sides from sending messages in this chat until you unblock them. The old messages stay visible."
-                    : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (emoji) => { setText((prev) => prev + emoji); setShowEmojiPicker(false); inputRef.current?.focus(); }, onClose: () => setShowEmojiPicker(false) }),
+                    : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (emoji) => { setText((prev) => prev + emoji); setShowEmojiPicker(false); inputRef.current?.focus(); }, onSelectSticker: (stickerUrl) => { setShowEmojiPicker(false); sendMediaAttachment("sticker", stickerUrl, ""); }, onClose: () => setShowEmojiPicker(false) }),
         showWallpaperModal && _jsx(ChatWallpaperModal, { conversationId: id, onClose: () => { setShowWallpaperModal(false); setChatWallpaper(getChatWallpaperConfig(id)); } }),
                         showChatInfoMenu && (_jsx("div", { className: "modal-overlay", onClick: () => setShowChatInfoMenu(false), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "400px", width: "92vw", padding: "20px" }, children: [
             _jsxs("div", { style: { display: "flex", alignItems: "center", gap: "12px", paddingBottom: "14px", marginBottom: "14px", borderBottom: "1px solid var(--border)" }, children: [

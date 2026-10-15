@@ -1,14 +1,16 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.3.0";
-import withTimeout from "../utils/withtimeout.js?v=8.3.0";
-import Avatar from "../components/avatar.js?v=8.3.0";
-import Toast from "../components/toast.js?v=8.3.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.3.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.3.0";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.3.0";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.3.0";
+import { db, auth } from "../firebase.js?v=8.4.0";
+import withTimeout from "../utils/withtimeout.js?v=8.4.0";
+import Avatar from "../components/avatar.js?v=8.4.0";
+import Toast from "../components/toast.js?v=8.4.0";
+import ConfirmModal from "../components/confirmmodal.js?v=8.4.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.4.0";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.4.0";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.4.0";
+import { decryptChatPayload } from "../utils/crypto.js?v=8.4.0";
+import { parseMediaMessage } from "../utils/media.js?v=8.4.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -227,7 +229,7 @@ export default function Admin() {
         });
         checkPendingApplications();
     }, [tab]);
-    return (_jsxs("div", { className: "admin-page", children: [_jsx("div", { className: "admin-page-title", children: "Admin Panel" }), _jsxs("div", { className: "admin-page-sub", children: ["Signed in as ", auth.currentUser?.email] }), _jsx("div", { className: "admin-warning", children: "\u26A0\uFE0F Actions here are server-enforced via Firestore rules and apply immediately." }), pendingAppCount > 0 && _jsxs("div", { className: "admin-app-notification-banner", children: [_jsxs("span", { children: ["🔔 ", _jsx("strong", { children: pendingAppCount }), " new advertisement application(s) received from website forms!"] }), _jsx("button", { type: "button", className: "sm", onClick: () => setTab("advertisements"), children: "Review Inquiries →" })] }), _jsxs("div", { className: "admin-tabs", children: [_jsx("button", { className: `admin-tab-btn ${tab === "users" ? "active" : ""}`, onClick: () => setTab("users"), children: "\uD83D\uDC64 Users" }), _jsx("button", { className: `admin-tab-btn ${tab === "announcement" ? "active" : ""}`, onClick: () => setTab("announcement"), children: "\uD83D\uDCE2 Announcement" }), _jsx("button", { className: `admin-tab-btn ${tab === "chats" ? "active" : ""}`, onClick: () => setTab("chats"), children: "\uD83D\uDCAC Conversations" }), _jsx("button", { className: `admin-tab-btn ${tab === "reports" ? "active" : ""}`, onClick: () => setTab("reports"), children: "\uD83D\uDEA9 Reports" }), _jsx("button", { className: `admin-tab-btn ${tab === "reviews" ? "active" : ""}`, onClick: () => setTab("reviews"), children: "\u2B50 Reviews" }), _jsx("button", { className: `admin-tab-btn ${tab === "appeals" ? "active" : ""}`, onClick: () => setTab("appeals"), children: "\u2696\uFE0F Appeals" }), _jsx("button", { className: `admin-tab-btn ${tab === "advertisements" ? "active" : ""}`, onClick: () => setTab("advertisements"), children: "\uD83D\uDCE2 Advertisements" }), _jsx("button", { className: `admin-tab-btn ${tab === "maintenance" ? "active" : ""}`, onClick: () => setTab("maintenance"), children: "\uD83E\uDDF9 Maintenance" })] }), tab === "users" && _jsx(UsersTab, {}), tab === "announcement" && _jsx(AnnouncementTab, {}), tab === "chats" && _jsx(ChatsTab, {}), tab === "reports" && _jsx(ReportsTab, {}), tab === "reviews" && _jsx(ReviewsTab, {}), tab === "appeals" && _jsx(AppealsTab, {}), tab === "advertisements" && _jsx(AdvertisementsTab, {}), tab === "maintenance" && _jsx(MaintenanceTab, {})] }));
+    return (_jsxs("div", { className: "admin-page", children: [_jsx("div", { className: "admin-page-title", children: "Admin Panel" }), _jsxs("div", { className: "admin-page-sub", children: ["Signed in as ", auth.currentUser?.email] }), _jsx("div", { className: "admin-warning", children: "\u26A0\uFE0F Actions here are server-enforced via Firestore rules and apply immediately." }), pendingAppCount > 0 && _jsxs("div", { className: "admin-app-notification-banner", children: [_jsxs("span", { children: ["🔔 ", _jsx("strong", { children: pendingAppCount }), " new advertisement application(s) received from website forms!"] }), _jsx("button", { type: "button", className: "sm", onClick: () => setTab("advertisements"), children: "Review Inquiries →" })] }), _jsxs("div", { className: "admin-tabs", children: [_jsx("button", { className: `admin-tab-btn ${tab === "users" ? "active" : ""}`, onClick: () => setTab("users"), children: "\uD83D\uDC64 Users" }), _jsx("button", { className: `admin-tab-btn ${tab === "announcement" ? "active" : ""}`, onClick: () => setTab("announcement"), children: "\uD83D\uDCE2 Announcement" }), _jsx("button", { className: `admin-tab-btn ${tab === "reports" ? "active" : ""}`, onClick: () => setTab("reports"), children: "\uD83D\uDEA9 Reports" }), _jsx("button", { className: `admin-tab-btn ${tab === "reviews" ? "active" : ""}`, onClick: () => setTab("reviews"), children: "\u2B50 Reviews" }), _jsx("button", { className: `admin-tab-btn ${tab === "appeals" ? "active" : ""}`, onClick: () => setTab("appeals"), children: "\u2696\uFE0F Appeals" }), _jsx("button", { className: `admin-tab-btn ${tab === "advertisements" ? "active" : ""}`, onClick: () => setTab("advertisements"), children: "\uD83D\uDCE2 Advertisements" }), _jsx("button", { className: `admin-tab-btn ${tab === "maintenance" ? "active" : ""}`, onClick: () => setTab("maintenance"), children: "\uD83E\uDDF9 Maintenance" })] }), tab === "users" && _jsx(UsersTab, {}), tab === "announcement" && _jsx(AnnouncementTab, {}), tab === "reports" && _jsx(ReportsTab, {}), tab === "reviews" && _jsx(ReviewsTab, {}), tab === "appeals" && _jsx(AppealsTab, {}), tab === "advertisements" && _jsx(AdvertisementsTab, {}), tab === "maintenance" && _jsx(MaintenanceTab, {})] }));
 }
 
 const ANNOUNCEMENT_TYPES = ["info", "success", "warning", "danger"];
@@ -1031,16 +1033,77 @@ function MaintenanceTab() {
    ════════════════════════════════════════════════════════════ */
 function ReportsTab() {
     const [reports, setReports] = useState([]);
+    const [liveChatContext, setLiveChatContext] = useState({}); // { [conversationId]: [{ id, senderLabel, text, time }] }
+    const [clearingConvoId, setClearingConvoId] = useState("");
     const [loading, setLoading] = useState(true);
     const [toast, setToast] = useState(null);
+
     const loadReports = async () => {
         setLoading(true);
         try {
-            const snap = await withTimeout(getDocs(collection(db, "reports")), 10000, "reports list load");
+            const [snap, userSnap] = await Promise.all([
+                withTimeout(getDocs(collection(db, "reports")), 10000, "reports list load"),
+                withTimeout(getDocs(collection(db, "users")), 10000, "reports user profiles load").catch(() => null),
+            ]);
+            const userMap = {};
+            if (userSnap) {
+                userSnap.forEach((uDoc) => {
+                    userMap[uDoc.id] = { uid: uDoc.id, ...uDoc.data() };
+                });
+            }
             const arr = [];
             snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
             arr.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
             setReports(arr);
+
+            // Fetch last 5 non-deleted messages from Firestore for each unique reported conversationId
+            const convoIds = [...new Set(arr.map((r) => r.conversationId).filter(Boolean))];
+            const contextByConvo = {};
+            await Promise.all(convoIds.map(async (convoId) => {
+                try {
+                    const q = query(collection(db, "messages"), where("conversationId", "==", convoId));
+                    const msgSnap = await withTimeout(getDocs(q), 10000, "reported chat messages load");
+                    const rawMsgs = [];
+                    msgSnap.forEach((mDoc) => rawMsgs.push({ id: mDoc.id, ...mDoc.data() }));
+                    // Filter to non-deleted, non-unsent messages currently in Firestore
+                    const activeMsgs = rawMsgs
+                        .filter((m) => !m.unsent && (!Array.isArray(m.deletedFor) || m.deletedFor.length === 0))
+                        .sort((a, b) => {
+                            const diff = toMillis(a.createdAt) - toMillis(b.createdAt);
+                            return diff || a.id.localeCompare(b.id);
+                        })
+                        .slice(-5);
+
+                    const formatted = await Promise.all(activeMsgs.map(async (m) => {
+                        const senderProfile = userMap[m.senderId] || null;
+                        const senderLabel = senderProfile
+                            ? `${senderProfile.nickname || "User"} (${senderProfile.skid || m.senderId.slice(0, 6)})`
+                            : (m.senderId || "Unknown");
+                        let plainText = m.text || "";
+                        try {
+                            plainText = await decryptChatPayload(m.text || "", convoId);
+                        } catch {
+                            plainText = m.text || "";
+                        }
+                        const parsedMedia = parseMediaMessage(plainText);
+                        const displayBody = parsedMedia
+                            ? `[${parsedMedia.mediaType.toUpperCase()}] ${parsedMedia.caption || ""}`.trim()
+                            : plainText;
+                        return {
+                            id: m.id,
+                            senderId: m.senderId,
+                            senderLabel,
+                            text: displayBody || "(Empty message)",
+                            time: formatMessageDateTime(m.createdAt, "Date unavailable"),
+                        };
+                    }));
+                    contextByConvo[convoId] = formatted;
+                } catch (err) {
+                    console.warn("Could not load last 5 Firestore messages for reported conversation:", convoId, err);
+                    contextByConvo[convoId] = [];
+                }
+            }));
+            setLiveChatContext(contextByConvo);
         }
         catch (err) {
             console.error(err);
@@ -1049,6 +1112,36 @@ function ReportsTab() {
         setLoading(false);
     };
     useEffect(() => { loadReports(); }, []);
+
+    const clearReportedConversationMessages = async (conversationId) => {
+        if (!conversationId || clearingConvoId) return;
+        setClearingConvoId(conversationId);
+        try {
+            const messagesQuery = query(collection(db, "messages"), where("conversationId", "==", conversationId));
+            const messageSnap = await withTimeout(getDocs(messagesQuery), 30000, "messages lookup for report clear");
+            const messageDocs = [...messageSnap.docs];
+            const removedIds = messageDocs.map((mDoc) => mDoc.id);
+            for (let i = 0; i < messageDocs.length; i += 400) {
+                const batch = writeBatch(db);
+                messageDocs.slice(i, i + 400).forEach((mDoc) => batch.delete(mDoc.ref));
+                await batch.commit();
+            }
+            await rebuildConversationSummary(conversationId, removedIds);
+            setLiveChatContext((prev) => ({ ...prev, [conversationId]: [] }));
+            setToast({
+                type: "success",
+                message: messageDocs.length > 0
+                    ? `Cleared ${messageDocs.length} message(s) from reported conversation.`
+                    : "No messages remained in this reported conversation.",
+            });
+        } catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Could not clear reported conversation messages." });
+        } finally {
+            setClearingConvoId("");
+        }
+    };
+
     const updateReportStatus = async (report, status, actionTaken = "") => {
         try {
             await updateDoc(doc(db, "reports", report.id), {
@@ -1138,7 +1231,10 @@ function ReportsTab() {
     };
     if (loading)
         return _jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) });
-    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", children: ["\u201C", r.note, "\u201D"] }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id)))) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
+    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => {
+                const firestoreLast5 = r.conversationId ? (liveChatContext[r.conversationId] || []) : [];
+                return (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", style: { whiteSpace: "pre-wrap" }, children: ["\u201C", r.note, "\u201D"] }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Reporter: ", r.reporterSkid || r.reporterId || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), r.conversationId && (_jsxs("div", { style: { marginTop: 10, padding: "10px 12px", borderRadius: 10, background: "rgba(15, 23, 42, 0.55)", border: "1px solid rgba(148, 163, 184, 0.18)" }, children: [_jsxs("div", { style: { fontSize: 11, fontWeight: 700, color: "#38bdf8", marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [_jsx("span", { children: "💬 Last 5 Non-Deleted Messages in Firestore" }), _jsxs("span", { style: { opacity: 0.75, fontWeight: 500 }, children: [firestoreLast5.length, " active msg(s)"] })] }), firestoreLast5.length === 0 ? (_jsx("div", { style: { fontSize: 12, color: "var(--text-secondary)", fontStyle: "italic" }, children: "No active non-deleted messages currently stored in Firestore for this chat (check attached report snapshot above if messages were already unsent/expired)." })) : (firestoreLast5.map((m) => (_jsxs("div", { style: { fontSize: 12, padding: "5px 0", borderBottom: "1px solid rgba(148, 163, 184, 0.1)", lineHeight: 1.4 }, children: [_jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, color: "var(--text-secondary)", fontSize: 11 }, children: [_jsx("strong", { style: { color: "var(--text-primary)" }, children: m.senderLabel }), _jsx("span", { children: m.time })] }), _jsx("div", { style: { color: "var(--text-primary)", marginTop: 2, wordBreak: "break-word" }, children: m.text })] }, m.id))))] })), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block" }), r.conversationId && _jsx("button", { className: "danger sm", disabled: clearingConvoId === r.conversationId, onClick: () => clearReportedConversationMessages(r.conversationId), children: clearingConvoId === r.conversationId ? "Clearing…" : "Clear Chat Msgs" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id));
+            })) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }
 /* ════════════════════════════════════════════════════════════
    APPEALS TAB — one appeal per moderation action

@@ -1,5 +1,5 @@
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import withTimeout from "./withtimeout.js?v=8.3.0";
+import withTimeout from "./withtimeout.js?v=8.4.0";
 
 /**
  * Silent Key — Production End-to-End Encryption (E2EE) Engine

@@ -3,11 +3,11 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=8.3.0";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.3.0";
-import withTimeout from "./utils/withtimeout.js?v=8.3.0";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.3.0";
-import Login from "./pages/login.js?v=8.3.0";
+import { auth, db } from "./firebase.js?v=8.4.0";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.4.0";
+import withTimeout from "./utils/withtimeout.js?v=8.4.0";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.4.0";
+import Login from "./pages/login.js?v=8.4.0";
 
 const Layout = lazy(() => import("./components/layout.js?v=8.3.0"));
 const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.3.0"));
