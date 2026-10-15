@@ -3,25 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.5.0";
-import withTimeout from "../utils/withtimeout.js?v=8.5.0";
-import { showMessageNotification } from "../utils/notifications.js?v=8.5.0";
-import Avatar from "../components/avatar.js?v=8.5.0";
-import Toast from "../components/toast.js?v=8.5.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.5.0";
-import ConversationAdStrip from "../components/conversationadstrip.js?v=8.5.0";
-import MessageMenu from "../components/messagemenu.js?v=8.5.0";
-import ReportModal from "../components/reportmodal.js?v=8.5.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.5.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.5.0";
-import EmojiPicker from "../components/emojipicker.js?v=8.5.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.5.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.5.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.5.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=8.5.0";
-import { playMessageChime } from "../utils/sound.js?v=8.5.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.5.0";
+import { auth, db } from "../firebase.js?v=8.5.2";
+import withTimeout from "../utils/withtimeout.js?v=8.5.2";
+import { showMessageNotification } from "../utils/notifications.js?v=8.5.2";
+import Avatar from "../components/avatar.js?v=8.5.2";
+import Toast from "../components/toast.js?v=8.5.2";
+import ConfirmModal from "../components/confirmmodal.js?v=8.5.2";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.5.2";
+import MessageMenu from "../components/messagemenu.js?v=8.5.2";
+import ReportModal from "../components/reportmodal.js?v=8.5.2";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.2";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.5.2";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.5.2";
+import EmojiPicker from "../components/emojipicker.js?v=8.5.2";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.5.2";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.5.2";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.5.2";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=8.5.2";
+import { playMessageChime } from "../utils/sound.js?v=8.5.2";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.5.2";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -48,6 +48,96 @@ function uniqueMessages(messages) {
     messages.forEach((m) => map.set(m.id, m));
     return sortMessagesAsc([...map.values()]);
 }
+function ConversationAdStrip() {
+    const [ad, setAd] = useState(null);
+    const [dismissed, setDismissed] = useState(false);
+
+    useEffect(() => {
+        let mounted = true;
+        const load = async () => {
+            try {
+                if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("silentkey_convo_ad_dismissed")) {
+                    return;
+                }
+                const ads = await fetchAdsForPlacement("conversation_strip");
+                if (mounted && ads && ads.length > 0) {
+                    setAd(ads[Math.floor(Math.random() * ads.length)]);
+                }
+            } catch (err) {
+                console.warn("Could not load conversation ad strip:", err);
+            }
+        };
+        load();
+        return () => { mounted = false; };
+    }, []);
+
+    const dismiss = () => {
+        setDismissed(true);
+        if (typeof sessionStorage !== "undefined") {
+            sessionStorage.setItem("silentkey_convo_ad_dismissed", "true");
+        }
+    };
+
+    if (dismissed || !ad) return null;
+
+    return (
+        _jsxs("div", {
+            className: "conv-ad-strip",
+            style: {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "5px 14px",
+                background: "rgba(15, 23, 42, 0.8)",
+                borderBottom: "1px solid rgba(96, 165, 250, 0.2)",
+                fontSize: "11px",
+                zIndex: 2,
+                position: "relative"
+            },
+            children: [
+                _jsxs("div", {
+                    style: { display: "flex", alignItems: "center", gap: "6px", overflow: "hidden", whiteSpace: "nowrap" },
+                    children: [
+                        _jsx("span", {
+                            style: {
+                                background: "rgba(59, 130, 246, 0.2)",
+                                color: "#60a5fa",
+                                fontWeight: 700,
+                                padding: "1px 5px",
+                                borderRadius: "3px",
+                                textTransform: "uppercase",
+                                fontSize: "9px"
+                            },
+                            children: "Sponsored"
+                        }),
+                        _jsx("strong", { style: { color: "#e2e8f0" }, children: ad.advertiser }),
+                        _jsxs("span", { style: { color: "#94a3b8" }, children: ["• ", ad.title] })
+                    ]
+                }),
+                _jsxs("div", {
+                    style: { display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 },
+                    children: [
+                        _jsx("a", {
+                            href: ad.destinationUrl,
+                            target: "_blank",
+                            rel: "noopener noreferrer sponsored",
+                            style: { color: "#60a5fa", fontWeight: 700, textDecoration: "none" },
+                            children: "Visit Sponsor ↗"
+                        }),
+                        _jsx("button", {
+                            type: "button",
+                            onClick: dismiss,
+                            style: { background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: "12px", padding: 0, lineHeight: 1 },
+                            title: "Dismiss ad for this session",
+                            children: "✕"
+                        })
+                    ]
+                })
+            ]
+        })
+    );
+}
+
 export default function Conversation() {
     const { id } = useParams();
     const navigate = useNavigate();
