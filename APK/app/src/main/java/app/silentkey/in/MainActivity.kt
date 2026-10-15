@@ -6,7 +6,9 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.Message
+import android.util.Log
 import android.view.ViewGroup
+import android.webkit.WebResourceResponse
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -18,6 +20,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import java.io.ByteArrayInputStream
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
@@ -26,6 +29,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isDebugBuild()) WebView.setWebContentsDebuggingEnabled(true)
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = android.graphics.Color.rgb(15, 17, 21)
         window.navigationBarColor = android.graphics.Color.rgb(15, 17, 21)
@@ -100,6 +104,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class SilentKeyChromeClient : WebChromeClient() {
+        override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage): Boolean {
+            if (isDebugBuild()) {
+                Log.d(
+                    "SilentKeyWeb",
+                    "JS ${consoleMessage.messageLevel()}: ${consoleMessage.message()} " +
+                        "(${consoleMessage.sourceId()}:${consoleMessage.lineNumber()})"
+                )
+            }
+            return true
+        }
+
         override fun onCreateWindow(
             view: WebView,
             isDialog: Boolean,
@@ -176,7 +191,58 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun isDebugBuild(): Boolean =
+        applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
+
     private inner class SilentKeyWebViewClient : WebViewClient() {
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest
+        ): WebResourceResponse? {
+            if (request.url.host == "silent-key.in" &&
+                request.url.path == "/app/components/forcedadoverlay.js"
+            ) {
+                val module = "export default function ForcedAdOverlay() { return null; }"
+                if (isDebugBuild()) Log.w("SilentKeyWeb", "Using local fallback for missing ForcedAdOverlay module")
+                return WebResourceResponse(
+                    "text/javascript",
+                    "UTF-8",
+                    ByteArrayInputStream(module.toByteArray(Charsets.UTF_8))
+                )
+            }
+            return super.shouldInterceptRequest(view, request)
+        }
+
+        override fun onPageFinished(view: WebView, url: String) {
+            if (isDebugBuild()) {
+                view.evaluateJavascript(
+                    "JSON.stringify({ready:document.readyState,title:document.title,url:location.href," +
+                        "root:document.getElementById('root')?.innerHTML?.slice(0,400)," +
+                        "body:document.body?.innerText?.slice(0,200)})"
+                ) { result -> Log.d("SilentKeyWeb", "Page state: $result") }
+            }
+        }
+
+        override fun onReceivedError(
+            view: WebView,
+            request: WebResourceRequest,
+            error: android.webkit.WebResourceError
+        ) {
+            if (isDebugBuild() && request.isForMainFrame) {
+                Log.e("SilentKeyWeb", "Main frame load failed: ${request.url}: ${error.description}")
+            }
+        }
+
+        override fun onReceivedHttpError(
+            view: WebView,
+            request: WebResourceRequest,
+            errorResponse: android.webkit.WebResourceResponse
+        ) {
+            if (isDebugBuild() && (request.isForMainFrame || errorResponse.statusCode >= 400)) {
+                Log.e("SilentKeyWeb", "HTTP ${errorResponse.statusCode}: ${request.url}")
+            }
+        }
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val uri = request.url
             val scheme = uri.scheme?.lowercase()
@@ -207,3 +273,4 @@ class MainActivity : ComponentActivity() {
         private const val HOME_URL = "https://silent-key.in/"
     }
 }
+
