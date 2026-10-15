@@ -3,11 +3,12 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=8.4.0";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.4.0";
-import withTimeout from "./utils/withtimeout.js?v=8.4.0";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.4.0";
-import Login from "./pages/login.js?v=8.4.0";
+import { auth, db } from "./firebase.js?v=8.5.0";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.5.0";
+import withTimeout from "./utils/withtimeout.js?v=8.5.0";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.5.0";
+import Login from "./pages/login.js?v=8.5.0";
+import ForcedAdOverlay from "./components/forcedadoverlay.js?v=8.5.0";
 
 const Layout = lazy(() => import("./components/layout.js?v=8.3.0"));
 const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.3.0"));
@@ -288,20 +289,23 @@ export default function App() {
         ] }) }));
     }
 
-    return (_jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
-        _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-        _jsx(Route, { path: "/login.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-        _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-        _jsx(Route, { path: "/app", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-        _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
-        _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
-        _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
-            _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
-            _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
-            _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
-            _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
-            _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
-        ] }),
-        _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
-    ] }) }));
+    return (_jsxs(Suspense, { fallback: _jsx(Loading, {}), children: [
+        _jsx(ForcedAdOverlay, {}),
+        _jsxs(Routes, { children: [
+            _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+            _jsx(Route, { path: "/login.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+            _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+            _jsx(Route, { path: "/app", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+            _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
+            _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
+            _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
+                _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
+                _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
+                _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
+                _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
+                _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
+            ] }),
+            _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
+        ] })
+    ] }));
 }

@@ -1,11 +1,12 @@
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useEffect } from "react";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.4.0";
-import Avatar from "./avatar.js?v=8.4.0";
-import { cycleNextTheme } from "../utils/theme.js?v=8.4.0";
+import { auth, db } from "../firebase.js?v=8.5.0";
+import Avatar from "./avatar.js?v=8.5.0";
+import { cycleNextTheme } from "../utils/theme.js?v=8.5.0";
+import { fetchAdsForPlacement } from "../utils/advertisements.js?v=8.5.0";
 
 const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 
@@ -103,116 +104,71 @@ const DEFAULT_AD_CONFIG = {
 };
 
 export function SidebarAdCard({ variant = "sidebar" }) {
-    const [adConfig, setAdConfig] = useState(DEFAULT_AD_CONFIG);
-    const [enabled, setEnabled] = useState(true);
-    const [creativeIndex, setCreativeIndex] = useState(0);
+    const [ads, setAds] = useState([]);
+    const [activeIdx, setActiveIdx] = useState(0);
+    const [isMuted, setIsMuted] = useState(true);
     const [showMobileModal, setShowMobileModal] = useState(false);
+    const videoRef = useRef(null);
 
-    const normalizeCreatives = (rawList) => {
-        if (!Array.isArray(rawList) || rawList.length === 0) {
-            return PRODUCT_CREATIVES_LIST;
-        }
-        // Keep product showcase photos first so it never gets stuck on a static banner graphic
-        const productsOnly = rawList.filter((item) => typeof item === "string" && !item.endsWith("twincraft_banner.jpg"));
-        return productsOnly.length > 0 ? productsOnly : PRODUCT_CREATIVES_LIST;
-    };
-
-    const checkStatus = async () => {
+    const loadAds = async () => {
         try {
-            let activeAd = null;
-            let explicitlyDisabled = false;
-
-            try {
-                const snap = await getDoc(doc(db, "advertisements", "twincraft"));
-                if (snap.exists()) {
-                    const d = snap.data();
-                    if (d && (d.enabled === false || d.disabled === true || d.status === "disabled" || d.active === false)) {
-                        explicitlyDisabled = true;
-                    } else if (d) {
-                        activeAd = { id: snap.id, ...d };
-                    }
-                }
-            } catch { /* fallback to collection query */ }
-
-            if (!activeAd) {
-                try {
-                    const q = query(collection(db, "advertisements"), where("enabled", "==", true));
-                    const listSnap = await getDocs(q);
-                    listSnap.forEach((d) => {
-                        if (!activeAd) {
-                            const data = d.data();
-                            if (data && data.enabled !== false) {
-                                activeAd = { id: d.id, ...data };
-                            }
-                        }
-                    });
-                } catch { /* ignore */ }
-            }
-
-            if (activeAd) {
-                setAdConfig({
-                    ...DEFAULT_AD_CONFIG,
-                    ...activeAd,
-                    creatives: normalizeCreatives(activeAd.creatives)
-                });
-                setEnabled(true);
-            } else if (explicitlyDisabled) {
-                setEnabled(false);
-            } else {
-                setAdConfig(DEFAULT_AD_CONFIG);
-                setEnabled(true);
-            }
-        } catch {
-            setAdConfig(DEFAULT_AD_CONFIG);
-            setEnabled(true);
+            const list = await fetchAdsForPlacement(variant === "banner" ? "chat_banner" : "sidebar");
+            setAds(list || []);
+        } catch (err) {
+            console.warn("Failed to load sidebar ads:", err);
         }
     };
 
     useEffect(() => {
-        checkStatus();
-        const onAdUpdated = () => checkStatus();
+        loadAds();
+        const onAdUpdated = () => loadAds();
         window.addEventListener("silentkey:ad-updated", onAdUpdated);
         return () => window.removeEventListener("silentkey:ad-updated", onAdUpdated);
-    }, []);
+    }, [variant]);
 
-    const creatives = normalizeCreatives(adConfig?.creatives);
-
+    // Auto rotate across organizations if multiple ads exist
     useEffect(() => {
-        if (!enabled || creatives.length <= 1) return;
-        const intervalMs = Math.max(1200, Number(adConfig?.rotationIntervalMs) || 3000);
+        if (!ads || ads.length <= 1) return;
+        const currentAd = ads[activeIdx % ads.length];
+        const intervalMs = Math.max(3000, Number(currentAd?.rotationIntervalMs) || 6000);
         const timer = setInterval(() => {
-            setCreativeIndex((idx) => (idx + 1) % creatives.length);
+            setActiveIdx((idx) => (idx + 1) % ads.length);
         }, intervalMs);
         return () => clearInterval(timer);
-    }, [enabled, adConfig, creatives.length]);
+    }, [ads, activeIdx]);
 
-    if (!enabled || !adConfig) {
+    if (!ads || ads.length === 0) {
         return null;
     }
 
-    const safeIdx = creativeIndex % creatives.length;
-    const thumb = creatives[safeIdx] || PRODUCT_CREATIVES_LIST[0];
-    const itemMeta = TWINCRAFT_CATALOG[thumb] || {
-        title: adConfig?.title || "TwinCraft Horizon 75",
-        category: adConfig?.advertiser || "Sponsored Partner",
-        desc: "Minimalist Custom Keyboards & Artisan Creator Gear"
-    };
-    const dest = adConfig?.destinationUrl || "https://twincraft.netlify.app/";
-    const campaignTitle = itemMeta.title || adConfig?.title || "TwinCraft Studio";
+    const currentAd = ads[activeIdx % ads.length];
+    const totalAds = ads.length;
+    const dest = currentAd.destinationUrl || "https://twincraft.netlify.app/";
+    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_video.mp4";
+    const posterSrc = currentAd.posterUrl || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     const stepPrev = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        setCreativeIndex((idx) => (idx - 1 + creatives.length) % creatives.length);
+        setActiveIdx((idx) => (idx - 1 + totalAds) % totalAds);
     };
 
     const stepNext = (e) => {
         e.preventDefault();
         e.stopPropagation();
-        setCreativeIndex((idx) => (idx + 1) % creatives.length);
+        setActiveIdx((idx) => (idx + 1) % totalAds);
     };
 
-    const renderFullShowcaseCard = (isMobileBanner = false) => (
+    const toggleSound = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsMuted((prev) => !prev);
+        if (videoRef.current) {
+            videoRef.current.muted = !videoRef.current.muted;
+        }
+    };
+
+    const renderCard = (isMobileBanner = false) => (
         _jsxs("div", {
             className: isMobileBanner ? "sk-live-ad-banner-card" : "sk-live-ad-sidebar-card",
             style: {
@@ -232,7 +188,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                         alignItems: "center",
                         justifyContent: "space-between",
                         padding: "6px 10px",
-                        background: "rgba(0, 0, 0, 0.3)",
+                        background: "rgba(0, 0, 0, 0.35)",
                         borderBottom: "1px solid rgba(255, 255, 255, 0.06)"
                     },
                     children: [
@@ -252,46 +208,65 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                     },
                                     children: "Sponsored"
                                 }),
-                                _jsxs("span", {
+                                totalAds > 1 && _jsxs("span", {
                                     style: { fontSize: "10px", color: "#94a3b8", fontWeight: 600 },
-                                    children: [safeIdx + 1, " / ", creatives.length]
+                                    children: [(activeIdx % totalAds) + 1, " / ", totalAds]
                                 })
                             ]
                         }),
                         _jsxs("div", {
-                            style: { display: "flex", alignItems: "center", gap: "6px" },
+                            style: { display: "flex", alignItems: "center", gap: "4px" },
                             children: [
                                 _jsx("button", {
                                     type: "button",
-                                    onClick: stepPrev,
-                                    title: "Previous product",
+                                    onClick: toggleSound,
+                                    title: isMuted ? "Unmute audio" : "Mute audio",
                                     style: {
-                                        background: "rgba(255,255,255,0.07)",
+                                        background: "rgba(255,255,255,0.08)",
                                         border: "none",
                                         color: "#cbd5e1",
                                         borderRadius: "4px",
-                                        padding: "1px 6px",
-                                        fontSize: "11px",
-                                        cursor: "pointer",
-                                        lineHeight: 1.2
+                                        padding: "2px 5px",
+                                        fontSize: "10px",
+                                        cursor: "pointer"
                                     },
-                                    children: "‹"
+                                    children: isMuted ? "🔇" : "🔊"
                                 }),
-                                _jsx("button", {
-                                    type: "button",
-                                    onClick: stepNext,
-                                    title: "Next product",
-                                    style: {
-                                        background: "rgba(255,255,255,0.07)",
-                                        border: "none",
-                                        color: "#cbd5e1",
-                                        borderRadius: "4px",
-                                        padding: "1px 6px",
-                                        fontSize: "11px",
-                                        cursor: "pointer",
-                                        lineHeight: 1.2
-                                    },
-                                    children: "›"
+                                totalAds > 1 && _jsxs(_Fragment, {
+                                    children: [
+                                        _jsx("button", {
+                                            type: "button",
+                                            onClick: stepPrev,
+                                            title: "Previous Sponsor",
+                                            style: {
+                                                background: "rgba(255,255,255,0.07)",
+                                                border: "none",
+                                                color: "#cbd5e1",
+                                                borderRadius: "4px",
+                                                padding: "1px 6px",
+                                                fontSize: "11px",
+                                                cursor: "pointer",
+                                                lineHeight: 1.2
+                                            },
+                                            children: "‹"
+                                        }),
+                                        _jsx("button", {
+                                            type: "button",
+                                            onClick: stepNext,
+                                            title: "Next Sponsor",
+                                            style: {
+                                                background: "rgba(255,255,255,0.07)",
+                                                border: "none",
+                                                color: "#cbd5e1",
+                                                borderRadius: "4px",
+                                                padding: "1px 6px",
+                                                fontSize: "11px",
+                                                cursor: "pointer",
+                                                lineHeight: 1.2
+                                            },
+                                            children: "›"
+                                        })
+                                    ]
                                 }),
                                 _jsx("a", {
                                     href: "/advertise.html",
@@ -310,9 +285,9 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                     rel: "noopener noreferrer sponsored",
                     style: {
                         display: isMobileBanner ? "grid" : "flex",
-                        gridTemplateColumns: isMobileBanner ? "115px 1fr" : undefined,
+                        gridTemplateColumns: isMobileBanner ? "120px 1fr" : undefined,
                         flexDirection: isMobileBanner ? undefined : "column",
-                        gap: isMobileBanner ? "12px" : "7px",
+                        gap: isMobileBanner ? "12px" : "8px",
                         padding: "10px",
                         textDecoration: "none",
                         color: "inherit",
@@ -322,16 +297,22 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                         _jsx("div", {
                             style: {
                                 width: "100%",
-                                height: isMobileBanner ? "86px" : "104px",
+                                height: isMobileBanner ? "86px" : "110px",
                                 overflow: "hidden",
                                 borderRadius: "7px",
-                                background: "#090b0e",
+                                background: "#000",
                                 border: "1px solid rgba(255,255,255,0.08)",
-                                flexShrink: 0
+                                flexShrink: 0,
+                                position: "relative"
                             },
-                            children: _jsx("img", {
-                                src: thumb,
-                                alt: campaignTitle,
+                            children: _jsx("video", {
+                                ref: videoRef,
+                                src: videoSrc,
+                                poster: posterSrc,
+                                autoPlay: true,
+                                muted: isMuted,
+                                loop: true,
+                                playsInline: true,
                                 style: {
                                     width: "100%",
                                     height: "100%",
@@ -354,7 +335,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                         overflow: "hidden",
                                         textOverflow: "ellipsis"
                                     },
-                                    children: itemMeta.category
+                                    children: currentAd.advertiser || "Sponsored Partner"
                                 }),
                                 _jsx("div", {
                                     style: {
@@ -365,7 +346,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                         overflow: "hidden",
                                         textOverflow: "ellipsis"
                                     },
-                                    children: campaignTitle
+                                    children: currentAd.title || "Featured Sponsor"
                                 }),
                                 _jsx("div", {
                                     style: {
@@ -377,11 +358,11 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                         WebkitBoxOrient: "vertical",
                                         overflow: "hidden"
                                     },
-                                    children: itemMeta.desc
+                                    children: currentAd.description || "Discover minimalist workspace gear and artisan essentials."
                                 }),
                                 _jsx("div", {
                                     style: { fontSize: "11px", fontWeight: 700, color: "#60a5fa", marginTop: "3px" },
-                                    children: "Explore Collection →"
+                                    children: "Visit Sponsor →"
                                 })
                             ]
                         })
@@ -391,9 +372,8 @@ export function SidebarAdCard({ variant = "sidebar" }) {
         })
     );
 
-    // If rendered in the mobile Chats page slot (`variant="banner"`), ALWAYS show the full horizontal showcase card!
     if (variant === "banner") {
-        return renderFullShowcaseCard(true);
+        return renderCard(true);
     }
 
     return (
@@ -402,22 +382,18 @@ export function SidebarAdCard({ variant = "sidebar" }) {
             children: [
                 _jsx("div", {
                     className: "sidebar-ad-desktop-only",
-                    children: renderFullShowcaseCard(false)
+                    children: renderCard(false)
                 }),
                 _jsxs("button", {
                     type: "button",
                     className: "sidebar-ad-compact-btn",
-                    title: `${campaignTitle} — Tap to preview`,
+                    title: `${currentAd.title || "Sponsor"} — Tap to preview`,
                     onClick: () => setShowMobileModal(true),
-                    style: {
-                        background: "none",
-                        border: "none",
-                        cursor: "pointer"
-                    },
+                    style: { background: "none", border: "none", cursor: "pointer" },
                     children: [
                         _jsx("img", {
-                            src: thumb,
-                            alt: campaignTitle,
+                            src: posterSrc,
+                            alt: currentAd.title || "Ad",
                             style: {
                                 width: "36px",
                                 height: "36px",
@@ -438,7 +414,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                         style: { maxWidth: "380px", padding: "16px" },
                         onClick: (e) => e.stopPropagation(),
                         children: [
-                            renderFullShowcaseCard(false),
+                            renderCard(false),
                             _jsxs("div", {
                                 className: "modal-actions",
                                 style: { marginTop: "10px" },
@@ -453,7 +429,6 @@ export function SidebarAdCard({ variant = "sidebar" }) {
         })
     );
 }
-
 export default function Sidebar({ profile }) {
     const navigate = useNavigate();
     const { pathname } = useLocation();

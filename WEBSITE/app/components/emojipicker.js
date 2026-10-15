@@ -7,8 +7,8 @@
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo, useRef } from "react";
-import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=8.4.0";
-import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=8.4.0";
+import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=8.5.0";
+import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=8.5.0";
 
 function makeMangaMemeStickerSvg({ topText, bottomText, emoji, bg = "#090b10", accent = "#f8fafc", sub = "@SilentKey" }) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
