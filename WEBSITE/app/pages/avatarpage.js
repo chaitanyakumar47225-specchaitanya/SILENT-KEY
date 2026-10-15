@@ -1,11 +1,11 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.5.4";
-import withTimeout from "../utils/withtimeout.js?v=8.5.4";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.5.4";
-import Avatar from "../components/avatar.js?v=8.5.4";
-import Toast from "../components/toast.js?v=8.5.4";
+import { auth, db } from "../firebase.js?v=8.2.3";
+import withTimeout from "../utils/withtimeout.js?v=8.2.3";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.2.3";
+import Avatar from "../components/avatar.js?v=8.2.3";
+import Toast from "../components/toast.js?v=8.2.3";
 
 export default function AvatarPage() {
     const fileInputRef = useRef(null);
@@ -18,6 +18,31 @@ export default function AvatarPage() {
     const [pendingPhoto, setPendingPhoto] = useState(null);
     const [loadError, setLoadError] = useState(false);
     const [loadAttempt, setLoadAttempt] = useState(0);
+
+    
+function isRunningInMobileApk() {
+    if (typeof window === "undefined") return false;
+    if (window.isSilentKeyNative === true || window.isNativeApp === true || window.isApk === true) return true;
+    if (window.SilentKeyNative && typeof window.SilentKeyNative.isNativeApp === "function" && window.SilentKeyNative.isNativeApp()) return true;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+    if (ua.includes("SilentKeyAPK") || ua.includes("SilentKeyApp")) return true;
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && /Android/i.test(ua)) return true;
+    return false;
+}
+
+function isAdAllowedForCurrentPlatform(adData) {
+    if (!adData) return true;
+    const rawTarget = String(adData.targetPlatform || adData.placement || "both").toLowerCase().trim();
+    const inApk = isRunningInMobileApk();
+    if (rawTarget === "website" || rawTarget === "web" || rawTarget === "only-website" || rawTarget.includes("only website")) {
+        return !inApk;
+    }
+    if (rawTarget === "mobile" || rawTarget === "apk" || rawTarget === "only-mobile" || rawTarget.includes("mobile application") || rawTarget.includes("android apk")) {
+        return inApk;
+    }
+    return true; // "both"
+}
 
     const checkIsAdActive = async () => {
         try {
@@ -32,7 +57,7 @@ export default function AvatarPage() {
                 return false;
             }
             const data = snap.data();
-            return Boolean(data && data.enabled === true && data.disabled !== true && data.status !== "disabled" && data.active !== false);
+            return Boolean(data && data.enabled === true && data.disabled !== true && data.status !== "disabled" && data.active !== false && isAdAllowedForCurrentPlatform(data));
         } catch {
             // Permission denied or network issue means ad is disabled by admin rules
             return false;

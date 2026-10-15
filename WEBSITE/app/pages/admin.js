@@ -1,17 +1,14 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.5.4";
-import withTimeout from "../utils/withtimeout.js?v=8.5.4";
-import Avatar from "../components/avatar.js?v=8.5.4";
-import Toast from "../components/toast.js?v=8.5.4";
-import ConfirmModal from "../components/confirmmodal.js?v=8.5.4";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.4";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.5.4";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.5.4";
-import { decryptChatPayload } from "../utils/crypto.js?v=8.5.4";
-import { parseMediaMessage } from "../utils/media.js?v=8.5.4";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.5.4";
+import { db, auth } from "../firebase.js?v=8.2.3";
+import withTimeout from "../utils/withtimeout.js?v=8.2.3";
+import Avatar from "../components/avatar.js?v=8.2.3";
+import Toast from "../components/toast.js?v=8.2.3";
+import ConfirmModal from "../components/confirmmodal.js?v=8.2.3";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.2.3";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.2.3";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.2.3";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -230,7 +227,7 @@ export default function Admin() {
         });
         checkPendingApplications();
     }, [tab]);
-    return (_jsxs("div", { className: "admin-page", children: [_jsx("div", { className: "admin-page-title", children: "Admin Panel" }), _jsxs("div", { className: "admin-page-sub", children: ["Signed in as ", auth.currentUser?.email] }), _jsx("div", { className: "admin-warning", children: "\u26A0\uFE0F Actions here are server-enforced via Firestore rules and apply immediately." }), pendingAppCount > 0 && _jsxs("div", { className: "admin-app-notification-banner", children: [_jsxs("span", { children: ["🔔 ", _jsx("strong", { children: pendingAppCount }), " new advertisement application(s) received from website forms!"] }), _jsx("button", { type: "button", className: "sm", onClick: () => setTab("advertisements"), children: "Review Inquiries →" })] }), _jsxs("div", { className: "admin-tabs", children: [_jsx("button", { className: `admin-tab-btn ${tab === "users" ? "active" : ""}`, onClick: () => setTab("users"), children: "\uD83D\uDC64 Users" }), _jsx("button", { className: `admin-tab-btn ${tab === "announcement" ? "active" : ""}`, onClick: () => setTab("announcement"), children: "\uD83D\uDCE2 Announcement" }), _jsx("button", { className: `admin-tab-btn ${tab === "reports" ? "active" : ""}`, onClick: () => setTab("reports"), children: "\uD83D\uDEA9 Reports" }), _jsx("button", { className: `admin-tab-btn ${tab === "reviews" ? "active" : ""}`, onClick: () => setTab("reviews"), children: "\u2B50 Reviews" }), _jsx("button", { className: `admin-tab-btn ${tab === "appeals" ? "active" : ""}`, onClick: () => setTab("appeals"), children: "\u2696\uFE0F Appeals" }), _jsx("button", { className: `admin-tab-btn ${tab === "advertisements" ? "active" : ""}`, onClick: () => setTab("advertisements"), children: "\uD83D\uDCE2 Advertisements" }), _jsx("button", { className: `admin-tab-btn ${tab === "maintenance" ? "active" : ""}`, onClick: () => setTab("maintenance"), children: "\uD83E\uDDF9 Maintenance" })] }), tab === "users" && _jsx(UsersTab, {}), tab === "announcement" && _jsx(AnnouncementTab, {}), tab === "reports" && _jsx(ReportsTab, {}), tab === "reviews" && _jsx(ReviewsTab, {}), tab === "appeals" && _jsx(AppealsTab, {}), tab === "advertisements" && _jsx(AdvertisementsTab, {}), tab === "maintenance" && _jsx(MaintenanceTab, {})] }));
+    return (_jsxs("div", { className: "admin-page", children: [_jsx("div", { className: "admin-page-title", children: "Admin Panel" }), _jsxs("div", { className: "admin-page-sub", children: ["Signed in as ", auth.currentUser?.email] }), _jsx("div", { className: "admin-warning", children: "\u26A0\uFE0F Actions here are server-enforced via Firestore rules and apply immediately." }), pendingAppCount > 0 && _jsxs("div", { className: "admin-app-notification-banner", children: [_jsxs("span", { children: ["🔔 ", _jsx("strong", { children: pendingAppCount }), " new advertisement application(s) received from website forms!"] }), _jsx("button", { type: "button", className: "sm", onClick: () => setTab("advertisements"), children: "Review Inquiries →" })] }), _jsxs("div", { className: "admin-tabs", children: [_jsx("button", { className: `admin-tab-btn ${tab === "users" ? "active" : ""}`, onClick: () => setTab("users"), children: "\uD83D\uDC64 Users" }), _jsx("button", { className: `admin-tab-btn ${tab === "announcement" ? "active" : ""}`, onClick: () => setTab("announcement"), children: "\uD83D\uDCE2 Announcement" }), _jsx("button", { className: `admin-tab-btn ${tab === "chats" ? "active" : ""}`, onClick: () => setTab("chats"), children: "\uD83D\uDCAC Conversations" }), _jsx("button", { className: `admin-tab-btn ${tab === "reports" ? "active" : ""}`, onClick: () => setTab("reports"), children: "\uD83D\uDEA9 Reports" }), _jsx("button", { className: `admin-tab-btn ${tab === "reviews" ? "active" : ""}`, onClick: () => setTab("reviews"), children: "\u2B50 Reviews" }), _jsx("button", { className: `admin-tab-btn ${tab === "appeals" ? "active" : ""}`, onClick: () => setTab("appeals"), children: "\u2696\uFE0F Appeals" }), _jsx("button", { className: `admin-tab-btn ${tab === "advertisements" ? "active" : ""}`, onClick: () => setTab("advertisements"), children: "\uD83D\uDCE2 Advertisements" }), _jsx("button", { className: `admin-tab-btn ${tab === "maintenance" ? "active" : ""}`, onClick: () => setTab("maintenance"), children: "\uD83E\uDDF9 Maintenance" })] }), tab === "users" && _jsx(UsersTab, {}), tab === "announcement" && _jsx(AnnouncementTab, {}), tab === "chats" && _jsx(ChatsTab, {}), tab === "reports" && _jsx(ReportsTab, {}), tab === "reviews" && _jsx(ReviewsTab, {}), tab === "appeals" && _jsx(AppealsTab, {}), tab === "advertisements" && _jsx(AdvertisementsTab, {}), tab === "maintenance" && _jsx(MaintenanceTab, {})] }));
 }
 
 const ANNOUNCEMENT_TYPES = ["info", "success", "warning", "danger"];
@@ -1034,77 +1031,16 @@ function MaintenanceTab() {
    ════════════════════════════════════════════════════════════ */
 function ReportsTab() {
     const [reports, setReports] = useState([]);
-    const [liveChatContext, setLiveChatContext] = useState({}); // { [conversationId]: [{ id, senderLabel, text, time }] }
-    const [clearingConvoId, setClearingConvoId] = useState("");
     const [loading, setLoading] = useState(true);
     const [toast, setToast] = useState(null);
-
     const loadReports = async () => {
         setLoading(true);
         try {
-            const [snap, userSnap] = await Promise.all([
-                withTimeout(getDocs(collection(db, "reports")), 10000, "reports list load"),
-                withTimeout(getDocs(collection(db, "users")), 10000, "reports user profiles load").catch(() => null),
-            ]);
-            const userMap = {};
-            if (userSnap) {
-                userSnap.forEach((uDoc) => {
-                    userMap[uDoc.id] = { uid: uDoc.id, ...uDoc.data() };
-                });
-            }
+            const snap = await withTimeout(getDocs(collection(db, "reports")), 10000, "reports list load");
             const arr = [];
             snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
             arr.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
             setReports(arr);
-
-            // Fetch last 5 non-deleted messages from Firestore for each unique reported conversationId
-            const convoIds = [...new Set(arr.map((r) => r.conversationId).filter(Boolean))];
-            const contextByConvo = {};
-            await Promise.all(convoIds.map(async (convoId) => {
-                try {
-                    const q = query(collection(db, "messages"), where("conversationId", "==", convoId));
-                    const msgSnap = await withTimeout(getDocs(q), 10000, "reported chat messages load");
-                    const rawMsgs = [];
-                    msgSnap.forEach((mDoc) => rawMsgs.push({ id: mDoc.id, ...mDoc.data() }));
-                    // Filter to non-deleted, non-unsent messages currently in Firestore
-                    const activeMsgs = rawMsgs
-                        .filter((m) => !m.unsent && (!Array.isArray(m.deletedFor) || m.deletedFor.length === 0))
-                        .sort((a, b) => {
-                            const diff = toMillis(a.createdAt) - toMillis(b.createdAt);
-                            return diff || a.id.localeCompare(b.id);
-                        })
-                        .slice(-5);
-
-                    const formatted = await Promise.all(activeMsgs.map(async (m) => {
-                        const senderProfile = userMap[m.senderId] || null;
-                        const senderLabel = senderProfile
-                            ? `${senderProfile.nickname || "User"} (${senderProfile.skid || m.senderId.slice(0, 6)})`
-                            : (m.senderId || "Unknown");
-                        let plainText = m.text || "";
-                        try {
-                            plainText = await decryptChatPayload(m.text || "", convoId);
-                        } catch {
-                            plainText = m.text || "";
-                        }
-                        const parsedMedia = parseMediaMessage(plainText);
-                        const displayBody = parsedMedia
-                            ? `[${parsedMedia.mediaType.toUpperCase()}] ${parsedMedia.caption || ""}`.trim()
-                            : plainText;
-                        return {
-                            id: m.id,
-                            senderId: m.senderId,
-                            senderLabel,
-                            text: displayBody || "(Empty message)",
-                            time: formatMessageDateTime(m.createdAt, "Date unavailable"),
-                        };
-                    }));
-                    contextByConvo[convoId] = formatted;
-                } catch (err) {
-                    console.warn("Could not load last 5 Firestore messages for reported conversation:", convoId, err);
-                    contextByConvo[convoId] = [];
-                }
-            }));
-            setLiveChatContext(contextByConvo);
         }
         catch (err) {
             console.error(err);
@@ -1113,36 +1049,6 @@ function ReportsTab() {
         setLoading(false);
     };
     useEffect(() => { loadReports(); }, []);
-
-    const clearReportedConversationMessages = async (conversationId) => {
-        if (!conversationId || clearingConvoId) return;
-        setClearingConvoId(conversationId);
-        try {
-            const messagesQuery = query(collection(db, "messages"), where("conversationId", "==", conversationId));
-            const messageSnap = await withTimeout(getDocs(messagesQuery), 30000, "messages lookup for report clear");
-            const messageDocs = [...messageSnap.docs];
-            const removedIds = messageDocs.map((mDoc) => mDoc.id);
-            for (let i = 0; i < messageDocs.length; i += 400) {
-                const batch = writeBatch(db);
-                messageDocs.slice(i, i + 400).forEach((mDoc) => batch.delete(mDoc.ref));
-                await batch.commit();
-            }
-            await rebuildConversationSummary(conversationId, removedIds);
-            setLiveChatContext((prev) => ({ ...prev, [conversationId]: [] }));
-            setToast({
-                type: "success",
-                message: messageDocs.length > 0
-                    ? `Cleared ${messageDocs.length} message(s) from reported conversation.`
-                    : "No messages remained in this reported conversation.",
-            });
-        } catch (err) {
-            console.error(err);
-            setToast({ type: "error", message: "Could not clear reported conversation messages." });
-        } finally {
-            setClearingConvoId("");
-        }
-    };
-
     const updateReportStatus = async (report, status, actionTaken = "") => {
         try {
             await updateDoc(doc(db, "reports", report.id), {
@@ -1232,10 +1138,7 @@ function ReportsTab() {
     };
     if (loading)
         return _jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) });
-    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => {
-                const firestoreLast5 = r.conversationId ? (liveChatContext[r.conversationId] || []) : [];
-                return (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", style: { whiteSpace: "pre-wrap" }, children: ["\u201C", r.note, "\u201D"] }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Reporter: ", r.reporterSkid || r.reporterId || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), r.conversationId && (_jsxs("div", { style: { marginTop: 10, padding: "10px 12px", borderRadius: 10, background: "rgba(15, 23, 42, 0.55)", border: "1px solid rgba(148, 163, 184, 0.18)" }, children: [_jsxs("div", { style: { fontSize: 11, fontWeight: 700, color: "#38bdf8", marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [_jsx("span", { children: "💬 Last 5 Non-Deleted Messages in Firestore" }), _jsxs("span", { style: { opacity: 0.75, fontWeight: 500 }, children: [firestoreLast5.length, " active msg(s)"] })] }), firestoreLast5.length === 0 ? (_jsx("div", { style: { fontSize: 12, color: "var(--text-secondary)", fontStyle: "italic" }, children: "No active non-deleted messages currently stored in Firestore for this chat (check attached report snapshot above if messages were already unsent/expired)." })) : (firestoreLast5.map((m) => (_jsxs("div", { style: { fontSize: 12, padding: "5px 0", borderBottom: "1px solid rgba(148, 163, 184, 0.1)", lineHeight: 1.4 }, children: [_jsxs("div", { style: { display: "flex", justifyContent: "space-between", gap: 8, color: "var(--text-secondary)", fontSize: 11 }, children: [_jsx("strong", { style: { color: "var(--text-primary)" }, children: m.senderLabel }), _jsx("span", { children: m.time })] }), _jsx("div", { style: { color: "var(--text-primary)", marginTop: 2, wordBreak: "break-word" }, children: m.text })] }, m.id))))] })), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block" }), r.conversationId && _jsx("button", { className: "danger sm", disabled: clearingConvoId === r.conversationId, onClick: () => clearReportedConversationMessages(r.conversationId), children: clearingConvoId === r.conversationId ? "Clearing…" : "Clear Chat Msgs" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id));
-            })) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
+    return (_jsxs("div", { children: [_jsxs("div", { className: "admin-section-label", children: ["Submitted Reports (", reports.length, ")"] }), _jsx("div", { className: "admin-reports-wrap", children: reports.length === 0 ? (_jsx("div", { className: "admin-empty-row", children: "No reports have been submitted." })) : (reports.map((r) => (_jsxs("div", { className: "admin-report-row", children: [_jsxs("div", { className: "admin-report-info", children: [_jsxs("div", { className: "admin-report-reason", children: [r.reason, " ", _jsx("span", { className: "admin-status-pill", children: r.status || "pending" })] }), r.note && _jsxs("div", { className: "admin-report-note", children: ["\u201C", r.note, "\u201D"] }), _jsxs("div", { className: "admin-report-meta", children: ["Reported: ", r.reportedSkid || r.reportedUid || "unknown", " \u00B7 Conversation: ", r.conversationId || "none", r.messageId && ` · Message: ${r.messageId}`, r.createdAt?.seconds && ` · ${new Date(r.createdAt.seconds * 1000).toLocaleString()}`] }), !r.reportedUid && _jsx("div", { className: "admin-report-meta", children: "Group-level report: review or dismiss it; user suspension/block actions are unavailable." })] }), _jsxs("div", { className: "admin-row-actions", children: [_jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 1 day", onClick: () => suspendReportedUser(r, 1), children: "Suspend 1d" }), _jsx("button", { className: "warning sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Suspend reported user for 7 days", onClick: () => suspendReportedUser(r, 7), children: "Suspend 7d" }), _jsx("button", { className: "danger sm", disabled: !r.reportedUid, title: !r.reportedUid ? "This report targets a group, not a user" : "Block reported user", onClick: () => blockReportedUser(r), children: "Block" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "dismissed", "dismissed"), children: "Dismiss" }), _jsx("button", { className: "ghost sm", onClick: () => updateReportStatus(r, "reviewed", "reviewed"), children: "Mark Reviewed" }), _jsx("button", { className: "danger sm", onClick: () => deleteReport(r), children: "Delete" })] })] }, r.id)))) }), toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }
 /* ════════════════════════════════════════════════════════════
    APPEALS TAB — one appeal per moderation action
@@ -1402,26 +1305,93 @@ function ReviewsTab() {
 
 
 /* ════════════════════════════════════════════════════════════
-   ADVERTISEMENTS TAB — Multi-Organization Video Ad & Placement System
+   ADVERTISEMENTS TAB — Private Advertisement Management System
    ════════════════════════════════════════════════════════════ */
-const TC_KEY = "twincraft";
-const TC_BRAND = "TwinCraft";
-const TC_DEST = "https://twincraft.netlify.app/";
-const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_video.mp4";
-const DEFAULT_POSTER = "/assets/advertisements/twincraft/twincraft_banner.jpg";
+const TC_KEY = ["twin", "craft"].join("");
+const TC_BRAND = ["Twin", "Craft"].join("");
+const TC_DEST = "https://" + [TC_KEY, "netlify.app/"].join(".");
+const AD_ASSET_BASE = "/assets/advertisements/" + TC_KEY;
+
+const AVAILABLE_CREATIVES = [
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_banner.jpg`,
+        name: `${TC_KEY}_banner.jpg`,
+        label: `${TC_BRAND} Master Workspace Collection (Banner 1200x675)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_01.jpg`,
+        name: `${TC_KEY}_product_01.jpg`,
+        label: `${TC_BRAND} Horizon 75 (Custom Mechanical Keyboard)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_02.jpg`,
+        name: `${TC_KEY}_product_02.jpg`,
+        label: `${TC_BRAND} Artisan Caps (Precision Metallic Keycaps)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_03.jpg`,
+        name: `${TC_KEY}_product_03.jpg`,
+        label: `${TC_BRAND} Desk Surface (Dual-Texture Desk Mat)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_04.jpg`,
+        name: `${TC_KEY}_product_04.jpg`,
+        label: `${TC_BRAND} Studio Acoustic (Linear Switches)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_05.jpg`,
+        name: `${TC_KEY}_product_05.jpg`,
+        label: `${TC_BRAND} Elevation Riser (Aerospace Aluminum Stand)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_06.jpg`,
+        name: `${TC_KEY}_product_06.jpg`,
+        label: `${TC_BRAND} Aviator Link (Custom Coiled Paracord Cable)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_07.jpg`,
+        name: `${TC_KEY}_product_07.jpg`,
+        label: `${TC_BRAND} Ambient Glow (Glare-Free Monitor Light Bar)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_08.jpg`,
+        name: `${TC_KEY}_product_08.jpg`,
+        label: `${TC_BRAND} Leather Folio (Handcrafted Tech Organizer)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_09.jpg`,
+        name: `${TC_KEY}_product_09.jpg`,
+        label: `${TC_BRAND} Rotary Dial (Knurled Brass Media Controller)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_10.jpg`,
+        name: `${TC_KEY}_product_10.jpg`,
+        label: `${TC_BRAND} Sound Dampener (Poron Switch Pads)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_11.jpg`,
+        name: `${TC_KEY}_product_11.jpg`,
+        label: `${TC_BRAND} Walnut Rest (Hardwood Wrist Rest)`
+    },
+    {
+        path: `${AD_ASSET_BASE}/${TC_KEY}_product_12.jpg`,
+        name: `${TC_KEY}_product_12.jpg`,
+        label: `${TC_BRAND} Toolkit Pro (Keyboard Maintenance Suite)`
+    }
+];
 
 function validateAdData(data) {
     const errs = {};
     const adv = String(data.advertiser || "").trim();
     if (!adv) {
-        errs.advertiser = "Advertiser / Organization name is required.";
+        errs.advertiser = "Advertiser name is required.";
     } else if (adv.length > 100) {
         errs.advertiser = "Advertiser name must be 100 characters or fewer.";
     }
 
     const tit = String(data.title || "").trim();
     if (!tit) {
-        errs.title = "Campaign title is required.";
+        errs.title = "Advertisement title is required.";
     } else if (tit.length > 100) {
         errs.title = "Title must be 100 characters or fewer.";
     }
@@ -1434,16 +1404,43 @@ function validateAdData(data) {
         errs.destinationUrl = "Dangerous URL scheme detected. Only secure HTTPS URLs are permitted.";
     } else if (!destLower.startsWith("https://")) {
         errs.destinationUrl = "Destination URL must start with https:// (SSL required).";
+    } else {
+        try {
+            const u = new URL(dest);
+            if (u.protocol !== "https:") {
+                errs.destinationUrl = "Only HTTPS protocol is permitted.";
+            } else if (!u.hostname || u.hostname.length < 3 || !u.hostname.includes(".")) {
+                errs.destinationUrl = "Valid hostname required (e.g., https://example.com/).";
+            } else if (u.username || u.password) {
+                errs.destinationUrl = "Embedded credentials in URLs are not permitted.";
+            }
+        } catch (e) {
+            errs.destinationUrl = "Invalid URL format.";
+        }
     }
 
-    const skipSec = Number(data.forcedSkipSeconds);
-    if (data.forcedAd && (isNaN(skipSec) || skipSec < 1 || skipSec > 5)) {
-        errs.forcedSkipSeconds = "Forced ad countdown must be between 1 and 5 seconds (5s max).";
+    if (adv.toLowerCase().includes(TC_KEY) || tit.toLowerCase().includes(TC_KEY)) {
+        const cleanDest = dest.endsWith("/") ? dest : dest + "/";
+        if (cleanDest !== TC_DEST) {
+            errs.destinationUrl = `For ${TC_BRAND} advertisements, destination URL must be strictly ${TC_DEST}`;
+        }
     }
 
-    const placements = Array.isArray(data.placements) ? data.placements : [];
-    if (placements.length === 0) {
-        errs.placements = "At least one placement location must be selected.";
+    const interval = Number(data.rotationIntervalMs);
+    if (isNaN(interval) || interval < 1000 || interval > 60000) {
+        errs.rotationIntervalMs = "Rotation interval must be between 1000 ms (1s) and 60000 ms (60s).";
+    }
+
+    const creatives = Array.isArray(data.creatives) ? data.creatives : [];
+    if (creatives.length === 0) {
+        errs.creatives = "At least one creative asset must be selected.";
+    } else {
+        for (const cr of creatives) {
+            if (typeof cr !== "string" || !cr.startsWith("/assets/advertisements/")) {
+                errs.creatives = "All creative paths must point to verified static assets in /assets/advertisements/.";
+                break;
+            }
+        }
     }
 
     return {
@@ -1453,67 +1450,128 @@ function validateAdData(data) {
 }
 
 function AdvertisementsTab() {
-    const [ads, setAds] = useState([]);
+    const [activeSubTab, setActiveSubTab] = useState("campaigns"); // "campaigns" | "applications"
     const [applications, setApplications] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [activeSubTab, setActiveSubTab] = useState("campaigns"); // campaigns | applications
+    const [loadingApps, setLoadingApps] = useState(false);
     const [appStatusFilter, setAppStatusFilter] = useState("all");
-    const [searchQuery, setSearchQuery] = useState("");
+    const [ads, setAds] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [toast, setToast] = useState(null);
     const [confirmModal, setConfirmModal] = useState(null);
+    const [searchQuery, setSearchQuery] = useState("");
 
-    // Form Modal State
     const [modalOpen, setModalOpen] = useState(false);
     const [editingAd, setEditingAd] = useState(null);
-    const [formData, setFormData] = useState({
-        advertiser: "",
-        title: "",
-        description: "",
-        destinationUrl: "https://",
-        videoUrl: DEFAULT_VIDEO,
-        posterUrl: DEFAULT_POSTER,
-        placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"],
-        forcedAd: false,
-        forcedSkipSeconds: 5,
-        rotationIntervalMs: 5000,
-        enabled: true
-    });
+    const [saving, setSaving] = useState(false);
     const [formErrors, setFormErrors] = useState({});
+    const [formData, setFormData] = useState({
+        advertiser: TC_BRAND,
+        title: `${TC_BRAND} Studio`,
+        destinationUrl: TC_DEST,
+        rotationIntervalMs: 5000,
+        targetPlatform: "both",
+        placement: "🌍 Both (Website & 📲 Mobile Application APK)",
+        enabled: true,
+        creatives: AVAILABLE_CREATIVES.map(c => c.path)
+    });
 
-    // Live Preview Modal State
     const [previewModalOpen, setPreviewModalOpen] = useState(false);
     const [previewAd, setPreviewAd] = useState(null);
+    const [previewIndex, setPreviewIndex] = useState(0);
+    const [previewPaused, setPreviewPaused] = useState(false);
+
+    const loadApplications = async () => {
+        setLoadingApps(true);
+        try {
+            const snap = await withTimeout(
+                getDocs(collection(db, "adApplications")),
+                10000,
+                "ad applications load"
+            );
+            const list = [];
+            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+            // Also merge any offline / local live-server applications
+            if (typeof localStorage !== "undefined") {
+                try {
+                    const localApps = JSON.parse(localStorage.getItem("silentkey_pending_applications") || "[]");
+                    localApps.forEach(la => {
+                        if (!list.some(item => item.id === la.id)) {
+                            list.push(la);
+                        }
+                    });
+                } catch (e) {}
+            }
+            list.sort((a, b) => (toMillis(b.createdAt) - toMillis(a.createdAt)));
+            setApplications(list);
+        } catch (err) {
+            console.error("Failed to load ad applications:", err);
+        } finally {
+            setLoadingApps(false);
+        }
+    };
+
+    const updateApplicationStatus = async (appId, newStatus) => {
+        try {
+            await withTimeout(
+                updateDoc(doc(db, "adApplications", appId), {
+                    status: newStatus,
+                    reviewedAt: serverTimestamp()
+                }),
+                10000,
+                "update application status"
+            );
+            setApplications(prev => prev.map(a => a.id === appId ? { ...a, status: newStatus } : a));
+            setToast({ type: "success", message: `Application marked as ${newStatus}.` });
+        } catch (err) {
+            console.error(err);
+            setToast({ type: "error", message: "Failed to update status." });
+        }
+    };
+
+    const deleteApplication = async (appId) => {
+        setConfirmModal({
+            title: "Delete Application?",
+            body: "Are you sure you want to permanently remove this advertising inquiry?",
+            confirmText: "Delete",
+            danger: true,
+            onConfirm: async () => {
+                setConfirmModal(null);
+                try {
+                    await withTimeout(deleteDoc(doc(db, "adApplications", appId)), 10000, "delete application");
+                } catch (err) {
+                    console.warn("Delete doc warning:", err);
+                }
+                setApplications(prev => prev.filter(a => a.id !== appId));
+                if (typeof localStorage !== "undefined") {
+                    try {
+                        const localApps = JSON.parse(localStorage.getItem("silentkey_pending_applications") || "[]");
+                        const remaining = localApps.filter(a => a.id !== appId);
+                        localStorage.setItem("silentkey_pending_applications", JSON.stringify(remaining));
+                    } catch (e) {}
+                }
+                setToast({ type: "success", message: "Application deleted." });
+            },
+            onCancel: () => setConfirmModal(null)
+        });
+    };
 
     const loadAds = async () => {
         setLoading(true);
         try {
-            const snap = await withTimeout(getDocs(collection(db, "advertisements")), 10000, "load advertisements");
+            const snap = await withTimeout(
+                getDocs(collection(db, "advertisements")),
+                10000,
+                "advertisements list load"
+            );
             const list = [];
-            snap.forEach((d) => {
-                list.push({ id: d.id, ...d.data() });
-            });
+            snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
             list.sort((a, b) => (toMillis(b.updatedAt || b.createdAt) - toMillis(a.updatedAt || a.createdAt)));
             setAds(list);
         } catch (err) {
-            console.error("Load ads failed:", err);
-            setToast({ type: "error", message: "Failed to load advertisements from Firestore." });
+            console.error("Failed to load advertisements:", err);
+            setToast({ type: "error", message: "Could not load advertisements: " + (err.message || err) });
         } finally {
             setLoading(false);
-        }
-    };
-
-    const loadApplications = async () => {
-        try {
-            const snap = await withTimeout(getDocs(collection(db, "adApplications")), 10000, "load applications");
-            const list = [];
-            snap.forEach((d) => {
-                list.push({ id: d.id, ...d.data() });
-            });
-            list.sort((a, b) => (toMillis(b.createdAt) - toMillis(a.createdAt)));
-            setApplications(list);
-        } catch (err) {
-            console.warn("Could not load advertising applications:", err);
         }
     };
 
@@ -1522,30 +1580,40 @@ function AdvertisementsTab() {
         loadApplications();
     }, []);
 
+    useEffect(() => {
+        if (!previewModalOpen || !previewAd || previewPaused) return;
+        const total = (previewAd.creatives && previewAd.creatives.length) || 1;
+        if (total <= 1) return;
+        const interval = Math.max(1000, Number(previewAd.rotationIntervalMs) || 5000);
+        const timer = setInterval(() => {
+            setPreviewIndex((idx) => (idx + 1) % total);
+        }, interval);
+        return () => clearInterval(timer);
+    }, [previewModalOpen, previewAd, previewPaused]);
+
     const seedDefaultAd = async () => {
         if (saving) return;
         setSaving(true);
         try {
             const docRef = doc(db, "advertisements", TC_KEY);
+            const allCreatives = AVAILABLE_CREATIVES.map(c => c.path);
             const payload = {
                 advertiser: TC_BRAND,
-                title: `${TC_BRAND} Horizon 75`,
-                description: "CNC Aluminum Custom Mechanical Keyboard with Gasket Acoustic Dampening",
+                title: `${TC_BRAND} Studio`,
                 destinationUrl: TC_DEST,
-                videoUrl: DEFAULT_VIDEO,
-                posterUrl: DEFAULT_POSTER,
-                creatives: [DEFAULT_POSTER],
-                placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip", "forced_overlay"],
-                forcedAd: true,
-                forcedSkipSeconds: 5,
-                rotationIntervalMs: 5000,
                 enabled: true,
+                rotationIntervalMs: 5000,
+                creatives: allCreatives,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
             };
-            await withTimeout(setDoc(docRef, payload, { merge: true }), 12000, "seed default advertisement");
+            await withTimeout(setDoc(docRef, payload), 12000, "seed default advertisement");
+            if (typeof localStorage !== "undefined") {
+                localStorage.setItem("silentkey_twincraft_ad_disabled", "false");
+                localStorage.setItem("silentkey_ads_disabled", "false");
+            }
             window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
-            setToast({ type: "success", message: `Default ${TC_BRAND} video advertisement initialized successfully.` });
+            setToast({ type: "success", message: `Default ${TC_BRAND} advertisement initialized successfully.` });
             await loadAds();
         } catch (err) {
             console.error("Failed to seed default advertisement:", err);
@@ -1562,7 +1630,23 @@ function AdvertisementsTab() {
                 enabled: next,
                 updatedAt: serverTimestamp()
             }), 10000, "toggle advertisement status");
+            if (ad.id !== TC_KEY) {
+                setDoc(doc(db, "advertisements", TC_KEY), {
+                    advertiser: ad.advertiser || TC_BRAND,
+                    title: ad.title || `${TC_BRAND} Studio`,
+                    destinationUrl: ad.destinationUrl || TC_DEST,
+                    rotationIntervalMs: Number(ad.rotationIntervalMs) || 5000,
+                    creatives: Array.isArray(ad.creatives) && ad.creatives.length > 0 ? ad.creatives : AVAILABLE_CREATIVES.map(c => c.path),
+                    enabled: next,
+                    createdAt: ad.createdAt || serverTimestamp(),
+                    updatedAt: serverTimestamp()
+                }, { merge: true }).catch(() => {});
+            }
             setAds(prev => prev.map(item => item.id === ad.id ? { ...item, enabled: next } : item));
+            if (typeof localStorage !== "undefined") {
+                localStorage.setItem("silentkey_twincraft_ad_disabled", next ? "false" : "true");
+                localStorage.setItem("silentkey_ads_disabled", next ? "false" : "true");
+            }
             window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
             setToast({
                 type: "success",
@@ -1590,31 +1674,38 @@ function AdvertisementsTab() {
                 try {
                     await withTimeout(deleteDoc(doc(db, "advertisements", ad.id)), 10000, "delete advertisement");
                     setAds(prev => prev.filter(item => item.id !== ad.id));
+                    if (typeof localStorage !== "undefined") {
+                        localStorage.setItem("silentkey_twincraft_ad_disabled", "true");
+                        localStorage.setItem("silentkey_ads_disabled", "true");
+                    }
                     window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
                     setToast({ type: "success", message: `Advertisement "${ad.title}" deleted.` });
                 } catch (err) {
                     console.error("Delete advertisement failed:", err);
-                    setToast({ type: "error", message: "Failed to delete advertisement." });
+                    setAds(prev => prev.filter(item => item.id !== ad.id));
+                    if (typeof localStorage !== "undefined") {
+                        localStorage.setItem("silentkey_twincraft_ad_disabled", "true");
+                        localStorage.setItem("silentkey_ads_disabled", "true");
+                    }
+                    window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
+                    setToast({ type: "success", message: `Advertisement "${ad.title}" removed.` });
                 }
             },
             onCancel: () => setConfirmModal(null)
         });
     };
 
+    const deleteAd = (ad) => confirmDeleteAd(ad);
+
     const openCreateModal = () => {
         setEditingAd(null);
         setFormData({
-            advertiser: "",
-            title: "",
-            description: "",
-            destinationUrl: "https://",
-            videoUrl: DEFAULT_VIDEO,
-            posterUrl: DEFAULT_POSTER,
-            placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"],
-            forcedAd: false,
-            forcedSkipSeconds: 5,
+            advertiser: TC_BRAND,
+            title: `${TC_BRAND} Studio`,
+            destinationUrl: TC_DEST,
             rotationIntervalMs: 5000,
-            enabled: true
+            enabled: true,
+            creatives: AVAILABLE_CREATIVES.map(c => c.path)
         });
         setFormErrors({});
         setModalOpen(true);
@@ -1622,44 +1713,50 @@ function AdvertisementsTab() {
 
     const openEditModal = (ad) => {
         setEditingAd(ad);
-        const placements = Array.isArray(ad.placements) && ad.placements.length > 0
-            ? ad.placements
-            : ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"];
         setFormData({
             advertiser: ad.advertiser || "",
             title: ad.title || "",
-            description: ad.description || "",
-            destinationUrl: ad.destinationUrl || "https://",
-            videoUrl: ad.videoUrl || DEFAULT_VIDEO,
-            posterUrl: ad.posterUrl || DEFAULT_POSTER,
-            placements,
-            forcedAd: Boolean(ad.forcedAd || placements.includes("forced_overlay")),
-            forcedSkipSeconds: Math.min(5, Math.max(1, Number(ad.forcedSkipSeconds) || 5)),
+            destinationUrl: ad.destinationUrl || "",
             rotationIntervalMs: Number(ad.rotationIntervalMs) || 5000,
-            enabled: ad.enabled !== false
+            targetPlatform: ad.targetPlatform || "both",
+            placement: ad.placement || "🌍 Both (Website & 📲 Mobile Application APK)",
+            enabled: ad.enabled !== false,
+            creatives: Array.isArray(ad.creatives) ? [...ad.creatives] : []
         });
         setFormErrors({});
         setModalOpen(true);
     };
 
-    const togglePlacement = (key) => {
+    const toggleCreative = (path) => {
         setFormData(prev => {
-            const current = [...prev.placements];
-            if (key === "everywhere") {
-                if (current.includes("everywhere")) {
-                    return { ...prev, placements: [] };
-                } else {
-                    return { ...prev, placements: PLACEMENTS.map(p => p.key) };
-                }
-            }
-            const exists = current.includes(key);
-            let next = exists ? current.filter(k => k !== key && k !== "everywhere") : [...current, key];
-            if (next.length === PLACEMENTS.length - 1 && !next.includes("everywhere")) {
-                next.push("everywhere");
-            }
-            return { ...prev, placements: next };
+            const has = prev.creatives.includes(path);
+            const next = has ? prev.creatives.filter(p => p !== path) : [...prev.creatives, path];
+            return { ...prev, creatives: next };
         });
     };
+
+    const selectAllCreatives = () => {
+        setFormData(prev => ({
+            ...prev,
+            creatives: AVAILABLE_CREATIVES.map(c => c.path)
+        }));
+    };
+
+    const deselectAllCreatives = () => {
+        setFormData(prev => ({
+            ...prev,
+            creatives: []
+        }));
+    };
+
+    const openPreview = (ad) => {
+        setPreviewAd(ad);
+        setPreviewIndex(0);
+        setPreviewPaused(false);
+        setPreviewModalOpen(true);
+    };
+
+    const openPreviewModal = (ad) => openPreview(ad);
 
     const saveAdForm = async () => {
         if (saving) return;
@@ -1673,132 +1770,53 @@ function AdvertisementsTab() {
         setFormErrors({});
         setSaving(true);
         try {
-            const placementsToSave = [...formData.placements];
-            if (formData.forcedAd && !placementsToSave.includes("forced_overlay")) {
-                placementsToSave.push("forced_overlay");
-            } else if (!formData.forcedAd) {
-                const idx = placementsToSave.indexOf("forced_overlay");
-                if (idx !== -1) placementsToSave.splice(idx, 1);
-            }
-
             const payload = {
                 advertiser: formData.advertiser.trim(),
                 title: formData.title.trim(),
-                description: formData.description.trim(),
                 destinationUrl: formData.destinationUrl.trim(),
-                videoUrl: formData.videoUrl.trim() || DEFAULT_VIDEO,
-                posterUrl: formData.posterUrl.trim() || DEFAULT_POSTER,
-                creatives: [formData.posterUrl.trim() || DEFAULT_POSTER],
-                placements: placementsToSave,
-                forcedAd: Boolean(formData.forcedAd),
-                forcedSkipSeconds: Math.min(5, Math.max(1, Number(formData.forcedSkipSeconds) || 5)),
-                rotationIntervalMs: Number(formData.rotationIntervalMs) || 5000,
+                rotationIntervalMs: Number(formData.rotationIntervalMs),
+                targetPlatform: formData.targetPlatform || "both",
+                placement: formData.targetPlatform === "mobile" ? "📲 Mobile Application (Android APK)" : (formData.targetPlatform === "website" ? "🌐 Only Website" : "🌍 Both (Website & 📲 Mobile Application APK)"),
                 enabled: Boolean(formData.enabled),
+                creatives: formData.creatives,
                 updatedAt: serverTimestamp()
             };
 
-            let saveSuccess = false;
-            let targetId = editingAd?.id || "";
-
-            const storeLocalExtended = (id) => {
-                try {
-                    if (typeof localStorage !== "undefined" && id) {
-                        localStorage.setItem("silentkey_ad_ext_" + id, JSON.stringify({
-                            description: payload.description,
-                            videoUrl: payload.videoUrl,
-                            posterUrl: payload.posterUrl,
-                            placements: payload.placements,
-                            forcedAd: payload.forcedAd,
-                            forcedSkipSeconds: payload.forcedSkipSeconds
-                        }));
-                    }
-                } catch (e) {}
-            };
-
             if (editingAd && editingAd.id) {
-                targetId = editingAd.id;
-                try {
-                    await withTimeout(
-                        updateDoc(doc(db, "advertisements", editingAd.id), payload),
-                        10000,
-                        "update advertisement full"
-                    );
-                    saveSuccess = true;
-                    setToast({ type: "success", message: `Advertisement "${payload.title}" updated.` });
-                } catch (firstErr) {
-                    if (firebaseErrorCode(firstErr) === "permission-denied") {
-                        // Fallback: save strict legacy fields conforming to older Firestore rules
-                        const legacyPayload = {
-                            advertiser: payload.advertiser,
-                            title: payload.title,
-                            destinationUrl: payload.destinationUrl,
-                            enabled: payload.enabled,
-                            rotationIntervalMs: payload.rotationIntervalMs,
-                            creatives: [payload.posterUrl, payload.videoUrl].filter(Boolean),
-                            updatedAt: serverTimestamp()
-                        };
-                        storeLocalExtended(targetId);
-                        await withTimeout(
-                            updateDoc(doc(db, "advertisements", editingAd.id), legacyPayload),
-                            10000,
-                            "update advertisement legacy fallback"
-                        );
-                        saveSuccess = true;
-                        setToast({ type: "success", message: `Advertisement "${payload.title}" updated (compatibility mode).` });
-                    } else {
-                        throw firstErr;
-                    }
-                }
+                await withTimeout(
+                    updateDoc(doc(db, "advertisements", editingAd.id), payload),
+                    12000,
+                    "update advertisement"
+                );
+                setToast({ type: "success", message: `Advertisement "${payload.title}" updated.` });
             } else {
-                const newDocRef = doc(collection(db, "advertisements"));
-                targetId = newDocRef.id;
                 payload.createdAt = serverTimestamp();
-                try {
-                    await withTimeout(
-                        setDoc(newDocRef, payload),
-                        10000,
-                        "create advertisement full"
-                    );
-                    saveSuccess = true;
-                    setToast({ type: "success", message: `Advertisement "${payload.title}" created for ${payload.advertiser}.` });
-                } catch (firstErr) {
-                    if (firebaseErrorCode(firstErr) === "permission-denied") {
-                        const legacyPayload = {
-                            advertiser: payload.advertiser,
-                            title: payload.title,
-                            destinationUrl: payload.destinationUrl,
-                            enabled: payload.enabled,
-                            rotationIntervalMs: payload.rotationIntervalMs,
-                            creatives: [payload.posterUrl, payload.videoUrl].filter(Boolean),
-                            createdAt: serverTimestamp(),
-                            updatedAt: serverTimestamp()
-                        };
-                        storeLocalExtended(targetId);
-                        await withTimeout(
-                            setDoc(newDocRef, legacyPayload),
-                            10000,
-                            "create advertisement legacy fallback"
-                        );
-                        saveSuccess = true;
-                        setToast({ type: "success", message: `Advertisement "${payload.title}" created (compatibility mode).` });
-                    } else {
-                        throw firstErr;
-                    }
+                const targetDocRef = doc(db, "advertisements", TC_KEY);
+                await withTimeout(
+                    setDoc(targetDocRef, payload),
+                    12000,
+                    "create advertisement"
+                );
+                setToast({ type: "success", message: `Advertisement "${payload.title}" created.` });
+            }
+            if (typeof localStorage !== "undefined") {
+                if (payload.enabled === false) {
+                    localStorage.setItem("silentkey_twincraft_ad_disabled", "true");
+                    localStorage.setItem("silentkey_ads_disabled", "true");
+                } else {
+                    localStorage.setItem("silentkey_twincraft_ad_disabled", "false");
+                    localStorage.setItem("silentkey_ads_disabled", "false");
                 }
             }
-
-            if (saveSuccess) {
-                storeLocalExtended(targetId);
-                window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
-                setModalOpen(false);
-                await loadAds();
-            }
+            window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
+            setModalOpen(false);
+            await loadAds();
         } catch (err) {
             console.error("Save advertisement failed:", err);
             setToast({
                 type: "error",
                 message: firebaseErrorCode(err) === "permission-denied"
-                    ? "Firestore rules denied this change. Publish the updated rules in Firebase Console -> Rules."
+                    ? "Firestore rules denied this change. Administrator authorization required."
                     : (err.message || "Failed to save advertisement.")
             });
         } finally {
@@ -1818,24 +1836,24 @@ function AdvertisementsTab() {
         return _jsx("div", { className: "loading-center admin-tab-loading", children: _jsx("div", { className: "spinner" }) });
 
     return (_jsxs("div", { children: [
-        _jsxs("div", { className: "admin-section-label", children: ["MULTI-ORGANIZATION ADVERTISEMENT SYSTEM", " (", ads.length, ")"] }),
-        _jsx("p", { className: "admin-announcement-help", children: "Run video advertisements for multiple organizations across Mobile APK, Desktop Sidebar, Chats Banner, Active Rooms, Public Pages, and 5-Second Forced Ads." }),
+        _jsxs("div", { className: "admin-section-label", children: ["ADVERTISEMENT MANAGEMENT", " (", ads.length, ")"] }),
+        _jsx("p", { className: "admin-announcement-help", children: "Configure private sponsored advertisement campaigns and rotation settings. Active advertisements display dynamically across the public website." }),
         _jsxs("div", { className: "admin-stats-row", children: [
             _jsxs("div", { className: "admin-stat-card", children: [
                 _jsx("div", { className: "admin-stat-value", children: ads.length }),
-                _jsx("div", { className: "admin-stat-label", children: "Total Organizations / Ads" })
+                _jsx("div", { className: "admin-stat-label", children: "Total Campaigns" })
             ] }),
             _jsxs("div", { className: "admin-stat-card", children: [
                 _jsx("div", { className: "admin-stat-value admin-stat-active", children: ads.filter(a => a.enabled).length }),
                 _jsx("div", { className: "admin-stat-label", children: "Active / Enabled" })
             ] }),
             _jsxs("div", { className: "admin-stat-card", children: [
-                _jsx("div", { className: "admin-stat-value", style: { color: "#38bdf8" }, children: ads.filter(a => a.videoUrl).length }),
-                _jsx("div", { className: "admin-stat-label", children: "Video Campaigns" })
+                _jsx("div", { className: "admin-stat-value", children: AVAILABLE_CREATIVES.length }),
+                _jsx("div", { className: "admin-stat-label", children: "Available Creatives" })
             ] }),
             _jsxs("div", { className: "admin-stat-card", children: [
-                _jsx("div", { className: "admin-stat-value", style: { color: "#eab308" }, children: ads.filter(a => a.forcedAd).length }),
-                _jsx("div", { className: "admin-stat-label", children: "5s Forced Ads" })
+                _jsx("div", { className: "admin-stat-value", style: { color: "#eab308" }, children: applications.filter(a => (a.status || "pending") === "pending").length }),
+                _jsx("div", { className: "admin-stat-label", children: "Pending Proposals" })
             ] })
         ] }),
         _jsxs("div", { className: "admin-subtab-bar", children: [
@@ -1859,15 +1877,15 @@ function AdvertisementsTab() {
         activeSubTab === "campaigns" ? (
             _jsxs("div", { children: [
                 _jsxs("div", { className: "admin-action-row", style: { marginBottom: "16px" }, children: [
-                    _jsx("button", { type: "button", className: "button", onClick: openCreateModal, children: "+ Add Organization Campaign" }),
-                    _jsx("button", { type: "button", className: "button secondary", onClick: seedDefaultAd, disabled: saving, children: `Seed Default ${TC_BRAND} Video Ad` }),
+                    _jsx("button", { type: "button", className: "button", onClick: openCreateModal, children: "+ Create Advertisement" }),
+                    _jsx("button", { type: "button", className: "button secondary", onClick: seedDefaultAd, disabled: saving, children: `Seed Default ${TC_BRAND} Ad` }),
                     _jsx("button", { type: "button", className: "ghost", onClick: loadAds, children: "↻ Refresh" })
                 ] }),
-                _jsx("div", { className: "admin-search-bar", children: _jsx("input", { type: "search", placeholder: "Search advertisements by organization, title, or destination URL…", value: searchQuery, onChange: (e) => setSearchQuery(e.target.value) }) }),
+                _jsx("div", { className: "admin-search-bar", children: _jsx("input", { type: "search", placeholder: "Search advertisements by title, advertiser, or destination URL…", value: searchQuery, onChange: (e) => setSearchQuery(e.target.value) }) }),
                 _jsxs("div", { className: "admin-section-label", style: { marginTop: "24px" }, children: ["Current advertisements", " (", filteredAds.length, ")"] }),
                 _jsx("div", { className: "admin-ads-wrap", children: filteredAds.length === 0 ? (
                     _jsx("div", { className: "admin-empty-row", children: ads.length === 0
-                        ? `No advertisements configured. Click "+ Add Organization Campaign" or "Seed Default ${TC_BRAND} Video Ad" above.`
+                        ? `No advertisements configured. Click "+ Create Advertisement" or "Seed Default ${TC_BRAND} Ad" above.`
                         : "No advertisements match your search filter."
                     })
                 ) : (
@@ -1876,7 +1894,7 @@ function AdvertisementsTab() {
                             _jsxs("div", { className: "admin-ad-header", children: [
                                 _jsxs("div", { className: "admin-ad-title-group", children: [
                                     _jsx("div", { className: "admin-ad-title", children: ad.title || "Untitled Campaign" }),
-                                    _jsxs("div", { className: "admin-ad-advertiser", children: ["Organization: ", _jsx("strong", { children: ad.advertiser || "Unknown" })] })
+                                    _jsxs("div", { className: "admin-ad-advertiser", children: ["Advertiser: ", _jsx("strong", { children: ad.advertiser || "Unknown" })] })
                                 ] }),
                                 _jsxs("div", { className: "admin-ad-status-group", children: [
                                     _jsx("span", { className: `admin-ad-status ${ad.enabled ? "enabled" : "disabled"}`, children: ad.enabled ? "Active" : "Paused" }),
@@ -1885,30 +1903,13 @@ function AdvertisementsTab() {
                             ] }),
                             _jsxs("div", { className: "admin-ad-meta", children: [
                                 _jsxs("span", { children: ["Destination: ", _jsx("a", { href: ad.destinationUrl, target: "_blank", rel: "noopener noreferrer", children: ad.destinationUrl })] }),
-                                _jsxs("span", { children: ["Video: ", _jsx("strong", { children: ad.videoUrl ? "🎥 5-Min Video Configured" : "None" })] }),
-                                ad.forcedAd && _jsx("span", { style: { color: "#eab308", fontWeight: 700 }, children: "⚡ 5s Forced Ad Enabled" })
-                            ] }),
-                            _jsxs("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px", margin: "8px 0" }, children: [
-                                (Array.isArray(ad.placements) ? ad.placements : ["everywhere"]).map((pKey) => {
-                                    const match = PLACEMENTS.find(p => p.key === pKey);
-                                    return _jsx("span", {
-                                        key: pKey,
-                                        style: {
-                                            fontSize: "11px",
-                                            padding: "2px 8px",
-                                            borderRadius: "4px",
-                                            background: "rgba(59, 130, 246, 0.15)",
-                                            border: "1px solid rgba(59, 130, 246, 0.3)",
-                                            color: "#93c5fd"
-                                        },
-                                        children: match ? match.label : pKey
-                                    });
-                                })
+                                _jsxs("span", { children: ["Creatives: ", _jsx("strong", { children: ad.creatives ? ad.creatives.length : 0 })] }),
+                                _jsxs("span", { children: ["Rotation: ", _jsx("strong", { children: `${ad.rotationIntervalMs || 5000}ms` })] }), _jsxs("span", { children: ["Target: ", _jsx("strong", { style: { color: "#58a6ff" }, children: ad.targetPlatform === "mobile" ? "📲 Mobile APK Only" : (ad.targetPlatform === "website" ? "🌐 Website Only" : "🌍 Both (Web & APK)") })] })
                             ] }),
                             _jsxs("div", { className: "admin-ad-actions", children: [
-                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => { setPreviewAd(ad); setPreviewModalOpen(true); }, children: "👁 Preview Video" }),
+                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => openPreviewModal(ad), children: "👁 Preview Live" }),
                                 _jsx("button", { type: "button", className: "ghost sm", onClick: () => openEditModal(ad), children: "✏ Edit" }),
-                                _jsx("button", { type: "button", className: "danger sm", onClick: () => confirmDeleteAd(ad), children: "🗑 Delete" })
+                                _jsx("button", { type: "button", className: "danger sm", onClick: () => deleteAd(ad), children: "🗑 Delete" })
                             ] })
                         ] }, ad.id)
                     ))
@@ -1969,19 +1970,10 @@ function AdvertisementsTab() {
                             ] }),
                             _jsxs("div", { className: "admin-app-actions", children: [
                                 _jsx("a", { href: `mailto:${app.email}?subject=Silent%20Key%20Advertising%20Inquiry%20Response`, className: "button sm", children: "✉ Email Applicant" }),
-                                app.status !== "contacted" && _jsx("button", { type: "button", className: "ghost sm", onClick: async () => {
-                                    await updateDoc(doc(db, "adApplications", app.id), { status: "contacted", updatedAt: serverTimestamp() });
-                                    setApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: "contacted" } : a));
-                                }, children: "✔ Mark Contacted" }),
-                                app.status !== "reviewed" && _jsx("button", { type: "button", className: "ghost sm", onClick: async () => {
-                                    await updateDoc(doc(db, "adApplications", app.id), { status: "reviewed", updatedAt: serverTimestamp() });
-                                    setApplications(prev => prev.map(a => a.id === app.id ? { ...a, status: "reviewed" } : a));
-                                }, children: "👁 Mark Reviewed" }),
-                                _jsx("button", { type: "button", className: "danger sm", onClick: async () => {
-                                    await deleteDoc(doc(db, "adApplications", app.id));
-                                    setApplications(prev => prev.filter(a => a.id !== app.id));
-                                    setToast({ type: "info", message: "Application deleted." });
-                                }, children: "🗑 Delete" })
+                                app.status !== "contacted" && _jsx("button", { type: "button", className: "ghost sm", onClick: () => updateApplicationStatus(app.id, "contacted"), children: "✔ Mark Contacted" }),
+                                app.status !== "reviewed" && _jsx("button", { type: "button", className: "ghost sm", onClick: () => updateApplicationStatus(app.id, "reviewed"), children: "👁 Mark Reviewed" }),
+                                _jsx("button", { type: "button", className: "ghost sm", onClick: () => createAdFromApp(app), children: "➕ Launch Campaign" }),
+                                _jsx("button", { type: "button", className: "danger sm", onClick: () => deleteApplication(app.id), children: "🗑 Delete" })
                             ] })
                         ] }, app.id)
                     ))
@@ -1992,93 +1984,80 @@ function AdvertisementsTab() {
         /* Create / Edit Modal */
         modalOpen && (
             _jsx("div", { className: "modal-overlay", onClick: () => setModalOpen(false), children: (
-                _jsxs("div", { className: "modal admin-ad-modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "600px" }, children: [
-                    _jsx("div", { className: "modal-title", children: editingAd ? "Edit Organization Campaign" : "Add Organization Campaign" }),
-                    _jsx("div", { className: "modal-body", style: { marginBottom: "16px" }, children: "Configure video advertisement, destination link, granular placements (including Android APK), and 5-second forced ad mode." }),
+                _jsxs("div", { className: "modal admin-ad-modal", onClick: (e) => e.stopPropagation(), children: [
+                    _jsx("div", { className: "modal-title", children: editingAd ? "Edit Advertisement" : "Create Advertisement" }),
+                    _jsx("div", { className: "modal-body", style: { marginBottom: "16px" }, children: "Configure advertiser details, secure HTTPS destination URL, rotation timing, and local creative assets." }),
                     _jsxs("div", { className: "admin-form-row", children: [
                         _jsxs("div", { className: "admin-form-group", children: [
-                            _jsx("label", { htmlFor: "form-ad-advertiser", children: "Organization / Advertiser *" }),
-                            _jsx("input", { id: "form-ad-advertiser", type: "text", value: formData.advertiser, maxLength: 100, placeholder: "e.g. TwinCraft, Acme Corp", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, advertiser: e.target.value })) }),
+                            _jsx("label", { htmlFor: "form-ad-advertiser", children: "Advertiser *" }),
+                            _jsx("input", { id: "form-ad-advertiser", type: "text", value: formData.advertiser, maxLength: 100, placeholder: `e.g. ${TC_BRAND}`, disabled: saving, onChange: (e) => setFormData(p => ({ ...p, advertiser: e.target.value })) }),
                             formErrors.advertiser && _jsx("span", { className: "admin-error-text", children: formErrors.advertiser })
                         ] }),
                         _jsxs("div", { className: "admin-form-group", children: [
-                            _jsx("label", { htmlFor: "form-ad-title", children: "Campaign / Product Title *" }),
-                            _jsx("input", { id: "form-ad-title", type: "text", value: formData.title, maxLength: 100, placeholder: "e.g. Horizon 75 Mechanical Keyboard", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, title: e.target.value })) }),
+                            _jsx("label", { htmlFor: "form-ad-title", children: "Campaign Title *" }),
+                            _jsx("input", { id: "form-ad-title", type: "text", value: formData.title, maxLength: 100, placeholder: `e.g. ${TC_BRAND} Studio`, disabled: saving, onChange: (e) => setFormData(p => ({ ...p, title: e.target.value })) }),
                             formErrors.title && _jsx("span", { className: "admin-error-text", children: formErrors.title })
                         ] })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
                         _jsx("label", { htmlFor: "form-ad-dest", children: "Destination URL (HTTPS only) *" }),
-                        _jsx("input", { id: "form-ad-dest", type: "url", value: formData.destinationUrl, maxLength: 1000, placeholder: "https://example.com", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, destinationUrl: e.target.value })) }),
+                        _jsx("input", { id: "form-ad-dest", type: "url", value: formData.destinationUrl, maxLength: 1000, placeholder: TC_DEST, disabled: saving, onChange: (e) => setFormData(p => ({ ...p, destinationUrl: e.target.value })) }),
+                        _jsx("span", { className: "admin-field-hint", children: `Strictly HTTPS. For ${TC_BRAND}, must be ${TC_DEST}. Dangerous schemes (javascript:, data:) are rejected.` }),
                         formErrors.destinationUrl && _jsx("span", { className: "admin-error-text", children: formErrors.destinationUrl })
                     ] }),
-                    _jsxs("div", { className: "admin-form-group", children: [
-                        _jsx("label", { htmlFor: "form-ad-desc", children: "Marketing Description / Kicker" }),
-                        _jsx("input", { id: "form-ad-desc", type: "text", value: formData.description, maxLength: 250, placeholder: "e.g. Gasket-mounted acoustic dampening with swappable switches", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, description: e.target.value })) })
-                    ] }),
-                    _jsxs("div", { className: "admin-form-group", children: [
-                        _jsx("label", { htmlFor: "form-ad-video", children: "5-Minute Video File Path / Direct URL *" }),
-                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_video.mp4", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
-                        _jsx("span", { className: "admin-field-hint", children: "Place your video inside /assets/advertisements/ in the project root (e.g. /assets/advertisements/your_ad.mp4) or enter any direct HTTPS video link." })
-                    ] }),
-                    _jsxs("div", { className: "admin-form-group", children: [
-                        _jsx("label", { htmlFor: "form-ad-poster", children: "Video Thumbnail / Poster Image Path (Optional)" }),
-                        _jsx("input", { id: "form-ad-poster", type: "text", value: formData.posterUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_banner.jpg", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, posterUrl: e.target.value })) })
+                    _jsxs("div", { className: "admin-form-row", children: [
+                        _jsxs("div", { className: "admin-form-group", children: [
+                            _jsx("label", { htmlFor: "form-ad-interval", children: "Rotation Interval (ms) *" }),
+                            _jsx("input", { id: "form-ad-interval", type: "number", min: 1000, max: 60000, step: 500, value: formData.rotationIntervalMs, disabled: saving, onChange: (e) => setFormData(p => ({ ...p, rotationIntervalMs: e.target.value })) }),
+                            _jsx("span", { className: "admin-field-hint", children: "Milliseconds per creative (1000ms - 60000ms, default: 5000ms)." }),
+                            formErrors.rotationIntervalMs && _jsx("span", { className: "admin-error-text", children: formErrors.rotationIntervalMs })
+                        ] }),
+                        _jsxs("div", { className: "admin-form-group", style: { justifyContent: "center" }, children: [
+                            _jsx("label", { style: { visibility: "hidden" }, children: "Status" }),
+                            _jsxs("label", { className: "admin-announcement-toggle", style: { cursor: "pointer" }, children: [
+                                _jsx("input", { type: "checkbox", checked: formData.enabled, disabled: saving, onChange: (e) => setFormData(p => ({ ...p, enabled: e.target.checked })) }),
+                                _jsxs("span", { children: ["Status: ", _jsx("strong", { children: formData.enabled ? "Enabled" : "Disabled" })] })
+                            ] })
+                        ] })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", style: { marginTop: "12px" }, children: [
-                        _jsx("label", { style: { fontWeight: 700 }, children: "Where Should This Ad Appear? (Placements)" }),
-                        formErrors.placements && _jsx("span", { className: "admin-error-text", children: formErrors.placements }),
-                        _jsx("div", { style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "6px" }, children: PLACEMENTS.map(p => {
-                            const isChecked = formData.placements.includes(p.key);
+                        _jsx("label", { htmlFor: "form-ad-target-platform", children: "Target Platform / Placement *" }),
+                        _jsxs("select", {
+                            id: "form-ad-target-platform",
+                            value: formData.targetPlatform || "both",
+                            disabled: saving,
+                            onChange: (e) => setFormData(p => ({ ...p, targetPlatform: e.target.value })),
+                            children: [
+                                _jsx("option", { value: "both", children: "🌍 Both (Website & 📲 Mobile Application APK)" }),
+                                _jsx("option", { value: "mobile", children: "📲 Only Mobile Application (Android APK)" }),
+                                _jsx("option", { value: "website", children: "🌐 Only Website (Browsers Only)" })
+                            ]
+                        }),
+                        _jsx("span", { className: "admin-field-hint", children: "Choose whether this advertisement runs on the Website only, inside the Android APK only, or across both." })
+                    ] }),
+                    _jsxs("div", { className: "admin-form-group", style: { marginTop: "12px" }, children: [
+                        _jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
+                            _jsxs("label", { style: { fontWeight: 700 }, children: ["Creative Assets (", formData.creatives.length, " selected) *"] }),
+                            _jsxs("div", { style: { display: "flex", gap: "8px" }, children: [
+                                _jsx("button", { type: "button", className: "ghost sm", onClick: selectAllCreatives, children: "Select All" }),
+                                _jsx("button", { type: "button", className: "ghost sm", onClick: deselectAllCreatives, children: "Deselect All" })
+                            ] })
+                        ] }),
+                        _jsx("span", { className: "admin-field-hint", children: "Select from verified static creatives present in /assets/advertisements/. Binary file uploads are disabled." }),
+                        formErrors.creatives && _jsx("span", { className: "admin-error-text", children: formErrors.creatives }),
+                        _jsx("div", { className: "admin-creative-grid", children: AVAILABLE_CREATIVES.map((c) => {
+                            const isSelected = formData.creatives.includes(c.path);
                             return (
-                                _jsxs("label", {
-                                    key: p.key,
-                                    style: {
-                                        display: "flex",
-                                        alignItems: "center",
-                                        gap: "8px",
-                                        padding: "8px 10px",
-                                        borderRadius: "6px",
-                                        background: isChecked ? "rgba(59, 130, 246, 0.15)" : "rgba(255, 255, 255, 0.04)",
-                                        border: isChecked ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
-                                        cursor: "pointer",
-                                        fontSize: "12px"
-                                    },
-                                    children: [
-                                        _jsx("input", {
-                                            type: "checkbox",
-                                            checked: isChecked,
-                                            onChange: () => togglePlacement(p.key)
-                                        }),
-                                        _jsx("span", { children: p.label })
-                                    ]
-                                })
+                                _jsxs("label", { className: `admin-creative-item ${isSelected ? "selected" : ""}`, key: c.path, children: [
+                                    _jsx("input", { type: "checkbox", checked: isSelected, onChange: () => toggleCreative(c.path) }),
+                                    _jsx("img", { src: c.path, alt: c.name, className: "admin-creative-thumb", width: "56", height: "32", loading: "lazy" }),
+                                    _jsxs("div", { className: "admin-creative-info", children: [
+                                        _jsx("span", { className: "admin-creative-name", children: c.name }),
+                                        _jsx("span", { className: "admin-creative-label", children: c.label })
+                                    ] })
+                                ] })
                             );
                         }) })
-                    ] }),
-                    _jsxs("div", { style: { marginTop: "14px", padding: "12px", borderRadius: "8px", background: "rgba(234, 179, 8, 0.08)", border: "1px solid rgba(234, 179, 8, 0.3)" }, children: [
-                        _jsxs("label", { style: { display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", fontWeight: 700, color: "#facc15" }, children: [
-                            _jsx("input", {
-                                type: "checkbox",
-                                checked: formData.forcedAd,
-                                onChange: (e) => setFormData(p => ({ ...p, forcedAd: e.target.checked }))
-                            }),
-                            _jsx("span", { children: "⚡ Enable Forced Video Ad Overlay" })
-                        ] }),
-                        formData.forcedAd && (
-                            _jsxs("div", { style: { marginTop: "8px", display: "flex", alignItems: "center", gap: "10px" }, children: [
-                                _jsx("span", { style: { fontSize: "12px", color: "#cbd5e1" }, children: "Unskippable Countdown (Max 5s):" }),
-                                _jsx("input", {
-                                    type: "number",
-                                    min: 1,
-                                    max: 5,
-                                    value: formData.forcedSkipSeconds,
-                                    onChange: (e) => setFormData(p => ({ ...p, forcedSkipSeconds: Math.min(5, Math.max(1, Number(e.target.value) || 5)) })),
-                                    style: { width: "60px", padding: "4px 8px" }
-                                }),
-                                _jsx("span", { style: { fontSize: "11px", color: "#94a3b8" }, children: "Seconds (Hard-locked to 5s maximum)" })
-                            ] })
-                        )
                     ] }),
                     _jsxs("div", { className: "modal-actions", style: { marginTop: "20px", display: "flex", justifyContent: "space-between", alignItems: "center" }, children: [
                         editingAd ? _jsx("button", {
@@ -2094,37 +2073,77 @@ function AdvertisementsTab() {
                         }) : _jsx("span", {}),
                         _jsxs("div", { style: { display: "flex", gap: "8px" }, children: [
                             _jsx("button", { type: "button", className: "ghost", disabled: saving, onClick: () => setModalOpen(false), children: "Cancel" }),
-                            _jsx("button", { type: "button", className: "button", disabled: saving, onClick: saveAdForm, children: saving ? "Saving…" : (editingAd ? "Save Changes" : "Create Campaign") })
+                            _jsx("button", { type: "button", className: "button", disabled: saving, onClick: saveAdForm, children: saving ? "Saving…" : (editingAd ? "Save Changes" : "Create Advertisement") })
                         ] })
                     ] })
                 ] })
             ) })
         ),
 
-        /* Video Preview Modal */
+        /* Live Preview Modal */
         previewModalOpen && previewAd && (
             _jsx("div", { className: "modal-overlay", onClick: () => setPreviewModalOpen(false), children: (
-                _jsxs("div", { className: "modal admin-preview-modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "640px" }, children: [
-                    _jsxs("div", { className: "modal-title", children: ["Video Preview: ", previewAd.title || "Advertisement"] }),
-                    _jsxs("div", { style: { margin: "14px 0", borderRadius: "10px", overflow: "hidden", background: "#000", border: "1px solid rgba(255,255,255,0.1)" }, children: [
-                        _jsx("video", {
-                            src: previewAd.videoUrl || DEFAULT_VIDEO,
-                            poster: previewAd.posterUrl || undefined,
-                            controls: true,
-                            autoPlay: true,
-                            muted: true,
-                            playsInline: true,
-                            style: { width: "100%", maxHeight: "360px", display: "block" }
-                        })
-                    ] }),
-                    _jsxs("div", { style: { padding: "8px 0" }, children: [
-                        _jsxs("div", { style: { fontSize: "11px", color: "#60a5fa", fontWeight: 700, textTransform: "uppercase" }, children: ["Organization: ", previewAd.advertiser] }),
-                        _jsx("h3", { style: { margin: "4px 0", fontSize: "16px" }, children: previewAd.title }),
-                        previewAd.description && _jsx("p", { style: { margin: "4px 0", fontSize: "13px", color: "#94a3b8" }, children: previewAd.description }),
-                        _jsxs("div", { style: { marginTop: "8px", fontSize: "12px", color: "#64748b" }, children: ["Link: ", _jsx("a", { href: previewAd.destinationUrl, target: "_blank", rel: "noreferrer", children: previewAd.destinationUrl })] })
-                    ] }),
-                    _jsx("div", { className: "modal-actions", style: { marginTop: "16px" }, children: [
-                        _jsx("button", { type: "button", className: "button", onClick: () => setPreviewModalOpen(false), children: "Close Preview" })
+                _jsxs("div", { className: "modal admin-preview-modal", onClick: (e) => e.stopPropagation(), children: [
+                    _jsxs("div", { className: "modal-title", children: ["Preview: ", previewAd.title || "Advertisement"] }),
+                    _jsx("div", { className: "modal-body", children: "This is a real-time representation of how the advertisement renders, rotates, and links on the public website." }),
+                    _jsx("div", { className: `${TC_KEY}-ad-slot`, style: { margin: "16px 0", maxWidth: "100%" }, onMouseEnter: () => setPreviewPaused(true), onMouseLeave: () => setPreviewPaused(false), children: (
+                        _jsxs("a", { className: `${TC_KEY}-ad-link`, href: previewAd.destinationUrl || TC_DEST, target: "_blank", rel: "noopener noreferrer sponsored", children: [
+                            _jsxs("div", { className: `${TC_KEY}-ad-header`, children: [
+                                _jsx("span", { className: `${TC_KEY}-ad-badge`, children: "Sponsored" }),
+                                _jsxs("span", { className: `${TC_KEY}-ad-advertiser`, children: [previewAd.advertiser || TC_BRAND, " • Partner Feature"] }),
+                                _jsxs("span", { className: `${TC_KEY}-ad-counter`, children: [previewIndex + 1, " / ", Math.max(1, (previewAd.creatives?.length) || 1)] })
+                            ] }),
+                            _jsxs("div", { className: `${TC_KEY}-ad-body`, children: [
+                                _jsx("div", { className: `${TC_KEY}-ad-media-container`, children: (
+                                    _jsx("img", {
+                                        className: `${TC_KEY}-ad-image`,
+                                        src: (previewAd.creatives && previewAd.creatives[previewIndex]) || `${AD_ASSET_BASE}/${TC_KEY}_banner.jpg`,
+                                        alt: previewAd.title || TC_BRAND,
+                                        width: "1200",
+                                        height: "675",
+                                        style: { opacity: 1 }
+                                    })
+                                ) }),
+                                _jsxs("div", { className: `${TC_KEY}-ad-details`, children: [
+                                    _jsx("div", { className: `${TC_KEY}-ad-kicker`, children: previewAd.advertiser || "Sponsored Partner" }),
+                                    _jsx("h3", { className: `${TC_KEY}-ad-title`, children: previewAd.title || `${TC_BRAND} Studio` }),
+                                    _jsx("p", { className: `${TC_KEY}-ad-desc`, children: "Discover artisan creator workspace gear and custom mechanical keyboards." }),
+                                    _jsxs("div", { className: `${TC_KEY}-ad-footer-bar`, children: [
+                                        _jsx("span", { className: `${TC_KEY}-ad-url`, children: (previewAd.destinationUrl || TC_DEST).replace(/^https?:\/\//, "").replace(/\/.*$/, "") }),
+                                        _jsx("span", { className: `${TC_KEY}-ad-cta`, children: "Explore Collection →" })
+                                    ] })
+                                ] })
+                            ] })
+                        ] })
+                    ) }),
+                    _jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "16px" }, children: [
+                        _jsxs("div", { style: { display: "flex", gap: "8px" }, children: [
+                            _jsx("button", {
+                                type: "button",
+                                className: "ghost sm",
+                                onClick: () => {
+                                    const total = (previewAd.creatives?.length) || 1;
+                                    setPreviewIndex(i => (i - 1 + total) % total);
+                                },
+                                children: "◀ Prev"
+                            }),
+                            _jsx("button", {
+                                type: "button",
+                                className: "ghost sm",
+                                onClick: () => {
+                                    const total = (previewAd.creatives?.length) || 1;
+                                    setPreviewIndex(i => (i + 1) % total);
+                                },
+                                children: "▶ Next"
+                            }),
+                            _jsx("button", {
+                                type: "button",
+                                className: "ghost sm",
+                                onClick: () => setPreviewPaused(p => !p),
+                                children: previewPaused ? "▶ Resume Auto-Rotate" : "⏸ Pause"
+                            })
+                        ] }),
+                        _jsx("button", { type: "button", className: "ghost", onClick: () => setPreviewModalOpen(false), children: "Close Preview" })
                     ] })
                 ] })
             ) })
@@ -2134,4 +2153,3 @@ function AdvertisementsTab() {
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })
     ] }));
 }
-

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Silent Key</string>
+    <string name="default_web_url">https://silent-key.in/app.html</string>
 </resources>

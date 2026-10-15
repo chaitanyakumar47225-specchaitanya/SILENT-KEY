@@ -7,12 +7,38 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase.js?v=8.5.4";
+import { db } from "../firebase.js?v=8.2.3";
 
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 const DISPLAY_DURATION_SECONDS = 3; // 3 seconds
 
+
+function isRunningInMobileApk() {
+    if (typeof window === "undefined") return false;
+    if (window.isSilentKeyNative === true || window.isNativeApp === true || window.isApk === true) return true;
+    if (window.SilentKeyNative && typeof window.SilentKeyNative.isNativeApp === "function" && window.SilentKeyNative.isNativeApp()) return true;
+    if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" && window.Capacitor.isNativePlatform()) return true;
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+    if (ua.includes("SilentKeyAPK") || ua.includes("SilentKeyApp")) return true;
+    if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && /Android/i.test(ua)) return true;
+    return false;
+}
+
+function isAdAllowedForCurrentPlatform(adData) {
+    if (!adData) return true;
+    const rawTarget = String(adData.targetPlatform || adData.placement || "both").toLowerCase().trim();
+    const inApk = isRunningInMobileApk();
+    if (rawTarget === "website" || rawTarget === "web" || rawTarget === "only-website" || rawTarget.includes("only website")) {
+        return !inApk;
+    }
+    if (rawTarget === "mobile" || rawTarget === "apk" || rawTarget === "only-mobile" || rawTarget.includes("mobile application") || rawTarget.includes("android apk")) {
+        return inApk;
+    }
+    return true; // "both"
+}
+
 const DEFAULT_AD = {
+    targetPlatform: "both",
     advertiser: "TwinCraft",
     title: "TwinCraft Studio",
     destinationUrl: "https://twincraft.netlify.app/",
@@ -82,7 +108,7 @@ export default function TimedAd() {
             const snap = await getDoc(doc(db, "advertisements", "twincraft"));
             if (snap.exists()) {
                 const data = snap.data();
-                if (data.enabled === false) {
+                if (data.enabled === false || !isAdAllowedForCurrentPlatform(data)) {
                     // Advertisement is disabled by admin in Firestore
                     return false;
                 }
@@ -91,7 +117,8 @@ export default function TimedAd() {
                     title: data.title || DEFAULT_AD.title,
                     destinationUrl: data.destinationUrl || DEFAULT_AD.destinationUrl,
                     creative: (data.creatives && data.creatives[0]) || DEFAULT_AD.creative,
-                    enabled: data.enabled !== false
+                    enabled: data.enabled !== false,
+                    targetPlatform: data.targetPlatform || "both"
                 };
             }
         } catch (err) {
