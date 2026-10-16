@@ -3,7 +3,6 @@ export {
   signOut,
   signInWithPopup,
   signInWithRedirect,
-  signInWithCredential,
   getRedirectResult,
   GoogleAuthProvider,
   onAuthStateChanged,

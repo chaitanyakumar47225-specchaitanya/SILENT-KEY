@@ -3,9 +3,9 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.5.4";
-import Toast from "../components/toast.js?v=8.5.4";
-import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import { auth, db } from "../firebase.js?v=8.7.0";
+import Toast from "../components/toast.js?v=8.7.0";
+import withTimeout from "../utils/withtimeout.js?v=8.7.0";
 
 function friendlySignInMessage(error) {
     const code = String(error?.code || "");
@@ -92,11 +92,6 @@ export default function Login() {
 
         setLoading(true);
         setToast(null);
-
-        if (typeof window !== "undefined" && window.SilentKeyNative && typeof window.SilentKeyNative.signInWithDeviceGoogleAccount === "function") {
-            window.SilentKeyNative.signInWithDeviceGoogleAccount();
-            return;
-        }
 
         const provider = new GoogleAuthProvider();
         const signInPromise = signInWithPopup(auth, provider);
