@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.7.0";
-import withTimeout from "../utils/withtimeout.js?v=8.7.0";
-import Avatar from "../components/avatar.js?v=8.7.0";
-import Toast from "../components/toast.js?v=8.7.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.7.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.7.0";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.7.0";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.7.0";
-import { decryptChatPayload } from "../utils/crypto.js?v=8.7.0";
-import { parseMediaMessage } from "../utils/media.js?v=8.7.0";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.7.0";
+import { db, auth } from "../firebase.js?v=8.8.0";
+import withTimeout from "../utils/withtimeout.js?v=8.8.0";
+import Avatar from "../components/avatar.js?v=8.8.0";
+import Toast from "../components/toast.js?v=8.8.0";
+import ConfirmModal from "../components/confirmmodal.js?v=8.8.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.8.0";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.8.0";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.8.0";
+import { decryptChatPayload } from "../utils/crypto.js?v=8.8.0";
+import { parseMediaMessage } from "../utils/media.js?v=8.8.0";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.8.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1529,21 +1529,38 @@ function AdvertisementsTab() {
             const docRef = doc(db, "advertisements", TC_KEY);
             const payload = {
                 advertiser: TC_BRAND,
-                title: `${TC_BRAND} Horizon 75`,
-                description: "CNC Aluminum Custom Mechanical Keyboard with Gasket Acoustic Dampening",
+                title: `${TC_BRAND} Studio`,
+                description: "Minimalist Custom Keyboards & Artisan Creator Gear",
                 destinationUrl: TC_DEST,
                 videoUrl: DEFAULT_VIDEO,
                 posterUrl: DEFAULT_POSTER,
-                creatives: [DEFAULT_POSTER],
-                placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip", "forced_overlay"],
-                forcedAd: true,
+                creatives: [DEFAULT_POSTER, DEFAULT_VIDEO],
+                placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"],
+                forcedAd: false,
                 forcedSkipSeconds: 5,
-                rotationIntervalMs: 5000,
+                rotationIntervalMs: 45000,
                 enabled: true,
                 createdAt: serverTimestamp(),
                 updatedAt: serverTimestamp()
             };
-            await withTimeout(setDoc(docRef, payload, { merge: true }), 12000, "seed default advertisement");
+            try {
+                await withTimeout(setDoc(docRef, payload, { merge: true }), 10000, "seed default advertisement");
+            } catch (seedErr) {
+                if (firebaseErrorCode(seedErr) === "permission-denied") {
+                    await withTimeout(setDoc(docRef, {
+                        advertiser: TC_BRAND,
+                        title: `${TC_BRAND} Studio`,
+                        destinationUrl: TC_DEST,
+                        enabled: true,
+                        rotationIntervalMs: 45000,
+                        creatives: [DEFAULT_POSTER, DEFAULT_VIDEO],
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp()
+                    }), 10000, "seed default advertisement legacy");
+                } else {
+                    throw seedErr;
+                }
+            }
             window.dispatchEvent(new CustomEvent("silentkey:ad-updated"));
             setToast({ type: "success", message: `Default ${TC_BRAND} video advertisement initialized successfully.` });
             await loadAds();

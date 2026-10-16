@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.7.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.8.0";
 
 export default function ForcedAdOverlay() {
     const [ad, setAd] = useState(null);
@@ -14,6 +14,12 @@ export default function ForcedAdOverlay() {
         let mounted = true;
         const checkForcedAd = async () => {
             try {
+                if (typeof window !== "undefined") {
+                    const p = window.location.pathname || "";
+                    if (p.startsWith("/login") || p.startsWith("/admin") || p.startsWith("/setup")) {
+                        return;
+                    }
+                }
                 if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("silentkey_forced_ad_seen")) {
                     return;
                 }

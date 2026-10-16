@@ -3,22 +3,22 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=8.7.0";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.7.0";
-import withTimeout from "./utils/withtimeout.js?v=8.7.0";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.7.0";
-import Login from "./pages/login.js?v=8.7.0";
-import { fetchAdsForPlacement } from "./utils/campaigns.js?v=8.7.0";
+import { auth, db } from "./firebase.js?v=8.8.0";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.8.0";
+import withTimeout from "./utils/withtimeout.js?v=8.8.0";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.8.0";
+import Login from "./pages/login.js?v=8.8.0";
+import { fetchAdsForPlacement } from "./utils/campaigns.js?v=8.8.0";
 
-const Layout = lazy(() => import("./components/layout.js?v=8.5.1"));
-const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.5.1"));
-const Setup = lazy(() => import("./pages/setup.js?v=8.5.1"));
-const Success = lazy(() => import("./pages/success.js?v=8.5.1"));
-const Chat = lazy(() => import("./pages/chat.js?v=8.5.1"));
-const Conversation = lazy(() => import("./pages/conversation.js?v=8.5.1"));
-const Settings = lazy(() => import("./pages/settings.js?v=8.5.1"));
-const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.5.1"));
-const Admin = lazy(() => import("./pages/admin.js?v=8.5.1"));
+const Layout = lazy(() => import("./components/layout.js?v=8.8.0"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.8.0"));
+const Setup = lazy(() => import("./pages/setup.js?v=8.8.0"));
+const Success = lazy(() => import("./pages/success.js?v=8.8.0"));
+const Chat = lazy(() => import("./pages/chat.js?v=8.8.0"));
+const Conversation = lazy(() => import("./pages/conversation.js?v=8.8.0"));
+const Settings = lazy(() => import("./pages/settings.js?v=8.8.0"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.8.0"));
+const Admin = lazy(() => import("./pages/admin.js?v=8.8.0"));
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -68,6 +68,12 @@ function ForcedAdOverlay() {
         let mounted = true;
         const checkForcedAd = async () => {
             try {
+                if (typeof window !== "undefined") {
+                    const p = window.location.pathname || "";
+                    if (p.startsWith("/login") || p.startsWith("/admin") || p.startsWith("/setup")) {
+                        return;
+                    }
+                }
                 if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("silentkey_forced_ad_seen")) {
                     return;
                 }

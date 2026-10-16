@@ -1,6 +1,6 @@
 import { collection, getDocs, doc, getDoc, query, where } from "firebase/firestore";
-import { db } from "../firebase.js?v=8.7.0";
-import withTimeout from "./withtimeout.js?v=8.7.0";
+import { db } from "../firebase.js?v=8.8.0";
+import withTimeout from "./withtimeout.js?v=8.8.0";
 
 export const PLACEMENTS = [
     { key: "everywhere", label: "🌐 Everywhere (All Locations)" },
@@ -8,22 +8,22 @@ export const PLACEMENTS = [
     { key: "public_pages", label: "🏠 Public Website Pages" },
     { key: "sidebar", label: "💻 Desktop App Sidebar" },
     { key: "chat_banner", label: "📱 Mobile Web Chats Banner" },
-    { key: "conversation_strip", label: "💬 Active Chat Screen Strip" },
-    { key: "forced_overlay", label: "⚡ Forced Video Ad (Max 5s Countdown)" }
+    { key: "conversation_strip", label: "💬 Active Chat Screen Strip" }
 ];
 
 export const DEFAULT_AD = {
     id: "twincraft",
     advertiser: "TwinCraft",
-    title: "TwinCraft Horizon 75",
-    description: "CNC Aluminum Custom Mechanical Keyboard with Gasket Acoustic Dampening",
+    title: "TwinCraft Studio",
+    description: "Minimalist Custom Keyboards & Artisan Creator Gear",
     destinationUrl: "https://twincraft.netlify.app/",
     videoUrl: "/assets/advertisements/twincraft/twincraft_video.mp4",
     posterUrl: "/assets/advertisements/twincraft/twincraft_banner.jpg",
     enabled: true,
-    placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip", "forced_overlay"],
+    placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"],
+    forcedAd: false,
     forcedSkipSeconds: 5,
-    rotationIntervalMs: 5000
+    rotationIntervalMs: 45000
 };
 
 export function isApkEnvironment() {
@@ -45,6 +45,12 @@ export function isApkEnvironment() {
 export function adMatchesPlacement(ad, targetPlacement) {
     if (!ad || ad.enabled === false || ad.disabled === true || ad.status === "disabled") return false;
     const placements = Array.isArray(ad.placements) ? ad.placements : ["everywhere"];
+
+    // Forced overlay ONLY triggers when forcedAd is explicitly enabled on the campaign
+    if (targetPlacement === "forced_overlay") {
+        return Boolean(ad.forcedAd === true);
+    }
+
     if (placements.includes("everywhere")) return true;
 
     const inApk = isApkEnvironment();
@@ -64,20 +70,27 @@ function mergeLocalExtended(adData, id) {
             const ext = JSON.parse(raw);
             return {
                 ...adData,
-                description: adData.description || ext.description || "",
-                videoUrl: adData.videoUrl || ext.videoUrl || (Array.isArray(adData.creatives) ? adData.creatives[1] || adData.creatives[0] : ""),
-                posterUrl: adData.posterUrl || ext.posterUrl || (Array.isArray(adData.creatives) ? adData.creatives[0] : ""),
+                description: adData.description || ext.description || DEFAULT_AD.description,
+                videoUrl: adData.videoUrl || ext.videoUrl || DEFAULT_AD.videoUrl,
+                posterUrl: adData.posterUrl || ext.posterUrl || DEFAULT_AD.posterUrl,
                 placements: Array.isArray(adData.placements) && adData.placements.length > 0 ? adData.placements : (ext.placements || ["everywhere"]),
-                forcedAd: adData.forcedAd !== undefined ? adData.forcedAd : Boolean(ext.forcedAd),
-                forcedSkipSeconds: adData.forcedSkipSeconds || ext.forcedSkipSeconds || 5
+                forcedAd: adData.forcedAd !== undefined ? Boolean(adData.forcedAd) : Boolean(ext.forcedAd),
+                forcedSkipSeconds: Math.min(5, Math.max(1, Number(adData.forcedSkipSeconds || ext.forcedSkipSeconds || 5)))
             };
         }
     } catch (e) {}
-    return adData;
+    return {
+        ...DEFAULT_AD,
+        ...adData,
+        videoUrl: adData.videoUrl || DEFAULT_AD.videoUrl,
+        posterUrl: adData.posterUrl || DEFAULT_AD.posterUrl,
+        description: adData.description || DEFAULT_AD.description
+    };
 }
 
 export async function fetchAdsForPlacement(placement = "sidebar") {
     const results = [];
+    let explicitlyDisabledAll = false;
     try {
         const q = query(collection(db, "advertisements"), where("enabled", "==", true));
         const snap = await withTimeout(getDocs(q), 8000, "fetch ads");
@@ -97,11 +110,15 @@ export async function fetchAdsForPlacement(placement = "sidebar") {
             const twSnap = await withTimeout(getDoc(doc(db, "advertisements", "twincraft")), 4000, "fallback twincraft ad");
             if (twSnap.exists()) {
                 const raw = { id: twSnap.id, ...twSnap.data() };
-                const merged = mergeLocalExtended(raw, "twincraft");
-                if (adMatchesPlacement(merged, placement)) {
-                    results.push(merged);
+                if (raw.enabled === false) {
+                    explicitlyDisabledAll = true;
+                } else {
+                    const merged = mergeLocalExtended(raw, "twincraft");
+                    if (adMatchesPlacement(merged, placement)) {
+                        results.push(merged);
+                    }
                 }
-            } else if (adMatchesPlacement(DEFAULT_AD, placement)) {
+            } else if (!explicitlyDisabledAll && adMatchesPlacement(DEFAULT_AD, placement)) {
                 results.push(DEFAULT_AD);
             }
         } catch {

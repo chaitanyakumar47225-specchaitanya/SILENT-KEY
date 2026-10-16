@@ -1,7 +1,0 @@
-# R8 Keep Rules for Silent Key Mixed Native Bridge
--keepattributes JavascriptInterface
--keepattributes *Annotation*
--keepclassmembers class in.silentkey.app.MainActivity$SilentKeyNativeBridge {
-    @android.webkit.JavascriptInterface <methods>;
-    public *;
-}

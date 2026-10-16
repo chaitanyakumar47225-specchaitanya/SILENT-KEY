@@ -3,10 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import Avatar from "./avatar.js?v=8.7.0";
-import { cycleNextTheme } from "../utils/theme.js?v=8.7.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.8.0";
+import Avatar from "./avatar.js?v=8.8.0";
+import { cycleNextTheme } from "../utils/theme.js?v=8.8.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.8.0";
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";

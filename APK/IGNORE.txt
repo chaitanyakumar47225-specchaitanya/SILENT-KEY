@@ -1,0 +1,3 @@
+Silent Key Android APK Build Output Directory
+This folder stores compiled Android binary releases (.apk).
+Source code and Capacitor build integration files are maintained in the root app/ and android/ modules.
