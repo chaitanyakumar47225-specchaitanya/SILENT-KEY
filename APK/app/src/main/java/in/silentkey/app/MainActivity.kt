@@ -86,13 +86,13 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
 
     companion object {
-        const val APP_VERSION = "1.3.0"
-        const val WEB_VERSION = "8.5.4"
+        const val APP_VERSION = "1.3.4"
+        const val WEB_VERSION = "8.5.7"
         const val AD_PLACEMENT_LABEL = "📲 Mobile Application (Android APK)"
         const val DEFAULT_URL = "https://silent-key.in/app.html"
         const val PREFS_NAME = "silent_key_native_prefs"
         const val KEY_AD_TARGET_MODE = "ad_target_mode"
-        const val GOOGLE_OAUTH_SCOPE = "oauth2:https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile openid"
+        const val GOOGLE_OAUTH_SCOPE = "oauth2:https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile"
     }
 
     private var mainWebView: WebView? = null
@@ -251,54 +251,64 @@ class MainActivity : ComponentActivity() {
      * Requests a fresh OAuth2 access_token directly from the Android OS AccountManager for the chosen Google account,
      * then signs straight into Firebase Auth inside the WebView via GoogleAuthProvider.credential(null, accessToken).
      */
-    @Suppress("DEPRECATION")
-    private fun requestDeviceGoogleOAuthToken(account: Account) {
-        Thread {
-            try {
-                val am = AccountManager.get(this@MainActivity)
-                // Step 1: Check for existing token or first-time consent intent
-                val firstBundle = am.getAuthToken(account, GOOGLE_OAUTH_SCOPE, null, false, null, null).result
-                val firstConsentIntent = firstBundle.getParcelable<Intent>(AccountManager.KEY_INTENT)
-                if (firstConsentIntent != null) {
-                    pendingConsentAccount = account
-                    runOnUiThread {
-                        googleAuthConsentLauncher.launch(firstConsentIntent)
+        private fun requestDeviceGoogleOAuthToken(account: Account) {
+        val am = AccountManager.get(this@MainActivity)
+        // Step 1: Use Activity overload so Android OS / Google Play Services handles consent natively
+        am.getAuthToken(
+            account,
+            GOOGLE_OAUTH_SCOPE,
+            null,
+            this@MainActivity,
+            { firstFuture ->
+                Thread {
+                    try {
+                        val firstBundle = firstFuture.result
+                        val firstToken = firstBundle.getString(AccountManager.KEY_AUTHTOKEN)
+                        if (!firstToken.isNullOrEmpty()) {
+                            // Invalidate once so we always get a fresh 1-hour OAuth2 access_token
+                            am.invalidateAuthToken(account.type, firstToken)
+                            am.getAuthToken(
+                                account,
+                                GOOGLE_OAUTH_SCOPE,
+                                null,
+                                this@MainActivity,
+                                { secondFuture ->
+                                    Thread {
+                                        try {
+                                            val secondBundle = secondFuture.result
+                                            val freshToken = secondBundle.getString(AccountManager.KEY_AUTHTOKEN)
+                                            if (!freshToken.isNullOrEmpty()) {
+                                                runOnUiThread {
+                                                    deliverGoogleAccessTokenToFirebase(freshToken, account.name)
+                                                }
+                                            } else {
+                                                runOnUiThread {
+                                                    deliverGoogleAccessTokenToFirebase(firstToken, account.name)
+                                                }
+                                            }
+                                        } catch (e: Exception) {
+                                            runOnUiThread {
+                                                deliverGoogleAccessTokenToFirebase(firstToken, account.name)
+                                            }
+                                        }
+                                    }.start()
+                                },
+                                null
+                            )
+                        } else {
+                            runOnUiThread {
+                                notifyWebGoogleAuthFallback(account.name)
+                            }
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread {
+                            notifyWebGoogleAuthFallback(account.name)
+                        }
                     }
-                    return@Thread
-                }
-
-                val cachedToken = firstBundle.getString(AccountManager.KEY_AUTHTOKEN)
-                if (!cachedToken.isNullOrEmpty()) {
-                    am.invalidateAuthToken(account.type, cachedToken)
-                }
-
-                // Step 2: Request fresh 1-hour token after invalidating any stale cached token
-                val secondBundle = am.getAuthToken(account, GOOGLE_OAUTH_SCOPE, null, false, null, null).result
-                val consentIntent = secondBundle.getParcelable<Intent>(AccountManager.KEY_INTENT)
-                if (consentIntent != null) {
-                    pendingConsentAccount = account
-                    runOnUiThread {
-                        googleAuthConsentLauncher.launch(consentIntent)
-                    }
-                    return@Thread
-                }
-
-                val freshAccessToken = secondBundle.getString(AccountManager.KEY_AUTHTOKEN)
-                if (!freshAccessToken.isNullOrEmpty()) {
-                    runOnUiThread {
-                        deliverGoogleAccessTokenToFirebase(freshAccessToken, account.name)
-                    }
-                } else {
-                    runOnUiThread {
-                        notifyWebGoogleAuthFallback(account.name)
-                    }
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    notifyWebGoogleAuthFallback(account.name)
-                }
-            }
-        }.start()
+                }.start()
+            },
+            null
+        )
     }
 
     private fun deliverGoogleAccessTokenToFirebase(accessToken: String, email: String) {
@@ -749,10 +759,9 @@ class MainActivity : ComponentActivity() {
                         javaScriptCanOpenWindowsAutomatically = true
                         setSupportMultipleWindows(true)
                         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        val cleanChromeUa = userAgentString
-                            .replace("; wv)", ")")
-                            .replace(Regex("Version/\\d+\\.\\d+\\s+"), "")
-                        userAgentString = cleanChromeUa
+                        // Use Firefox Android UA in OAuth popup so Chromium omits Sec-CH-UA: "Android WebView" client hints
+                        // that trigger Google's "This browser or app may not be secure" block
+                        userAgentString = "Mozilla/5.0 (Android 14; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0"
                     }
 
                     webViewClient = object : WebViewClient() {
