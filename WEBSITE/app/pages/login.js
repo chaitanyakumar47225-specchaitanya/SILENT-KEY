@@ -93,6 +93,11 @@ export default function Login() {
         setLoading(true);
         setToast(null);
 
+        if (typeof window !== "undefined" && window.SilentKeyNative && typeof window.SilentKeyNative.signInWithDeviceGoogleAccount === "function") {
+            window.SilentKeyNative.signInWithDeviceGoogleAccount();
+            return;
+        }
+
         const provider = new GoogleAuthProvider();
         const signInPromise = signInWithPopup(auth, provider);
 

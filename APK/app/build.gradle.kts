@@ -13,8 +13,8 @@ android {
         applicationId = "in.silentkey.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1000
-        versionName = "1.0.0"
+        versionCode = 1300
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

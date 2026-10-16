@@ -1,6 +1,8 @@
 package `in`.silentkey.app
 
 import android.Manifest
+import android.accounts.Account
+import android.accounts.AccountManager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -79,16 +81,18 @@ import `in`.silentkey.app.ui.theme.SilentKeyPrimary
 import `in`.silentkey.app.ui.theme.SilentKeySurface
 import `in`.silentkey.app.ui.theme.SilentKeyText
 import `in`.silentkey.app.ui.theme.SilentKeyTheme
+import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
 
     companion object {
-        const val APP_VERSION = "1.0.0"
+        const val APP_VERSION = "1.3.0"
         const val WEB_VERSION = "8.5.4"
         const val AD_PLACEMENT_LABEL = "📲 Mobile Application (Android APK)"
         const val DEFAULT_URL = "https://silent-key.in/app.html"
         const val PREFS_NAME = "silent_key_native_prefs"
-        const val KEY_AD_TARGET_MODE = "ad_target_mode" // "both" | "mobile" | "website"
+        const val KEY_AD_TARGET_MODE = "ad_target_mode"
+        const val GOOGLE_OAUTH_SCOPE = "oauth2:https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile openid"
     }
 
     private var mainWebView: WebView? = null
@@ -102,7 +106,39 @@ class MainActivity : ComponentActivity() {
     private var oauthPopupWebView by mutableStateOf<WebView?>(null)
     private var adTargetModeState by mutableStateOf("both")
 
-    // Runtime permission launcher for Hardware Microphone (RECORD_AUDIO) & Camera (CAMERA)
+    // 1. Native Android Device Google Account Picker Launcher
+    // Shows the Google accounts ALREADY logged into the phone without asking for email/password
+    private val googleAccountPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK && result.data != null) {
+            val accountName = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
+            val accountType = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE) ?: "com.google"
+            if (!accountName.isNullOrBlank()) {
+                requestDeviceGoogleOAuthToken(Account(accountName, accountType))
+            } else {
+                notifyWebGoogleAuthCancelled("No account selected.")
+            }
+        } else {
+            notifyWebGoogleAuthCancelled("")
+        }
+    }
+
+    // Launcher if Android OS requires a one-time consent approval for the chosen device account
+    private var pendingConsentAccount: Account? = null
+    private val googleAuthConsentLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val acct = pendingConsentAccount
+        pendingConsentAccount = null
+        if (result.resultCode == RESULT_OK && acct != null) {
+            requestDeviceGoogleOAuthToken(acct)
+        } else {
+            notifyWebGoogleAuthCancelled("Google sign-in permission was not granted.")
+        }
+    }
+
+    // 2. Runtime permission launcher for Hardware Microphone (RECORD_AUDIO) & Camera (CAMERA)
     private val mediaPermissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -131,7 +167,7 @@ class MainActivity : ComponentActivity() {
         pendingWebPermissionRequest = null
     }
 
-    // File & Photo Capture Chooser (<input type="file" accept="image/*,audio/*">)
+    // 3. File & Photo Capture Chooser (<input type="file" accept="image/*,audio/*">)
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -156,7 +192,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        // Lock status bar and navigation bar icons to light-on-dark (#0f1115)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = false
@@ -165,10 +200,8 @@ class MainActivity : ComponentActivity() {
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         adTargetModeState = prefs.getString(KEY_AD_TARGET_MODE, "both") ?: "both"
 
-        // Proactively request Microphone & Camera permissions if needed
         ensureHardwareMediaPermissions()
 
-        // Hardware back button navigation
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (oauthPopupWebView != null) {
@@ -194,6 +227,130 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Opens the native Android system Google Account chooser listing all accounts already signed in on the phone.
+     */
+    private fun launchNativeDeviceGoogleSignIn() {
+        try {
+            val chooseIntent = AccountManager.newChooseAccountIntent(
+                null,
+                null,
+                arrayOf("com.google"),
+                null,
+                null,
+                null,
+                null
+            )
+            googleAccountPickerLauncher.launch(chooseIntent)
+        } catch (e: Exception) {
+            notifyWebGoogleAuthFallback("")
+        }
+    }
+
+    /**
+     * Requests a fresh OAuth2 access_token directly from the Android OS AccountManager for the chosen Google account,
+     * then signs straight into Firebase Auth inside the WebView via GoogleAuthProvider.credential(null, accessToken).
+     */
+    @Suppress("DEPRECATION")
+    private fun requestDeviceGoogleOAuthToken(account: Account) {
+        Thread {
+            try {
+                val am = AccountManager.get(this@MainActivity)
+                // Step 1: Check for existing token or first-time consent intent
+                val firstBundle = am.getAuthToken(account, GOOGLE_OAUTH_SCOPE, null, false, null, null).result
+                val firstConsentIntent = firstBundle.getParcelable<Intent>(AccountManager.KEY_INTENT)
+                if (firstConsentIntent != null) {
+                    pendingConsentAccount = account
+                    runOnUiThread {
+                        googleAuthConsentLauncher.launch(firstConsentIntent)
+                    }
+                    return@Thread
+                }
+
+                val cachedToken = firstBundle.getString(AccountManager.KEY_AUTHTOKEN)
+                if (!cachedToken.isNullOrEmpty()) {
+                    am.invalidateAuthToken(account.type, cachedToken)
+                }
+
+                // Step 2: Request fresh 1-hour token after invalidating any stale cached token
+                val secondBundle = am.getAuthToken(account, GOOGLE_OAUTH_SCOPE, null, false, null, null).result
+                val consentIntent = secondBundle.getParcelable<Intent>(AccountManager.KEY_INTENT)
+                if (consentIntent != null) {
+                    pendingConsentAccount = account
+                    runOnUiThread {
+                        googleAuthConsentLauncher.launch(consentIntent)
+                    }
+                    return@Thread
+                }
+
+                val freshAccessToken = secondBundle.getString(AccountManager.KEY_AUTHTOKEN)
+                if (!freshAccessToken.isNullOrEmpty()) {
+                    runOnUiThread {
+                        deliverGoogleAccessTokenToFirebase(freshAccessToken, account.name)
+                    }
+                } else {
+                    runOnUiThread {
+                        notifyWebGoogleAuthFallback(account.name)
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    notifyWebGoogleAuthFallback(account.name)
+                }
+            }
+        }.start()
+    }
+
+    private fun deliverGoogleAccessTokenToFirebase(accessToken: String, email: String) {
+        val safeToken = JSONObject.quote(accessToken)
+        val safeEmail = JSONObject.quote(email)
+        val js = """
+            (async function() {
+                try {
+                    const authMod = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js");
+                    const auth = authMod.getAuth();
+                    const cred = authMod.GoogleAuthProvider.credential(null, $safeToken);
+                    await authMod.signInWithCredential(auth, cred);
+                } catch (err) {
+                    console.error("Native token sign-in error, falling back:", err);
+                    if (typeof window.__skFallbackPopupGoogleSignIn === "function") {
+                        window.__skFallbackPopupGoogleSignIn($safeEmail);
+                    }
+                }
+            })();
+        """.trimIndent()
+        mainWebView?.evaluateJavascript(js, null)
+    }
+
+    private fun notifyWebGoogleAuthCancelled(reason: String) {
+        val safeReason = JSONObject.quote(reason)
+        val js = """
+            (function() {
+                const btn = document.querySelector("button.auth-submit");
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = "Continue with Google";
+                }
+                if ($safeReason && window.SilentKeyNative) {
+                    window.SilentKeyNative.showToast($safeReason);
+                }
+            })();
+        """.trimIndent()
+        mainWebView?.evaluateJavascript(js, null)
+    }
+
+    private fun notifyWebGoogleAuthFallback(emailHint: String) {
+        val safeEmail = JSONObject.quote(emailHint)
+        val js = """
+            (function() {
+                if (typeof window.__skFallbackPopupGoogleSignIn === "function") {
+                    window.__skFallbackPopupGoogleSignIn($safeEmail);
+                }
+            })();
+        """.trimIndent()
+        mainWebView?.evaluateJavascript(js, null)
+    }
+
     @Composable
     private fun MixedNativeAppScreen(initialUrl: String) {
         Box(
@@ -203,7 +360,6 @@ class MainActivity : ComponentActivity() {
                 .systemBarsPadding()
                 .imePadding()
         ) {
-            // 1. Hardware-Accelerated WebView Layer
             AndroidView(
                 modifier = Modifier
                     .fillMaxSize()
@@ -221,7 +377,6 @@ class MainActivity : ComponentActivity() {
                 }
             )
 
-            // 2. Native Offline Connection Recovery Layer (#0f1115)
             AnimatedVisibility(
                 visible = isOfflineError,
                 enter = fadeIn(),
@@ -244,7 +399,6 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            // 3. Native Dark Splash Screen Layer (#0f1115 + /assets/brand/silent-key-mark-160.png)
             AnimatedVisibility(
                 visible = isSplashVisible,
                 enter = fadeIn(),
@@ -253,7 +407,6 @@ class MainActivity : ComponentActivity() {
                 NativeDarkSplashScreen()
             }
 
-            // 4. Native Google Sign-In Popup Modal Dialog (Prevents WebView 403 & preserves opener session)
             oauthPopupWebView?.let { popupWv ->
                 Dialog(
                     onDismissRequest = { closeOauthPopup() },
@@ -409,7 +562,6 @@ class MainActivity : ComponentActivity() {
             )
             setBackgroundColor(android.graphics.Color.parseColor("#0F1115"))
 
-            // Enable 1st and 3rd party cookies so Firebase Auth & Firestore persistence work seamlessly
             val cookieManager = CookieManager.getInstance()
             cookieManager.setAcceptCookie(true)
             cookieManager.setAcceptThirdPartyCookies(this, true)
@@ -427,21 +579,17 @@ class MainActivity : ComponentActivity() {
                 cacheMode = WebSettings.LOAD_DEFAULT
                 setSupportZoom(false)
 
-                // Strip "; wv" and "Version/4.0" so Google OAuth never blocks with 403 disallowed_useragent,
-                // while appending SilentKeyAPK/1.0.0 for standalone native detection
                 val cleanChromeUa = userAgentString
                     .replace("; wv)", ")")
                     .replace(Regex("Version/\\d+\\.\\d+\\s+"), "")
                 userAgentString = "$cleanChromeUa SilentKeyAPK/$APP_VERSION (Android; Standalone)"
             }
 
-            // Register Native JavaScript Interfaces BEFORE any URL loads (available at T=0)
             val bridge = SilentKeyNativeBridge(context)
             addJavascriptInterface(bridge, "SilentKeyNative")
             addJavascriptInterface(bridge, "AndroidBridge")
             addJavascriptInterface(bridge, "Android")
 
-            // Handle file downloads (e.g. exported keys or media)
             setDownloadListener(DownloadListener { url, _, _, _, _ ->
                 try {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -497,12 +645,10 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    // Keep Silent Key domains & Firebase Google Auth flows inside our managed WebView
                     if (isInternalOrAuthHost(host)) {
                         return false
                     }
 
-                    // External links (e.g. TwinCraft sponsor ads, external websites) open in system browser
                     return try {
                         startActivity(Intent(Intent.ACTION_VIEW, uri))
                         true
@@ -520,7 +666,6 @@ class MainActivity : ComponentActivity() {
     private fun createCustomWebChromeClient(): WebChromeClient {
         return object : WebChromeClient() {
 
-            // Bridge WebRTC getUserMedia({ audio: true, video: true }) to Android Hardware Permissions
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
                 val resources = request.resources
@@ -551,7 +696,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Handle <input type="file"> for photo uploads & voice files
             override fun onShowFileChooser(
                 webView: WebView?,
                 filePathCallback: ValueCallback<Array<Uri>>?,
@@ -578,7 +722,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // Support Firebase signInWithPopup() via a child WebView sharing cookies & window.opener
             override fun onCreateWindow(
                 view: WebView?,
                 isDialog: Boolean,
@@ -619,7 +762,6 @@ class MainActivity : ComponentActivity() {
                         ): Boolean {
                             val u = req?.url ?: return false
                             val h = u.host?.lowercase() ?: ""
-                            // If user clicked an external sponsor ad target=_blank link, open in external browser
                             if (!isInternalOrAuthHost(h)) {
                                 try {
                                     startActivity(Intent(Intent.ACTION_VIEW, u))
@@ -667,18 +809,11 @@ class MainActivity : ComponentActivity() {
             host.endsWith(".gstatic.com")
     }
 
-    /**
-     * Injects:
-     * 1. Standalone PWA + Native APK detection (`📲 Mobile Application (Android APK)`)
-     * 2. Real-time Ad Target Platform Controller ("website" vs "mobile" vs "both")
-     * 3. Admin Panel Target Platform selector (Website Only / Mobile APK Only / Both)
-     */
     private fun injectStandaloneAndAdControlBridge(view: WebView?) {
         val currentLocalTarget = prefs.getString(KEY_AD_TARGET_MODE, "both") ?: "both"
         val script = """
             (function() {
                 try {
-                    // 1. Native Standalone & Placement Flags
                     window.isNativeApp = true;
                     window.isSilentKeyNative = true;
                     window.isApk = true;
@@ -688,7 +823,6 @@ class MainActivity : ComponentActivity() {
                     window.SILENT_KEY_AD_PLACEMENT = '$AD_PLACEMENT_LABEL';
                     window.__SILENT_KEY_NATIVE_TARGET_DEFAULT__ = '$currentLocalTarget';
 
-                    // Shim navigator.standalone & Capacitor for universal wrapper detection
                     try {
                         Object.defineProperty(window.navigator, 'standalone', {
                             get: function() { return true; },
@@ -705,7 +839,6 @@ class MainActivity : ComponentActivity() {
                         };
                     }
 
-                    // Shim window.matchMedia so '(display-mode: standalone)' always matches in APK
                     if (!window.__skMatchMediaShimmed && window.matchMedia) {
                         window.__skMatchMediaShimmed = true;
                         const origMatchMedia = window.matchMedia.bind(window);
@@ -736,8 +869,42 @@ class MainActivity : ComponentActivity() {
                         document.documentElement.setAttribute('data-ad-placement', '$AD_PLACEMENT_LABEL');
                     }
 
-                    // 2. Advertisement Platform Targeting Enforcement Engine
-                    // Evaluates whether an ad is set to "website", "mobile", or "both"
+                    // Intercept "Continue with Google" (.auth-submit) to open the Native Android Device Account Picker
+                    window.__skFallbackPopupGoogleSignIn = async function(emailHint) {
+                        try {
+                            const authMod = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js");
+                            const auth = authMod.getAuth();
+                            const provider = new authMod.GoogleAuthProvider();
+                            if (emailHint) {
+                                provider.setCustomParameters({ login_hint: emailHint, prompt: "select_account" });
+                            } else {
+                                provider.setCustomParameters({ prompt: "select_account" });
+                            }
+                            await authMod.signInWithPopup(auth, provider);
+                        } catch (e) {
+                            const btn = document.querySelector("button.auth-submit");
+                            if (btn) {
+                                btn.disabled = false;
+                                btn.textContent = "Continue with Google";
+                            }
+                        }
+                    };
+
+                    if (!window.__skGoogleAuthInterceptorAttached) {
+                        window.__skGoogleAuthInterceptorAttached = true;
+                        document.addEventListener('click', function(e) {
+                            const btn = e.target && e.target.closest ? e.target.closest('button.auth-submit') : null;
+                            if (btn && window.SilentKeyNative && typeof window.SilentKeyNative.signInWithDeviceGoogleAccount === 'function') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                btn.disabled = true;
+                                btn.textContent = 'Opening Google Accounts…';
+                                window.SilentKeyNative.signInWithDeviceGoogleAccount();
+                            }
+                        }, true);
+                    }
+
+                    // Advertisement Platform Targeting Enforcement Engine
                     window.__skEvaluateAdTarget = function(targetPlatform, adEnabled) {
                         const norm = String(targetPlatform || 'both').toLowerCase().trim();
                         const isBoth = (norm === 'both' || norm.includes('both'));
@@ -748,7 +915,6 @@ class MainActivity : ComponentActivity() {
                             norm.includes('only website') ||
                             norm.includes('website only')
                         );
-                        // Inside Android APK: allow ads if target is "mobile" or "both" (and adEnabled !== false)
                         const shouldShowOnMobileApk = (adEnabled !== false) && !isWebsiteOnly;
 
                         let styleEl = document.getElementById('sk-native-ad-shield');
@@ -760,7 +926,7 @@ class MainActivity : ComponentActivity() {
                             if (!styleEl && document.head) {
                                 styleEl = document.createElement('style');
                                 styleEl.id = 'sk-native-ad-shield';
-                                styleEl.textContent = '.timed-ad-overlay, .sidebar-ad-card, .sidebar-ad-slot, [data-twincraft-ad], .twincraft-ad-slot { display: none !important; }';
+                                styleEl.textContent = '.timed-ad-overlay, .sidebar-ad-card, .sidebar-ad-slot, .sidebar-ad-container, .sk-live-ad-sidebar-card, .sk-live-ad-banner-card, [data-twincraft-ad], .twincraft-ad-slot { display: none !important; }';
                                 document.head.appendChild(styleEl);
                             }
                         } else {
@@ -775,7 +941,6 @@ class MainActivity : ComponentActivity() {
                         return shouldShowOnMobileApk;
                     };
 
-                    // Sync ad targeting from Firestore REST endpoint & native storage
                     window.__skSyncFirestoreAdControl = function() {
                         fetch('https://firestore.googleapis.com/v1/projects/silent-key-a92a9/databases/(default)/documents/advertisements/twincraft', {
                             method: 'GET',
@@ -809,59 +974,6 @@ class MainActivity : ComponentActivity() {
                         });
                         setInterval(window.__skSyncFirestoreAdControl, 15000);
                     }
-
-                    // 3. Admin Panel Enhancement: Inject Target Platform Selector (Website Only / Mobile Only / Both)
-                    // if the Admin opens the Create/Edit Advertisement modal
-                    if (!window.__skAdminObserverAttached && typeof MutationObserver !== 'undefined') {
-                        window.__skAdminObserverAttached = true;
-                        const observer = new MutationObserver(function() {
-                            const modal = document.querySelector('.admin-ad-modal');
-                            if (modal && !modal.querySelector('#form-ad-target-platform') && !modal.querySelector('#sk-admin-target-platform-group')) {
-                                const intervalInput = modal.querySelector('#form-ad-interval');
-                                const parentRow = intervalInput ? intervalInput.closest('.admin-form-row') : null;
-                                if (parentRow && parentRow.parentNode) {
-                                    const currentTarget = window.__skCurrentAdTarget ||
-                                        (window.SilentKeyNative ? window.SilentKeyNative.getAdTargetMode() : 'both');
-                                    const wrapper = document.createElement('div');
-                                    wrapper.id = 'sk-admin-target-platform-group';
-                                    wrapper.className = 'admin-form-group';
-                                    wrapper.style.marginTop = '12px';
-                                    wrapper.innerHTML = '<label for="form-ad-target-platform" style="display:block;margin-bottom:6px;font-weight:600;color:#f0f6fc;">Target Platform / Placement *</label>' +
-                                        '<select id="form-ad-target-platform" style="width:100%;padding:10px 12px;border-radius:8px;background:#0f1115;border:1px solid #30363d;color:#f0f6fc;font-size:0.92rem;">' +
-                                        '<option value="both">🌍 Both (Website &amp; 📲 Mobile Application APK)</option>' +
-                                        '<option value="mobile">📲 Only Mobile Application (Android APK)</option>' +
-                                        '<option value="website">🌐 Only Website (Desktop &amp; Mobile Web Browsers)</option>' +
-                                        '</select>' +
-                                        '<span class="admin-field-hint" style="display:block;margin-top:4px;font-size:0.8rem;color:#8b949e;">Controls whether this campaign displays on the Website only, inside the Android APK only, or on both platforms.</span>';
-                                    parentRow.parentNode.insertBefore(wrapper, parentRow.nextSibling);
-
-                                    const selectEl = wrapper.querySelector('#form-ad-target-platform');
-                                    if (selectEl) {
-                                        const norm = String(currentTarget).toLowerCase();
-                                        if (norm.includes('mobile') || norm.includes('apk')) selectEl.value = 'mobile';
-                                        else if (norm.includes('web')) selectEl.value = 'website';
-                                        else selectEl.value = 'both';
-
-                                        selectEl.addEventListener('change', function(e) {
-                                            const val = e.target.value;
-                                            window.__skCurrentAdTarget = val;
-                                            if (window.SilentKeyNative && window.SilentKeyNative.setAdTargetMode) {
-                                                window.SilentKeyNative.setAdTargetMode(val);
-                                            }
-                                            window.__skEvaluateAdTarget(val, true);
-                                        });
-                                    }
-                                }
-                            }
-                        });
-                        if (document.body) {
-                            observer.observe(document.body, { childList: true, subtree: true });
-                        } else {
-                            document.addEventListener('DOMContentLoaded', function() {
-                                if (document.body) observer.observe(document.body, { childList: true, subtree: true });
-                            });
-                        }
-                    }
                 } catch (err) {}
             })();
         """.trimIndent()
@@ -892,9 +1004,6 @@ class MainActivity : ComponentActivity() {
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 
-    /**
-     * Native JavaScript Interface accessible via `window.SilentKeyNative`, `window.AndroidBridge`, and `window.Android`
-     */
     inner class SilentKeyNativeBridge(private val context: Context) {
 
         @JavascriptInterface
@@ -920,6 +1029,13 @@ class MainActivity : ComponentActivity() {
 
         @JavascriptInterface
         fun getWebVersion(): String = WEB_VERSION
+
+        @JavascriptInterface
+        fun signInWithDeviceGoogleAccount() {
+            runOnUiThread {
+                launchNativeDeviceGoogleSignIn()
+            }
+        }
 
         @JavascriptInterface
         fun getAdTargetMode(): String {
