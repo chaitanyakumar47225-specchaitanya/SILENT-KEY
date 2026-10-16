@@ -1,8 +1,6 @@
 package `in`.silentkey.app
 
 import android.Manifest
-import android.accounts.Account
-import android.accounts.AccountManager
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -13,7 +11,6 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
-import android.os.Message
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
@@ -38,14 +35,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -55,7 +49,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -71,8 +64,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import `in`.silentkey.app.ui.theme.SilentKeyBg
@@ -87,12 +78,12 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val APP_VERSION = "1.3.4"
-        const val WEB_VERSION = "8.5.7"
+        const val WEB_VERSION = "8.5.4"
         const val AD_PLACEMENT_LABEL = "📲 Mobile Application (Android APK)"
         const val DEFAULT_URL = "https://silent-key.in/app.html"
+        const val EXTERNAL_BROWSER_AUTH_URL = "https://silent-key.in/login?apk_auth=1"
         const val PREFS_NAME = "silent_key_native_prefs"
         const val KEY_AD_TARGET_MODE = "ad_target_mode"
-        const val GOOGLE_OAUTH_SCOPE = "oauth2:https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile"
     }
 
     private var mainWebView: WebView? = null
@@ -100,45 +91,14 @@ class MainActivity : ComponentActivity() {
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private lateinit var prefs: SharedPreferences
 
-    // Reactive UI state for Mixed Native Jetpack Compose layers
+    // Holds OAuth (idToken, accessToken) returned via silentkey://auth from the phone's Default Browser
+    private var pendingBrowserOAuthTokens: Pair<String, String>? = null
+
     private var isSplashVisible by mutableStateOf(true)
     private var isOfflineError by mutableStateOf(false)
-    private var oauthPopupWebView by mutableStateOf<WebView?>(null)
     private var adTargetModeState by mutableStateOf("both")
 
-    // 1. Native Android Device Google Account Picker Launcher
-    // Shows the Google accounts ALREADY logged into the phone without asking for email/password
-    private val googleAccountPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK && result.data != null) {
-            val accountName = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-            val accountType = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_TYPE) ?: "com.google"
-            if (!accountName.isNullOrBlank()) {
-                requestDeviceGoogleOAuthToken(Account(accountName, accountType))
-            } else {
-                notifyWebGoogleAuthCancelled("No account selected.")
-            }
-        } else {
-            notifyWebGoogleAuthCancelled("")
-        }
-    }
-
-    // Launcher if Android OS requires a one-time consent approval for the chosen device account
-    private var pendingConsentAccount: Account? = null
-    private val googleAuthConsentLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val acct = pendingConsentAccount
-        pendingConsentAccount = null
-        if (result.resultCode == RESULT_OK && acct != null) {
-            requestDeviceGoogleOAuthToken(acct)
-        } else {
-            notifyWebGoogleAuthCancelled("Google sign-in permission was not granted.")
-        }
-    }
-
-    // 2. Runtime permission launcher for Hardware Microphone (RECORD_AUDIO) & Camera (CAMERA)
+    // Runtime permission launcher for Hardware Microphone (RECORD_AUDIO) & Camera (CAMERA)
     private val mediaPermissionsLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -167,7 +127,7 @@ class MainActivity : ComponentActivity() {
         pendingWebPermissionRequest = null
     }
 
-    // 3. File & Photo Capture Chooser (<input type="file" accept="image/*,audio/*">)
+    // File & Photo Capture Chooser (<input type="file" accept="image/*,audio/*">)
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -202,12 +162,11 @@ class MainActivity : ComponentActivity() {
 
         ensureHardwareMediaPermissions()
 
+        // Check if activity was launched or resumed via silentkey://auth?idToken=...&accessToken=...
+        handleIncomingAuthIntent(intent)
+
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (oauthPopupWebView != null) {
-                    closeOauthPopup()
-                    return
-                }
                 val wv = mainWebView
                 if (wv != null && wv.canGoBack()) {
                     wv.goBack()
@@ -218,147 +177,129 @@ class MainActivity : ComponentActivity() {
             }
         })
 
-        val initialUrl = intent?.dataString ?: DEFAULT_URL
-
         setContent {
             SilentKeyTheme {
-                MixedNativeAppScreen(initialUrl = initialUrl)
+                MixedNativeAppScreen(initialUrl = DEFAULT_URL)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingAuthIntent(intent)
+    }
+
+    /**
+     * Captures the OAuth tokens returned from the phone's Default Browser via silentkey://auth?idToken=...&accessToken=...
+     */
+    private fun handleIncomingAuthIntent(incomingIntent: Intent?) {
+        val uri = incomingIntent?.data ?: return
+        if (uri.scheme?.lowercase() == "silentkey" && uri.host?.lowercase() == "auth") {
+            val idToken = uri.getQueryParameter("idToken") ?: ""
+            val accessToken = uri.getQueryParameter("accessToken") ?: ""
+            if (idToken.isNotEmpty() || accessToken.isNotEmpty()) {
+                pendingBrowserOAuthTokens = Pair(idToken, accessToken)
+                Toast.makeText(this, "Signing in to Silent Key…", Toast.LENGTH_SHORT).show()
+                mainWebView?.let { wv ->
+                    deliverBrowserOAuthTokensToFirebase(wv, idToken, accessToken)
+                }
             }
         }
     }
 
     /**
-     * Opens the native Android system Google Account chooser listing all accounts already signed in on the phone.
+     * Opens the mobile device's Default External Browser (Chrome, Brave, Mi Browser, Samsung Internet, etc.)
+     * where the user's Google accounts are already logged in, avoiding any password prompt.
      */
-    private fun launchNativeDeviceGoogleSignIn() {
+    private fun openDefaultBrowserForGoogleSignIn() {
         try {
-            val chooseIntent = AccountManager.newChooseAccountIntent(
-                null,
-                null,
-                arrayOf("com.google"),
-                null,
-                null,
-                null,
-                null
+            val authUri = Uri.parse(EXTERNAL_BROWSER_AUTH_URL)
+            val browserIntent = Intent(Intent.ACTION_VIEW, authUri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+
+            // Detect the user's installed external browser package so it always opens in the browser
+            val probeIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
+            val resolveList = packageManager.queryIntentActivities(probeIntent, PackageManager.MATCH_ALL)
+            val preferredBrowsers = listOf(
+                "com.android.chrome",
+                "com.brave.browser",
+                "com.mi.globalbrowser",
+                "com.sec.android.app.sbrowser",
+                "org.mozilla.firefox",
+                "com.microsoft.emmx",
+                "com.opera.browser"
             )
-            googleAccountPickerLauncher.launch(chooseIntent)
+
+            var chosenPackage: String? = null
+            for (pkg in preferredBrowsers) {
+                if (resolveList.any { it.activityInfo?.packageName == pkg }) {
+                    chosenPackage = pkg
+                    break
+                }
+            }
+            if (chosenPackage == null) {
+                chosenPackage = resolveList.firstOrNull {
+                    val pkg = it.activityInfo?.packageName ?: ""
+                    pkg.isNotEmpty() && pkg != packageName
+                }?.activityInfo?.packageName
+            }
+
+            if (chosenPackage != null) {
+                browserIntent.setPackage(chosenPackage)
+            }
+
+            startActivity(browserIntent)
         } catch (e: Exception) {
-            notifyWebGoogleAuthFallback("")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(EXTERNAL_BROWSER_AUTH_URL)))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Could not open default browser.", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     /**
-     * Requests a fresh OAuth2 access_token directly from the Android OS AccountManager for the chosen Google account,
-     * then signs straight into Firebase Auth inside the WebView via GoogleAuthProvider.credential(null, accessToken).
+     * Signs into Firebase inside the APK's WebView using the (idToken, accessToken) returned from the Default Browser.
      */
-        private fun requestDeviceGoogleOAuthToken(account: Account) {
-        val am = AccountManager.get(this@MainActivity)
-        // Step 1: Use Activity overload so Android OS / Google Play Services handles consent natively
-        am.getAuthToken(
-            account,
-            GOOGLE_OAUTH_SCOPE,
-            null,
-            this@MainActivity,
-            { firstFuture ->
-                Thread {
-                    try {
-                        val firstBundle = firstFuture.result
-                        val firstToken = firstBundle.getString(AccountManager.KEY_AUTHTOKEN)
-                        if (!firstToken.isNullOrEmpty()) {
-                            // Invalidate once so we always get a fresh 1-hour OAuth2 access_token
-                            am.invalidateAuthToken(account.type, firstToken)
-                            am.getAuthToken(
-                                account,
-                                GOOGLE_OAUTH_SCOPE,
-                                null,
-                                this@MainActivity,
-                                { secondFuture ->
-                                    Thread {
-                                        try {
-                                            val secondBundle = secondFuture.result
-                                            val freshToken = secondBundle.getString(AccountManager.KEY_AUTHTOKEN)
-                                            if (!freshToken.isNullOrEmpty()) {
-                                                runOnUiThread {
-                                                    deliverGoogleAccessTokenToFirebase(freshToken, account.name)
-                                                }
-                                            } else {
-                                                runOnUiThread {
-                                                    deliverGoogleAccessTokenToFirebase(firstToken, account.name)
-                                                }
-                                            }
-                                        } catch (e: Exception) {
-                                            runOnUiThread {
-                                                deliverGoogleAccessTokenToFirebase(firstToken, account.name)
-                                            }
-                                        }
-                                    }.start()
-                                },
-                                null
-                            )
-                        } else {
-                            runOnUiThread {
-                                notifyWebGoogleAuthFallback(account.name)
-                            }
-                        }
-                    } catch (e: Exception) {
-                        runOnUiThread {
-                            notifyWebGoogleAuthFallback(account.name)
-                        }
-                    }
-                }.start()
-            },
-            null
-        )
-    }
-
-    private fun deliverGoogleAccessTokenToFirebase(accessToken: String, email: String) {
-        val safeToken = JSONObject.quote(accessToken)
-        val safeEmail = JSONObject.quote(email)
+    private fun deliverBrowserOAuthTokensToFirebase(view: WebView?, idToken: String, accessToken: String) {
+        val safeIdToken = JSONObject.quote(idToken)
+        val safeAccessToken = JSONObject.quote(accessToken)
         val js = """
             (async function() {
                 try {
+                    const btn = document.querySelector("button.auth-submit");
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = "Opening your chats…";
+                    }
                     const authMod = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js");
                     const auth = authMod.getAuth();
-                    const cred = authMod.GoogleAuthProvider.credential(null, $safeToken);
-                    await authMod.signInWithCredential(auth, cred);
+                    const idTok = $safeIdToken || null;
+                    const accTok = $safeAccessToken || null;
+                    const cred = authMod.GoogleAuthProvider.credential(idTok, accTok);
+                    const res = await authMod.signInWithCredential(auth, cred);
+                    if (res && res.user && window.SilentKeyNative) {
+                        window.SilentKeyNative.clearPendingAuthTokens();
+                    }
+                    setTimeout(function() {
+                        if (window.location.pathname === "/login" || window.location.pathname === "/app.html") {
+                            window.location.href = "/chat";
+                        }
+                    }, 1200);
                 } catch (err) {
-                    console.error("Native token sign-in error, falling back:", err);
-                    if (typeof window.__skFallbackPopupGoogleSignIn === "function") {
-                        window.__skFallbackPopupGoogleSignIn($safeEmail);
+                    console.error("Browser token sign-in error:", err);
+                    const btn = document.querySelector("button.auth-submit");
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = "Continue with Google";
                     }
                 }
             })();
         """.trimIndent()
-        mainWebView?.evaluateJavascript(js, null)
-    }
-
-    private fun notifyWebGoogleAuthCancelled(reason: String) {
-        val safeReason = JSONObject.quote(reason)
-        val js = """
-            (function() {
-                const btn = document.querySelector("button.auth-submit");
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = "Continue with Google";
-                }
-                if ($safeReason && window.SilentKeyNative) {
-                    window.SilentKeyNative.showToast($safeReason);
-                }
-            })();
-        """.trimIndent()
-        mainWebView?.evaluateJavascript(js, null)
-    }
-
-    private fun notifyWebGoogleAuthFallback(emailHint: String) {
-        val safeEmail = JSONObject.quote(emailHint)
-        val js = """
-            (function() {
-                if (typeof window.__skFallbackPopupGoogleSignIn === "function") {
-                    window.__skFallbackPopupGoogleSignIn($safeEmail);
-                }
-            })();
-        """.trimIndent()
-        mainWebView?.evaluateJavascript(js, null)
+        view?.evaluateJavascript(js, null)
     }
 
     @Composable
@@ -415,55 +356,6 @@ class MainActivity : ComponentActivity() {
                 exit = fadeOut()
             ) {
                 NativeDarkSplashScreen()
-            }
-
-            oauthPopupWebView?.let { popupWv ->
-                Dialog(
-                    onDismissRequest = { closeOauthPopup() },
-                    properties = DialogProperties(
-                        usePlatformDefaultWidth = false,
-                        dismissOnBackPress = true,
-                        dismissOnClickOutside = false
-                    )
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(1.dp, Color(0xFF30363D), RoundedCornerShape(16.dp)),
-                        color = SilentKeyBg
-                    ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(SilentKeySurface)
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Google Sign-In • Silent Key",
-                                    color = SilentKeyText,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = "✕ Close",
-                                    color = SilentKeyPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.clickable { closeOauthPopup() }
-                                )
-                            }
-                            AndroidView(
-                                modifier = Modifier.fillMaxSize(),
-                                factory = { popupWv }
-                            )
-                        }
-                    }
-                }
             }
         }
     }
@@ -580,8 +472,6 @@ class MainActivity : ComponentActivity() {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 databaseEnabled = true
-                javaScriptCanOpenWindowsAutomatically = true
-                setSupportMultipleWindows(true)
                 mediaPlaybackRequiresUserGesture = false
                 allowFileAccess = false
                 allowContentAccess = true
@@ -624,6 +514,11 @@ class MainActivity : ComponentActivity() {
                     injectStandaloneAndAdControlBridge(view)
                     CookieManager.getInstance().flush()
                     isSplashVisible = false
+
+                    // If we returned from the Default Browser with OAuth tokens, sign in immediately
+                    pendingBrowserOAuthTokens?.let { (idTok, accTok) ->
+                        deliverBrowserOAuthTokensToFirebase(view, idTok, accTok)
+                    }
                 }
 
                 override fun onReceivedError(
@@ -646,6 +541,11 @@ class MainActivity : ComponentActivity() {
                     val scheme = uri.scheme?.lowercase() ?: ""
                     val host = uri.host?.lowercase() ?: ""
 
+                    if (scheme == "silentkey" && host == "auth") {
+                        handleIncomingAuthIntent(Intent(Intent.ACTION_VIEW, uri))
+                        return true
+                    }
+
                     if (scheme == "mailto" || scheme == "tel") {
                         return try {
                             startActivity(Intent(Intent.ACTION_VIEW, uri))
@@ -655,7 +555,13 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
-                    if (isInternalOrAuthHost(host)) {
+                    // Route any direct accounts.google.com navigation to the phone's Default Browser
+                    if (host == "accounts.google.com") {
+                        openDefaultBrowserForGoogleSignIn()
+                        return true
+                    }
+
+                    if (host == "silent-key.in" || host.endsWith(".silent-key.in") || host == "silent-key.netlify.app") {
                         return false
                     }
 
@@ -731,91 +637,7 @@ class MainActivity : ComponentActivity() {
                     false
                 }
             }
-
-            override fun onCreateWindow(
-                view: WebView?,
-                isDialog: Boolean,
-                isUserGesture: Boolean,
-                resultMsg: Message?
-            ): Boolean {
-                val context = view?.context ?: return false
-                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
-
-                val popup = WebView(context).apply {
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                    )
-                    setBackgroundColor(android.graphics.Color.parseColor("#0F1115"))
-
-                    val cm = CookieManager.getInstance()
-                    cm.setAcceptCookie(true)
-                    cm.setAcceptThirdPartyCookies(this, true)
-
-                    settings.apply {
-                        javaScriptEnabled = true
-                        domStorageEnabled = true
-                        databaseEnabled = true
-                        javaScriptCanOpenWindowsAutomatically = true
-                        setSupportMultipleWindows(true)
-                        mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                        // Use Firefox Android UA in OAuth popup so Chromium omits Sec-CH-UA: "Android WebView" client hints
-                        // that trigger Google's "This browser or app may not be secure" block
-                        userAgentString = "Mozilla/5.0 (Android 14; Mobile; rv:132.0) Gecko/132.0 Firefox/132.0"
-                    }
-
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(
-                            v: WebView?,
-                            req: WebResourceRequest?
-                        ): Boolean {
-                            val u = req?.url ?: return false
-                            val h = u.host?.lowercase() ?: ""
-                            if (!isInternalOrAuthHost(h)) {
-                                try {
-                                    startActivity(Intent(Intent.ACTION_VIEW, u))
-                                } catch (_: Exception) {}
-                                closeOauthPopup()
-                                return true
-                            }
-                            return false
-                        }
-                    }
-
-                    webChromeClient = object : WebChromeClient() {
-                        override fun onCloseWindow(window: WebView?) {
-                            closeOauthPopup()
-                        }
-                    }
-                }
-
-                oauthPopupWebView = popup
-                transport.webView = popup
-                resultMsg.sendToTarget()
-                return true
-            }
-
-            override fun onCloseWindow(window: WebView?) {
-                closeOauthPopup()
-            }
         }
-    }
-
-    private fun closeOauthPopup() {
-        oauthPopupWebView?.destroy()
-        oauthPopupWebView = null
-    }
-
-    private fun isInternalOrAuthHost(host: String): Boolean {
-        return host == "silent-key.in" ||
-            host.endsWith(".silent-key.in") ||
-            host == "silent-key.netlify.app" ||
-            host.endsWith(".firebaseapp.com") ||
-            host.endsWith(".web.app") ||
-            host == "accounts.google.com" ||
-            host.endsWith(".google.com") ||
-            host.endsWith(".googleapis.com") ||
-            host.endsWith(".gstatic.com")
     }
 
     private fun injectStandaloneAndAdControlBridge(view: WebView?) {
@@ -878,27 +700,7 @@ class MainActivity : ComponentActivity() {
                         document.documentElement.setAttribute('data-ad-placement', '$AD_PLACEMENT_LABEL');
                     }
 
-                    // Intercept "Continue with Google" (.auth-submit) to open the Native Android Device Account Picker
-                    window.__skFallbackPopupGoogleSignIn = async function(emailHint) {
-                        try {
-                            const authMod = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js");
-                            const auth = authMod.getAuth();
-                            const provider = new authMod.GoogleAuthProvider();
-                            if (emailHint) {
-                                provider.setCustomParameters({ login_hint: emailHint, prompt: "select_account" });
-                            } else {
-                                provider.setCustomParameters({ prompt: "select_account" });
-                            }
-                            await authMod.signInWithPopup(auth, provider);
-                        } catch (e) {
-                            const btn = document.querySelector("button.auth-submit");
-                            if (btn) {
-                                btn.disabled = false;
-                                btn.textContent = "Continue with Google";
-                            }
-                        }
-                    };
-
+                    // Intercept "Continue with Google" (.auth-submit) inside APK to open the phone's Default Browser
                     if (!window.__skGoogleAuthInterceptorAttached) {
                         window.__skGoogleAuthInterceptorAttached = true;
                         document.addEventListener('click', function(e) {
@@ -906,8 +708,13 @@ class MainActivity : ComponentActivity() {
                             if (btn && window.SilentKeyNative && typeof window.SilentKeyNative.signInWithDeviceGoogleAccount === 'function') {
                                 e.preventDefault();
                                 e.stopPropagation();
-                                btn.disabled = true;
-                                btn.textContent = 'Opening Google Accounts…';
+                                btn.textContent = 'Continuing in Browser…';
+                                setTimeout(function() {
+                                    if (btn) {
+                                        btn.disabled = false;
+                                        btn.textContent = 'Continue with Google';
+                                    }
+                                }, 4000);
                                 window.SilentKeyNative.signInWithDeviceGoogleAccount();
                             }
                         }, true);
@@ -1042,8 +849,20 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun signInWithDeviceGoogleAccount() {
             runOnUiThread {
-                launchNativeDeviceGoogleSignIn()
+                openDefaultBrowserForGoogleSignIn()
             }
+        }
+
+        @JavascriptInterface
+        fun openDefaultBrowserLogin() {
+            runOnUiThread {
+                openDefaultBrowserForGoogleSignIn()
+            }
+        }
+
+        @JavascriptInterface
+        fun clearPendingAuthTokens() {
+            pendingBrowserOAuthTokens = null
         }
 
         @JavascriptInterface
@@ -1092,6 +911,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         mainWebView?.onResume()
+        pendingBrowserOAuthTokens?.let { (idTok, accTok) ->
+            mainWebView?.let { wv ->
+                deliverBrowserOAuthTokensToFirebase(wv, idTok, accTok)
+            }
+        }
     }
 
     override fun onPause() {
@@ -1101,7 +925,6 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        closeOauthPopup()
         mainWebView?.destroy()
         mainWebView = null
         super.onDestroy()
