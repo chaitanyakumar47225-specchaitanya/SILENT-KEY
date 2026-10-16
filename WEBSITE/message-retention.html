@@ -46,7 +46,7 @@
 <h2>Practical expectation</h2><p>Treat seven days as the normal in-app message lifetime, not as a forensic guarantee that every representation disappears globally at one exact millisecond. Users should keep their own copies of information they need and avoid sending information that cannot safely be copied.</p>
 <h2>Device clocks, offline state and delayed writes</h2><p>The interface compares timestamps with the device clock, while Firestore also supplies server timestamps for important records. A badly incorrect device clock, a tab that remains offline or a delayed synchronization can make local timing appear unusual. Refreshing after network recovery lets the application reconcile with Firestore, but it cannot guarantee that every device shows the change simultaneously.</p><p>Persistent browser caching may keep locally synchronized data for offline use. Signing out and clearing site data can remove local application state from a device, but server records remain governed by the service’s deletion process. Shared or public computers should not be treated as private merely because a message has expired in the main view.</p><section class="section" aria-label="Sponsored advertisement">
 <div class="section-head" style="margin-bottom:16px;"><span class="eyebrow" style="border-color:rgba(99,102,241,0.3);background:rgba(99,102,241,0.1);color:#818cf8;">Sponsored Partner</span><h2>Workspace &amp; Creator Essentials</h2><p>Discover minimalist mechanical keyboards, artisan keycaps, and ergonomic desk accessories from our partner TwinCraft.</p></div>
-<div class="twincraft-ad-slot" data-twincraft-ad style="display:none;">
+<div class="twincraft-ad-slot" data-twincraft-ad>
 <a class="twincraft-ad-link" href="https://twincraft.netlify.app/" target="_blank" rel="noopener noreferrer sponsored" aria-label="Sponsored advertisement by TwinCraft: Custom Keyboards and Minimalist Workspace Gear">
 <div class="twincraft-ad-header">
 <span class="twincraft-ad-badge">Sponsored</span>
@@ -55,7 +55,7 @@
 </div>
 <div class="twincraft-ad-body">
 <div class="twincraft-ad-media-container">
-<video class="twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_video.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+<img class="twincraft-ad-image" src="/assets/advertisements/twincraft/twincraft_product_01.jpg" alt="TwinCraft Horizon 75 — CNC Aluminum Custom Mechanical Keyboard" width="1200" height="675" loading="lazy" decoding="async"/>
 </div>
 <div class="twincraft-ad-details">
 <div class="twincraft-ad-kicker">Custom Mechanical Keyboard</div>
@@ -72,7 +72,7 @@
 </section>
 </article></main>
 <footer class="site-footer"><div class="footer-wrap">
-<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around temporary messages, user controls and clear limits. It is not presented as end-to-end encrypted.</div></div>
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
 <div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
 <div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
 </div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer>
