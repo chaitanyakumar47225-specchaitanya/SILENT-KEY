@@ -16,7 +16,7 @@ for = "/*"
   X-Frame-Options = "DENY"
   X-Content-Type-Options = "nosniff"
   Referrer-Policy = "strict-origin-when-cross-origin"
-  Permissions-Policy = "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()"
+  Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
   X-Permitted-Cross-Domain-Policies = "none"
 
 [[headers]]

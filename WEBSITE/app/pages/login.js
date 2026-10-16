@@ -3,9 +3,9 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import Toast from "../components/toast.js?v=8.7.0";
-import withTimeout from "../utils/withtimeout.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
 
 function friendlySignInMessage(error) {
     const code = String(error?.code || "");
@@ -32,11 +32,53 @@ function friendlySignInMessage(error) {
     return "Google sign-in failed. Please try again.";
 }
 
+function isApkBrowserHandoff() {
+    if (typeof window === "undefined") return false;
+    try {
+        const params = new URLSearchParams(window.location.search || "");
+        return params.get("apk_auth") === "1" || sessionStorage.getItem("silentkey_apk_auth") === "1";
+    } catch {
+        return false;
+    }
+}
+
+function buildApkReturnDeepLinks(idToken, accessToken) {
+    const q = `idToken=${encodeURIComponent(idToken || "")}&accessToken=${encodeURIComponent(accessToken || "")}`;
+    return {
+        intentUrl: `intent://auth?${q}#Intent;scheme=silentkey;package=in.silentkey.app;end`,
+        schemeUrl: `silentkey://auth?${q}`
+    };
+}
+
 export default function Login() {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
     const [toast, setToast] = useState(null);
     const [pendingConnect, setPendingConnect] = useState("");
+    const [apkReturnLinks, setApkReturnLinks] = useState(null);
+    const apkMode = isApkBrowserHandoff();
+
+    const handoffCredentialToApk = (result) => {
+        try {
+            const cred = GoogleAuthProvider.credentialFromResult(result);
+            const idToken = cred?.idToken || "";
+            const accessToken = cred?.accessToken || "";
+            if (idToken || accessToken) {
+                sessionStorage.removeItem("silentkey_apk_auth");
+                const links = buildApkReturnDeepLinks(idToken, accessToken);
+                setApkReturnLinks(links);
+                setLoading(false);
+                window.location.href = links.intentUrl;
+                setTimeout(() => {
+                    window.location.href = links.schemeUrl;
+                }, 450);
+                return true;
+            }
+        } catch (e) {
+            console.error("APK handoff extraction failed:", e);
+        }
+        return false;
+    };
 
     const routeAuthenticatedUser = async (firebaseUser) => {
         if (!firebaseUser?.uid) return;
@@ -50,20 +92,31 @@ export default function Login() {
             }
             navigate("/setup", { replace: true });
         } catch {
-            // If mobile network is still waking up after popup return, navigate to /chat and let App handle it
             navigate(`/chat${searchSuffix}`, { replace: true });
         }
     };
 
     useEffect(() => {
         try {
+            const params = new URLSearchParams(window.location.search || "");
+            if (params.get("apk_auth") === "1") {
+                sessionStorage.setItem("silentkey_apk_auth", "1");
+            }
+        } catch {}
+
+        try {
             import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js")
                 .then((m) => m.getRedirectResult && m.getRedirectResult(auth))
                 .then((res) => {
-                    if (res?.user) routeAuthenticatedUser(res.user);
+                    if (res?.user) {
+                        if (isApkBrowserHandoff() && handoffCredentialToApk(res)) {
+                            return;
+                        }
+                        routeAuthenticatedUser(res.user);
+                    }
                 })
                 .catch(() => {});
-        } catch (e) {}
+        } catch {}
 
         try {
             const params = new URLSearchParams(window.location.search);
@@ -76,9 +129,11 @@ export default function Login() {
                 const existing = sessionStorage.getItem("silentkey_pending_connect") || localStorage.getItem("silentkey_pending_connect") || "";
                 if (existing) setPendingConnect(existing);
             }
-        } catch (e) {}
+        } catch {}
 
         const unsub = onAuthStateChanged(auth, (u) => {
+            // In apk_auth mode inside the external browser, wait for GoogleAuthProvider credential handoff
+            if (isApkBrowserHandoff()) return;
             if (u?.uid) {
                 routeAuthenticatedUser(u);
             }
@@ -90,15 +145,28 @@ export default function Login() {
         if (loading)
             return;
 
+        // If user is inside the Android APK, open the phone's Default Browser where Google accounts are already logged in
+        if (typeof window !== "undefined" && window.SilentKeyNative && typeof window.SilentKeyNative.signInWithDeviceGoogleAccount === "function") {
+            setLoading(true);
+            setToast({ type: "info", message: "Opening your default browser to select your Google account…" });
+            window.SilentKeyNative.signInWithDeviceGoogleAccount();
+            setTimeout(() => setLoading(false), 3500);
+            return;
+        }
+
         setLoading(true);
         setToast(null);
 
         const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
         const signInPromise = signInWithPopup(auth, provider);
 
         withTimeout(signInPromise, 60000, "Google sign-in")
             .then(async (result) => {
                 if (result?.user) {
+                    if (isApkBrowserHandoff() && handoffCredentialToApk(result)) {
+                        return;
+                    }
                     await routeAuthenticatedUser(result.user);
                 }
             })
@@ -114,11 +182,9 @@ export default function Login() {
                         console.error("Redirect sign-in fallback failed:", redirErr);
                     }
                 }
-                if (code === "auth/popup-closed-by-user"
-                    || code === "auth/cancelled-popup-request") {
+                if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
                     console.info("Google sign-in did not complete:", code);
-                }
-                else {
+                } else {
                     console.error("Google sign-in failed:", error);
                 }
 
@@ -133,15 +199,27 @@ export default function Login() {
     return (_jsxs("div", { className: "auth-page", children: [
         _jsxs("div", { className: "auth-card", children: [
             _jsx("img", { className: "auth-brand-logo", src: "/assets/brand/silent-key-logo-web.png", alt: "Silent Key", width: "360", height: "240" }),
-            _jsx("div", { className: "auth-tagline", children: "Private SK-ID based temporary messaging" }),
+            _jsx("div", { className: "auth-tagline", children: apkMode ? "Select your Google Account to return to the Silent Key Android App" : "Private SK-ID based temporary messaging" }),
             pendingConnect && _jsxs("div", { style: { background: "rgba(59, 130, 246, 0.14)", border: "1px solid rgba(96, 165, 250, 0.4)", borderRadius: "8px", padding: "10px 14px", marginBottom: "14px", fontSize: "0.86rem", color: "#93c5fd", textAlign: "center" }, children: ["🔗 Direct chat invite ready: ", _jsx("strong", { style: { color: "#fff" }, children: pendingConnect }), ". Sign in with Google to connect automatically."] }),
-            _jsx("button", {
-                className: "auth-submit",
-                type: "button",
-                onClick: login,
-                disabled: loading,
-                children: loading ? "Opening your chats…" : "Continue with Google",
-            }),
+            apkReturnLinks ? (
+                _jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "10px", marginTop: "8px" }, children: [
+                    _jsx("a", {
+                        href: apkReturnLinks.intentUrl,
+                        className: "auth-submit",
+                        style: { display: "block", textAlign: "center", textDecoration: "none", background: "#238636" },
+                        children: "✓ Signed In! Return to Silent Key App →"
+                    }),
+                    _jsx("p", { className: "landing-note", children: "If your browser did not switch back automatically, tap the green button above to open the Silent Key app." })
+                ] })
+            ) : (
+                _jsx("button", {
+                    className: "auth-submit",
+                    type: "button",
+                    onClick: login,
+                    disabled: loading,
+                    children: loading ? "Opening Google Accounts…" : (apkMode ? "Select Google Account for App" : "Continue with Google"),
+                })
+            ),
             _jsx("p", { className: "landing-note", children: "New users create a nickname and receive an SK-ID after Google sign-in. Existing users return directly to their chats." }),
             _jsxs("div", { className: "landing-links", children: [
                 _jsx("a", { href: "/", children: "Public website" }),

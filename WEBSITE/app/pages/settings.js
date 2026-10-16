@@ -1,18 +1,18 @@
-import { getSoundEnabled, setSoundEnabled, playMessageChime } from "../utils/sound.js?v=8.7.0";
-import { ensureUserCryptoKey, getOrGenerateKeyPair, getKeyFingerprint, exportIdentityKeyBackup, importIdentityKeyBackup } from "../utils/crypto.js?v=8.7.0";
+import { getSoundEnabled, setSoundEnabled, playMessageChime } from "../utils/sound.js?v=8.5.4";
+import { ensureUserCryptoKey, getOrGenerateKeyPair, getKeyFingerprint, exportIdentityKeyBackup, importIdentityKeyBackup } from "../utils/crypto.js?v=8.5.4";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, updateDoc, collection, getDocs, query, where, addDoc, serverTimestamp, arrayRemove, } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import withTimeout from "../utils/withtimeout.js?v=8.7.0";
-import Avatar from "../components/avatar.js?v=8.7.0";
-import Toast from "../components/toast.js?v=8.7.0";
-import { AVAILABLE_THEMES, getStoredTheme, applyTheme } from "../utils/theme.js?v=8.7.0";
-import WikipediaThemeModal from "../components/wikipediathememodal.js?v=8.7.0";
-import QRCodeModal from "../components/qrcodemodal.js?v=8.7.0";
-import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, } from "../utils/notifications.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import Avatar from "../components/avatar.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import { AVAILABLE_THEMES, getStoredTheme, applyTheme } from "../utils/theme.js?v=8.5.4";
+import WikipediaThemeModal from "../components/wikipediathememodal.js?v=8.5.4";
+import QRCodeModal from "../components/qrcodemodal.js?v=8.5.4";
+import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, } from "../utils/notifications.js?v=8.5.4";
 const REVIEW_TYPES = ["Feedback", "Bug", "Feature request", "Complaint"];
 export default function Settings() {
     const navigate = useNavigate();

@@ -3,25 +3,23 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import withTimeout from "../utils/withtimeout.js?v=8.7.0";
-import { showMessageNotification } from "../utils/notifications.js?v=8.7.0";
-import Avatar from "../components/avatar.js?v=8.7.0";
-import Toast from "../components/toast.js?v=8.7.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.7.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.7.0";
-import MessageMenu from "../components/messagemenu.js?v=8.7.0";
-import ReportModal from "../components/reportmodal.js?v=8.7.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.7.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.7.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.7.0";
-import EmojiPicker from "../components/emojipicker.js?v=8.7.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.7.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.7.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.7.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=8.7.0";
-import { playMessageChime } from "../utils/sound.js?v=8.7.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import { showMessageNotification } from "../utils/notifications.js?v=8.5.4";
+import Avatar from "../components/avatar.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import ConfirmModal from "../components/confirmmodal.js?v=8.5.4";
+import MessageMenu from "../components/messagemenu.js?v=8.5.4";
+import ReportModal from "../components/reportmodal.js?v=8.5.4";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.4";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.5.4";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.5.4";
+import EmojiPicker from "../components/emojipicker.js?v=8.5.4";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.5.4";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.5.4";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.5.4";
+import { playMessageChime } from "../utils/sound.js?v=8.5.4";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.5.4";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -48,96 +46,6 @@ function uniqueMessages(messages) {
     messages.forEach((m) => map.set(m.id, m));
     return sortMessagesAsc([...map.values()]);
 }
-function ConversationAdStrip() {
-    const [ad, setAd] = useState(null);
-    const [dismissed, setDismissed] = useState(false);
-
-    useEffect(() => {
-        let mounted = true;
-        const load = async () => {
-            try {
-                if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("silentkey_convo_ad_dismissed")) {
-                    return;
-                }
-                const ads = await fetchAdsForPlacement("conversation_strip");
-                if (mounted && ads && ads.length > 0) {
-                    setAd(ads[Math.floor(Math.random() * ads.length)]);
-                }
-            } catch (err) {
-                console.warn("Could not load conversation ad strip:", err);
-            }
-        };
-        load();
-        return () => { mounted = false; };
-    }, []);
-
-    const dismiss = () => {
-        setDismissed(true);
-        if (typeof sessionStorage !== "undefined") {
-            sessionStorage.setItem("silentkey_convo_ad_dismissed", "true");
-        }
-    };
-
-    if (dismissed || !ad) return null;
-
-    return (
-        _jsxs("div", {
-            className: "conv-ad-strip",
-            style: {
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "5px 14px",
-                background: "rgba(15, 23, 42, 0.8)",
-                borderBottom: "1px solid rgba(96, 165, 250, 0.2)",
-                fontSize: "11px",
-                zIndex: 2,
-                position: "relative"
-            },
-            children: [
-                _jsxs("div", {
-                    style: { display: "flex", alignItems: "center", gap: "6px", overflow: "hidden", whiteSpace: "nowrap" },
-                    children: [
-                        _jsx("span", {
-                            style: {
-                                background: "rgba(59, 130, 246, 0.2)",
-                                color: "#60a5fa",
-                                fontWeight: 700,
-                                padding: "1px 5px",
-                                borderRadius: "3px",
-                                textTransform: "uppercase",
-                                fontSize: "9px"
-                            },
-                            children: "Sponsored"
-                        }),
-                        _jsx("strong", { style: { color: "#e2e8f0" }, children: ad.advertiser }),
-                        _jsxs("span", { style: { color: "#94a3b8" }, children: ["• ", ad.title] })
-                    ]
-                }),
-                _jsxs("div", {
-                    style: { display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 },
-                    children: [
-                        _jsx("a", {
-                            href: ad.destinationUrl,
-                            target: "_blank",
-                            rel: "noopener noreferrer sponsored",
-                            style: { color: "#60a5fa", fontWeight: 700, textDecoration: "none" },
-                            children: "Visit Sponsor ↗"
-                        }),
-                        _jsx("button", {
-                            type: "button",
-                            onClick: dismiss,
-                            style: { background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: "12px", padding: 0, lineHeight: 1 },
-                            title: "Dismiss ad for this session",
-                            children: "✕"
-                        })
-                    ]
-                })
-            ]
-        })
-    );
-}
-
 export default function Conversation() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -208,12 +116,6 @@ export default function Conversation() {
     const [showWallpaperModal, setShowWallpaperModal] = useState(false);
     const [showE2eeModal, setShowE2eeModal] = useState(false);
     const [showChatInfoMenu, setShowChatInfoMenu] = useState(false);
-    const [uploadingMedia, setUploadingMedia] = useState(false);
-    const [recordingVoice, setRecordingVoice] = useState(false);
-    const [zoomImageUrl, setZoomImageUrl] = useState("");
-    const mediaInputRef = useRef(null);
-    const mediaRecorderRef = useRef(null);
-    const voiceChunksRef = useRef([]);
     const [e2eeInfo, setE2eeInfo] = useState({ myFp: "", peerFp: "", sampleCipher: "" });
     const [showNicknameModal, setShowNicknameModal] = useState(false);
     const [chatWallpaper, setChatWallpaper] = useState(null);
@@ -621,212 +523,6 @@ export default function Conversation() {
             deleteDoc(myTypingRef).catch(() => { });
         }, TYPING_IDLE_CLEAR_MS);
     };
-    const sendMediaAttachment = async (mediaType, mediaUrl, captionText = "") => {
-        if (!myUid || !conversationReady || chatBlocked) return;
-        setSending(true);
-        try {
-            const rawPayload = formatMediaMessage(mediaType, mediaUrl, captionText);
-            const previewLabel = mediaType === "sticker" ? "🎭 Sticker" : mediaType === "image" ? "📷 Photo" : mediaType === "audio" ? "🎤 Voice note" : "🎬 Video";
-            const participantsList = conversationStateRef.current?.participants || [myUid, otherUser?.uid].filter(Boolean);
-            const peerKey = isGroup ? null : (otherUser?.publicKey || otherUserRef.current?.publicKey || null);
-            const encryptedOutgoing = await encryptChatPayload(rawPayload, {
-                conversationId: id,
-                participants: participantsList,
-                peerPublicKeyJwk: peerKey,
-            });
-            const encryptedPreview = await encryptChatPayload(previewLabel, {
-                conversationId: id,
-                participants: participantsList,
-                peerPublicKeyJwk: peerKey,
-            });
-            // Media messages use a 24-hour expiry window to keep storage lightweight at 10k-user scale
-            const mediaExpiry = Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
-            const messageRef = doc(collection(db, "messages"));
-            const conversationRef = doc(db, "conversations", id);
-            const batch = writeBatch(db);
-            batch.set(messageRef, {
-                conversationId: id,
-                senderId: myUid,
-                text: encryptedOutgoing,
-                replyTo: replyTarget ? { messageId: replyTarget.id, senderId: replyTarget.senderId } : null,
-                createdAt: serverTimestamp(),
-                expiresAt: mediaExpiry,
-                deletedFor: [],
-                reactions: {},
-                editedAt: null,
-                unsent: false,
-            });
-            const conversationPatch = {
-                lastMessage: encryptedPreview,
-                lastMessageAt: serverTimestamp(),
-                lastMessageId: messageRef.id,
-                lastSenderId: myUid,
-                [`readAt.${myUid}`]: serverTimestamp(),
-            };
-            conversationStateRef.current?.participants?.forEach((uid) => {
-                if (uid !== myUid) conversationPatch[`unread.${uid}`] = increment(1);
-            });
-            batch.update(conversationRef, conversationPatch);
-            await withTimeout(batch.commit(), 10000, "media message send");
-            setReplyTarget(null);
-        } catch (err) {
-            console.error("Media send error:", err);
-            setToast({ type: "error", message: "Could not send media. Ensure updated Firestore rules are published." });
-        } finally {
-            setSending(false);
-        }
-    };
-
-    const handleMediaFileSelect = async (e) => {
-        const file = e.target.files?.[0];
-        e.target.value = "";
-        if (!file) return;
-        if (chatBlocked) {
-            setToast({ type: "info", message: "Unblock this chat before sending media." });
-            return;
-        }
-        const isVideo = file.type.startsWith("video/");
-        setUploadingMedia(true);
-        setToast({ type: "info", message: isVideo ? "Uploading video…" : "Compressing & encrypting photo…" });
-        try {
-            const uploaded = await uploadChatMedia(file, isVideo ? "video" : "image");
-            await sendMediaAttachment(uploaded.mediaType, uploaded.url, text.trim());
-            setText("");
-        } catch (err) {
-            setToast({ type: "error", message: err.message || "Could not prepare media file." });
-        } finally {
-            setUploadingMedia(false);
-        }
-    };
-
-    const toggleVoiceRecording = async () => {
-        if (chatBlocked) return;
-        if (recordingVoice && mediaRecorderRef.current) {
-            try {
-                mediaRecorderRef.current.stop();
-            } catch {}
-            setRecordingVoice(false);
-            return;
-        }
-        if (!navigator.mediaDevices?.getUserMedia) {
-            setToast({ type: "error", message: "Microphone recording is not supported in this browser." });
-            return;
-        }
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            voiceChunksRef.current = [];
-            const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-                ? "audio/webm;codecs=opus"
-                : MediaRecorder.isTypeSupported("audio/webm")
-                    ? "audio/webm"
-                    : "";
-            const recorder = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
-            recorder.ondataavailable = (ev) => {
-                if (ev.data && ev.data.size > 0) voiceChunksRef.current.push(ev.data);
-            };
-            recorder.onstop = async () => {
-                stream.getTracks().forEach((t) => t.stop());
-                const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-                if (blob.size < 400) return;
-                setUploadingMedia(true);
-                try {
-                    const uploaded = await uploadChatMedia(blob, "audio");
-                    await sendMediaAttachment("audio", uploaded.url, "");
-                } catch (err) {
-                    setToast({ type: "error", message: err.message || "Could not send voice note." });
-                } finally {
-                    setUploadingMedia(false);
-                }
-            };
-            mediaRecorderRef.current = recorder;
-            recorder.start();
-            setRecordingVoice(true);
-            setToast({ type: "info", message: "🎤 Recording voice note (max 20s)… Tap mic again to send." });
-            setTimeout(() => {
-                if (recorder.state === "recording") {
-                    recorder.stop();
-                    setRecordingVoice(false);
-                }
-            }, 20000);
-        } catch {
-            setToast({ type: "error", message: "Microphone permission denied." });
-        }
-    };
-
-    const renderMessageContent = (rawText) => {
-        const parsed = parseMediaMessage(rawText);
-        if (!parsed) {
-            if (isJumboEmojiMessage(rawText)) {
-                return _jsx("span", {
-                    style: { fontSize: "44px", lineHeight: 1.15, display: "inline-block", padding: "2px 0" },
-                    children: rawText
-                });
-            }
-            return rawText;
-        }
-        return _jsxs("div", {
-            style: { display: "flex", flexDirection: "column", gap: "6px" },
-            children: [
-                parsed.mediaType === "sticker" && _jsxs("div", {
-                    style: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "4px" },
-                    children: [
-                        _jsx("img", {
-                            src: parsed.mediaUrl,
-                            alt: "Sticker",
-                            style: {
-                                width: "146px",
-                                height: "146px",
-                                objectFit: "contain",
-                                borderRadius: "16px",
-                                display: "block",
-                                filter: "drop-shadow(0 6px 14px rgba(0,0,0,0.38))"
-                            }
-                        }),
-                        _jsx("button", {
-                            type: "button",
-                            className: "ghost xs",
-                            onClick: (ev) => {
-                                ev.stopPropagation();
-                                saveStickerToTray(parsed.mediaUrl, "Saved Chat Sticker");
-                                setToast({ type: "success", message: "⭐ Sticker saved to your Sticker tray!" });
-                            },
-                            style: { fontSize: "10px", padding: "2px 7px", borderRadius: "999px", opacity: 0.78 },
-                            children: "⭐ Save Sticker"
-                        })
-                    ]
-                }),
-                parsed.mediaType === "image" && _jsx("img", {
-                    src: parsed.mediaUrl,
-                    alt: parsed.caption || "Chat photo",
-                    onClick: (ev) => { ev.stopPropagation(); setZoomImageUrl(parsed.mediaUrl); },
-                    style: {
-                        maxWidth: "min(250px, 68vw)",
-                        maxHeight: "260px",
-                        borderRadius: "10px",
-                        objectFit: "cover",
-                        cursor: "zoom-in",
-                        display: "block",
-                        border: "1px solid rgba(255,255,255,0.12)"
-                    }
-                }),
-                parsed.mediaType === "audio" && _jsx("audio", {
-                    controls: true,
-                    src: parsed.mediaUrl,
-                    onClick: (ev) => ev.stopPropagation(),
-                    style: { maxWidth: "min(240px, 66vw)", height: "36px" }
-                }),
-                parsed.mediaType === "video" && _jsx("video", {
-                    controls: true,
-                    playsInline: true,
-                    src: parsed.mediaUrl,
-                    onClick: (ev) => ev.stopPropagation(),
-                    style: { maxWidth: "min(260px, 70vw)", maxHeight: "260px", borderRadius: "10px" }
-                }),
-                parsed.caption && _jsx("span", { children: parsed.caption })
-            ]
-        });
-    };
-
     const sendMessage = async () => {
         const outgoingText = text.trim();
         if (!outgoingText || sending)
@@ -1207,24 +903,6 @@ export default function Conversation() {
             const reportedSkid = reportTarget === "user"
                 ? (otherUserRef.current?.skid || null)
                 : (reportedMessageProfile?.skid || (isGroup ? conversationStateRef.current?.name || "Group" : null));
-            const last5Active = visibleMessages
-                .filter((m) => !m.unsent && !(Array.isArray(m.deletedFor) && m.deletedFor.includes(myUid)))
-                .slice(-5)
-                .map((m) => {
-                    const senderLabel = m.senderId === myUid
-                        ? `${myProfile?.nickname || "Reporter"} (${myProfile?.skid || "You"})`
-                        : `${getSenderName(m.senderId)} (${otherUserRef.current?.skid || ""})`;
-                    const parsedM = parseMediaMessage(m.text);
-                    const contentSummary = parsedM
-                        ? `[${parsedM.mediaType.toUpperCase()}] ${parsedM.caption || ""}`.trim()
-                        : (m.text || "");
-                    return `[${formatMessageDateTime(m.createdAt)}] ${senderLabel}: ${contentSummary.slice(0, 120)}`;
-                });
-            const combinedNote = [
-                (note || "").trim(),
-                last5Active.length > 0 ? `--- LAST ${last5Active.length} ACTIVE MESSAGES ---\n${last5Active.join("\n")}` : ""
-            ].filter(Boolean).join("\n\n").slice(0, 990);
-
             await addDoc(collection(db, "reports"), {
                 reporterId: myUid,
                 reporterSkid: myProfile?.skid || "",
@@ -1233,7 +911,7 @@ export default function Conversation() {
                 conversationId: id,
                 messageId: reportTarget?.messageId || null,
                 reason,
-                note: combinedNote,
+                note,
                 status: "pending",
                 actionTaken: "",
                 reviewedAt: null,
@@ -1434,7 +1112,7 @@ export default function Conversation() {
                             _jsx("span", { children: "Info" })
                         ]
                     })
-                ] })] }), _jsx(ConversationAdStrip, {}), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
+                ] })] }), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
                     const unsent = msg.unsent === true;
@@ -1468,7 +1146,7 @@ export default function Conversation() {
                         : replyMessage.unsent
                             ? "Message unsent"
                             : (replyMessage.text || "Message unavailable");
-                    return (_jsxs("div", { id: `message-${msg.id}`, className: `msg-row ${mine ? "mine" : "other"} ${highlightedMessageId === msg.id ? "msg-highlighted" : ""}`, children: [isGroup && !mine && senderProfile && _jsx("div", { className: "msg-sender-name", children: senderProfile.nickname }), _jsxs("div", { className: "msg-bubble-wrap", children: [_jsxs("div", { className: `msg-bubble ${(deletedEverywhere || unsent) ? "deleted-msg" : ""}`, style: (!deletedEverywhere && !unsent && !msg.replyTo && (isJumboEmojiMessage(msg.text) || parseMediaMessage(msg.text)?.mediaType === "sticker")) ? { background: "transparent", border: "none", boxShadow: "none", padding: "2px 0" } : undefined, onClick: (event) => !(deletedEverywhere || unsent) && toggleMessageMenu(event, msg.id), children: [!deletedEverywhere && !unsent && msg.replyTo && (_jsxs("button", { type: "button", className: `msg-reply-preview ${replyAvailable ? "" : "unavailable"}`, onClick: (event) => {
+                    return (_jsxs("div", { id: `message-${msg.id}`, className: `msg-row ${mine ? "mine" : "other"} ${highlightedMessageId === msg.id ? "msg-highlighted" : ""}`, children: [isGroup && !mine && senderProfile && _jsx("div", { className: "msg-sender-name", children: senderProfile.nickname }), _jsxs("div", { className: "msg-bubble-wrap", children: [_jsxs("div", { className: `msg-bubble ${(deletedEverywhere || unsent) ? "deleted-msg" : ""}`, onClick: (event) => !(deletedEverywhere || unsent) && toggleMessageMenu(event, msg.id), children: [!deletedEverywhere && !unsent && msg.replyTo && (_jsxs("button", { type: "button", className: `msg-reply-preview ${replyAvailable ? "" : "unavailable"}`, onClick: (event) => {
                                                     event.stopPropagation();
                                                     if (replyAvailable) {
                                                         scrollToMessage(msg.replyTo.messageId);
@@ -1476,15 +1154,12 @@ export default function Conversation() {
                                                     else {
                                                         setToast({ type: "info", message: "The original message is no longer available." });
                                                     }
-                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, onReply: () => startReply(msg), onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
+                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : msg.text }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, onReply: () => startReply(msg), onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
                 })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), _jsxs("div", { className: "conv-input-row", style: { position: "sticky", bottom: 0, zIndex: 10, paddingBottom: "max(12px, env(safe-area-inset-bottom, 12px))" }, children: [
                     _jsx("button", { type: "button", className: "icon-btn emoji-toggle-btn", onClick: () => setShowEmojiPicker((v) => !v), title: "Insert emoji", children: "😊" }),
-                    _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
-                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => mediaInputRef.current?.click(), title: "Send Photo or Video (24h auto-delete)", disabled: chatBlocked || uploadingMedia, children: uploadingMedia ? "⏳" : "📷" }),
-                    _jsx("button", { type: "button", className: "icon-btn", onClick: toggleVoiceRecording, title: recordingVoice ? "Tap to stop & send voice note" : "Record Voice Note (max 20s)", disabled: chatBlocked || uploadingMedia, style: recordingVoice ? { background: "rgba(239, 68, 68, 0.25)", color: "#f87171", borderColor: "#ef4444" } : undefined, children: recordingVoice ? "⏹️" : "🎤" }),
                     _jsx("input", { ref: inputRef, value: text, onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); }, onKeyDown: (e) => {
                             if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
                                 e.preventDefault();
@@ -1502,7 +1177,7 @@ export default function Conversation() {
                                             return (_jsxs("div", { className: "group-member-row", children: [_jsx(Avatar, { photoURL: profile?.photoURL, nickname: profile?.nickname || "?", size: 32 }), _jsxs("div", { children: [_jsxs("div", { className: "group-member-name", children: [profile?.nickname || "Unknown member", " ", uid === myUid ? "(You)" : ""] }), _jsxs("div", { className: "group-member-sub", children: [profile?.skid || "", " ", isAdminMember ? "• Admin" : ""] })] }), isGroupAdmin && uid !== myUid && (_jsx("button", { className: "icon-btn danger icon-sm", onClick: () => removeGroupMember(uid), disabled: groupBusy, children: "\u00D7" }))] }, uid));
                                         })] })] }), conversation?.createdBy === myUid && (_jsx("div", { className: "settings-note", children: "The group creator cannot leave until ownership-transfer support is added." })), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "danger", disabled: groupBusy || conversation?.createdBy === myUid, onClick: leaveGroup, title: conversation?.createdBy === myUid ? "Group creator cannot leave" : "Leave group", children: "Leave Group" }), _jsx("button", { className: "ghost", disabled: groupBusy || groupPhotoBusy, onClick: closeGroupInfo, children: "Close" })] })] }) })), pendingBlock && (_jsx(ConfirmModal, { title: pendingBlock === "block" ? "Block this user?" : "Unblock this user?", body: pendingBlock === "block"
                     ? "This stops both sides from sending messages in this chat until you unblock them. The old messages stay visible."
-                    : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (emoji) => { setText((prev) => prev + emoji); setShowEmojiPicker(false); inputRef.current?.focus(); }, onSelectSticker: (stickerUrl) => { setShowEmojiPicker(false); sendMediaAttachment("sticker", stickerUrl, ""); }, onClose: () => setShowEmojiPicker(false) }),
+                    : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (emoji) => { setText((prev) => prev + emoji); setShowEmojiPicker(false); inputRef.current?.focus(); }, onClose: () => setShowEmojiPicker(false) }),
         showWallpaperModal && _jsx(ChatWallpaperModal, { conversationId: id, onClose: () => { setShowWallpaperModal(false); setChatWallpaper(getChatWallpaperConfig(id)); } }),
                         showChatInfoMenu && (_jsx("div", { className: "modal-overlay", onClick: () => setShowChatInfoMenu(false), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), style: { maxWidth: "400px", width: "92vw", padding: "20px" }, children: [
             _jsxs("div", { style: { display: "flex", alignItems: "center", gap: "12px", paddingBottom: "14px", marginBottom: "14px", borderBottom: "1px solid var(--border)" }, children: [
@@ -1612,9 +1287,5 @@ export default function Conversation() {
             _jsx("div", { className: "modal-actions", children: _jsx("button", { onClick: () => setShowE2eeModal(false), children: "Done" }) })
         ] }) })),
         showNicknameModal && otherUser && _jsx(CustomNicknameModal, { targetUser: otherUser, onClose: () => setShowNicknameModal(false), onUpdated: () => { setOtherUser((prev) => prev ? { ...prev } : prev); setShowNicknameModal(false); } }),
-                zoomImageUrl && (_jsx("div", { className: "modal-overlay", onClick: () => setZoomImageUrl(""), style: { zIndex: 9999, background: "rgba(0,0,0,0.88)" }, children: _jsxs("div", { style: { position: "relative", maxWidth: "94vw", maxHeight: "90vh", display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }, children: [
-            _jsx("img", { src: zoomImageUrl, alt: "Full size preview", style: { maxWidth: "92vw", maxHeight: "82vh", borderRadius: "12px", objectFit: "contain" } }),
-            _jsx("button", { type: "button", className: "ghost", onClick: () => setZoomImageUrl(""), children: "✕ Close Preview" })
-        ] }) })),
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

@@ -1,27 +1,25 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=8.7.0";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.7.0";
-import withTimeout from "./utils/withtimeout.js?v=8.7.0";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.7.0";
-import Login from "./pages/login.js?v=8.7.0";
-import { fetchAdsForPlacement } from "./utils/campaigns.js?v=8.7.0";
+import { auth, db } from "./firebase.js?v=8.5.4";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=8.5.4";
+import withTimeout from "./utils/withtimeout.js?v=8.5.4";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=8.5.4";
+import Login from "./pages/login.js?v=8.5.4";
 
-const Layout = lazy(() => import("./components/layout.js?v=8.5.1"));
-const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.5.1"));
-const Setup = lazy(() => import("./pages/setup.js?v=8.5.1"));
-const Success = lazy(() => import("./pages/success.js?v=8.5.1"));
-const Chat = lazy(() => import("./pages/chat.js?v=8.5.1"));
-const Conversation = lazy(() => import("./pages/conversation.js?v=8.5.1"));
-const Settings = lazy(() => import("./pages/settings.js?v=8.5.1"));
-const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.5.1"));
-const Admin = lazy(() => import("./pages/admin.js?v=8.5.1"));
+const Layout = lazy(() => import("./components/layout.js?v=8.5.4"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=8.5.4"));
+const Setup = lazy(() => import("./pages/setup.js?v=8.5.4"));
+const Success = lazy(() => import("./pages/success.js?v=8.5.4"));
+const Chat = lazy(() => import("./pages/chat.js?v=8.5.4"));
+const Conversation = lazy(() => import("./pages/conversation.js?v=8.5.4"));
+const Settings = lazy(() => import("./pages/settings.js?v=8.5.4"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=8.5.4"));
+const Admin = lazy(() => import("./pages/admin.js?v=8.5.4"));
 
-const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
-const ADMIN_EMAIL = "silent.key.msg@gmail.com";
+const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 const AUTH_STARTUP_FALLBACK_MS = 12000;
 const PROFILE_CHECK_TIMEOUT_MS = 10000;
 
@@ -50,294 +48,10 @@ function Protected({ user, children }) {
 function AdminOnly({ user, children }) {
     if (!user)
         return _jsx(Navigate, { to: "/login", replace: true });
-    const isAdmin = (ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || user.email === ADMIN_EMAIL) || Boolean(user.claims?.admin);
+    const isAdmin = user.email === ADMIN_EMAIL || Boolean(user.claims?.admin);
     if (!isAdmin)
         return _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true });
     return children;
-}
-
-function ForcedAdOverlay() {
-    const [ad, setAd] = useState(null);
-    const [remainingSeconds, setRemainingSeconds] = useState(5);
-    const [canSkip, setCanSkip] = useState(false);
-    const [isMuted, setIsMuted] = useState(true);
-    const [visible, setVisible] = useState(false);
-    const videoRef = useRef(null);
-
-    useEffect(() => {
-        let mounted = true;
-        const checkForcedAd = async () => {
-            try {
-                if (typeof sessionStorage !== "undefined" && sessionStorage.getItem("silentkey_forced_ad_seen")) {
-                    return;
-                }
-                const ads = await fetchAdsForPlacement("forced_overlay");
-                if (!mounted || !ads || ads.length === 0) return;
-
-                const chosen = ads[Math.floor(Math.random() * ads.length)];
-                if (!chosen || !chosen.videoUrl) return;
-
-                const skipCap = Math.min(5, Math.max(1, Number(chosen.forcedSkipSeconds) || 5));
-                setAd(chosen);
-                setRemainingSeconds(skipCap);
-                setCanSkip(false);
-                setVisible(true);
-
-                let left = skipCap;
-                const timer = setInterval(() => {
-                    left -= 1;
-                    if (left <= 0) {
-                        clearInterval(timer);
-                        setRemainingSeconds(0);
-                        setCanSkip(true);
-                    } else {
-                        setRemainingSeconds(left);
-                    }
-                }, 1000);
-
-                return () => clearInterval(timer);
-            } catch (err) {
-                console.warn("Forced ad check failed:", err);
-            }
-        };
-
-        checkForcedAd();
-        return () => { mounted = false; };
-    }, []);
-
-    const handleSkip = () => {
-        if (!canSkip) return;
-        if (typeof sessionStorage !== "undefined") {
-            sessionStorage.setItem("silentkey_forced_ad_seen", "true");
-        }
-        setVisible(false);
-    };
-
-    const toggleSound = () => {
-        if (videoRef.current) {
-            videoRef.current.muted = !videoRef.current.muted;
-            setIsMuted(videoRef.current.muted);
-        }
-    };
-
-    if (!visible || !ad) return null;
-
-    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_video.mp4";
-    const destUrl = ad.destinationUrl || "https://twincraft.netlify.app/";
-
-    return (
-        _jsxs("div", {
-            className: "forced-ad-backdrop",
-            style: {
-                position: "fixed",
-                inset: 0,
-                zIndex: 999999,
-                backgroundColor: "rgba(5, 7, 10, 0.94)",
-                backdropFilter: "blur(12px)",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "20px",
-                boxSizing: "border-box"
-            },
-            children: [
-                _jsxs("div", {
-                    className: "forced-ad-topbar",
-                    style: {
-                        position: "absolute",
-                        top: "16px",
-                        left: "20px",
-                        right: "20px",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        zIndex: 10
-                    },
-                    children: [
-                        _jsxs("div", {
-                            style: { display: "flex", alignItems: "center", gap: "8px" },
-                            children: [
-                                _jsx("span", {
-                                    style: {
-                                        background: "rgba(96, 165, 250, 0.2)",
-                                        border: "1px solid rgba(96, 165, 250, 0.4)",
-                                        color: "#60a5fa",
-                                        fontSize: "11px",
-                                        fontWeight: 700,
-                                        textTransform: "uppercase",
-                                        letterSpacing: "0.06em",
-                                        padding: "3px 8px",
-                                        borderRadius: "4px"
-                                    },
-                                    children: "Sponsored"
-                                }),
-                                _jsx("span", {
-                                    style: { color: "#e2e8f0", fontSize: "13px", fontWeight: 600 },
-                                    children: ad.advertiser || "Partner Feature"
-                                })
-                            ]
-                        }),
-                        _jsxs("div", {
-                            style: { display: "flex", alignItems: "center", gap: "10px" },
-                            children: [
-                                _jsx("button", {
-                                    type: "button",
-                                    onClick: toggleSound,
-                                    style: {
-                                        background: "rgba(255, 255, 255, 0.12)",
-                                        border: "none",
-                                        color: "#ffffff",
-                                        borderRadius: "50%",
-                                        width: "36px",
-                                        height: "36px",
-                                        fontSize: "14px",
-                                        cursor: "pointer",
-                                        display: "flex",
-                                        alignItems: "center",
-                                        justifyContent: "center"
-                                    },
-                                    title: isMuted ? "Unmute audio" : "Mute audio",
-                                    children: isMuted ? "🔇" : "🔊"
-                                }),
-                                canSkip ? (
-                                    _jsx("button", {
-                                        type: "button",
-                                        onClick: handleSkip,
-                                        style: {
-                                            background: "rgba(239, 68, 68, 0.9)",
-                                            border: "1px solid rgba(255, 255, 255, 0.2)",
-                                            color: "#ffffff",
-                                            fontWeight: 700,
-                                            fontSize: "13px",
-                                            padding: "8px 16px",
-                                            borderRadius: "6px",
-                                            cursor: "pointer",
-                                            boxShadow: "0 4px 12px rgba(239, 68, 68, 0.4)",
-                                            display: "flex",
-                                            alignItems: "center",
-                                            gap: "6px"
-                                        },
-                                        children: "⏭ Skip Ad ✕"
-                                    })
-                                ) : (
-                                    _jsxs("div", {
-                                        style: {
-                                            background: "rgba(15, 23, 42, 0.8)",
-                                            border: "1px solid rgba(148, 163, 184, 0.3)",
-                                            color: "#cbd5e1",
-                                            fontSize: "12px",
-                                            fontWeight: 600,
-                                            padding: "7px 14px",
-                                            borderRadius: "6px"
-                                        },
-                                        children: ["Skip in ", _jsx("strong", { style: { color: "#60a5fa" }, children: remainingSeconds }), "s"]
-                                    })
-                                )
-                            ]
-                        })
-                    ]
-                }),
-                _jsxs("div", {
-                    className: "forced-ad-content",
-                    style: {
-                        maxWidth: "840px",
-                        width: "100%",
-                        background: "#090b0e",
-                        border: "1px solid rgba(96, 165, 250, 0.3)",
-                        borderRadius: "14px",
-                        overflow: "hidden",
-                        boxShadow: "0 12px 40px rgba(0, 0, 0, 0.7)"
-                    },
-                    children: [
-                        _jsx("div", {
-                            style: { position: "relative", width: "100%", aspectRatio: "16 / 9", background: "#000" },
-                            children: _jsx("video", {
-                                ref: videoRef,
-                                src: videoSrc,
-                                poster: ad.posterUrl || undefined,
-                                autoPlay: true,
-                                playsInline: true,
-                                muted: isMuted,
-                                loop: true,
-                                style: { width: "100%", height: "100%", objectFit: "contain", display: "block" }
-                            })
-                        }),
-                        _jsxs("div", {
-                            style: {
-                                padding: "18px 24px",
-                                background: "var(--surface, #181c23)",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "space-between",
-                                gap: "16px",
-                                flexWrap: "wrap"
-                            },
-                            children: [
-                                _jsxs("div", {
-                                    style: { maxWidth: "560px" },
-                                    children: [
-                                        _jsx("div", {
-                                            style: { fontSize: "11px", fontWeight: 700, color: "#60a5fa", textTransform: "uppercase", letterSpacing: "0.05em" },
-                                            children: ad.advertiser || "Sponsored"
-                                        }),
-                                        _jsx("h3", {
-                                            style: { margin: "2px 0 4px 0", fontSize: "17px", fontWeight: 700, color: "#ffffff" },
-                                            children: ad.title || "Featured Sponsor"
-                                        }),
-                                        _jsx("p", {
-                                            style: { margin: 0, fontSize: "13px", color: "#94a3b8", lineHeight: 1.4 },
-                                            children: ad.description || "Discover minimalist workspace gear and custom artisan essentials."
-                                        })
-                                    ]
-                                }),
-                                _jsxs("div", {
-                                    style: { display: "flex", gap: "10px", alignItems: "center" },
-                                    children: [
-                                        _jsx("a", {
-                                            href: destUrl,
-                                            target: "_blank",
-                                            rel: "noopener noreferrer sponsored",
-                                            style: {
-                                                display: "inline-flex",
-                                                alignItems: "center",
-                                                gap: "6px",
-                                                background: "#3b82f6",
-                                                color: "#ffffff",
-                                                textDecoration: "none",
-                                                padding: "10px 18px",
-                                                borderRadius: "8px",
-                                                fontWeight: 700,
-                                                fontSize: "13px"
-                                            },
-                                            children: "Visit Sponsor ↗"
-                                        }),
-                                        canSkip && (
-                                            _jsx("button", {
-                                                type: "button",
-                                                onClick: handleSkip,
-                                                style: {
-                                                    background: "rgba(255, 255, 255, 0.08)",
-                                                    border: "1px solid rgba(255, 255, 255, 0.15)",
-                                                    color: "#e2e8f0",
-                                                    padding: "10px 16px",
-                                                    borderRadius: "8px",
-                                                    fontWeight: 600,
-                                                    fontSize: "13px",
-                                                    cursor: "pointer"
-                                                },
-                                                children: "Continue to App"
-                                            })
-                                        )
-                                    ]
-                                })
-                            ]
-                        })
-                    ]
-                })
-            ]
-        })
-    );
 }
 
 export default function App() {
@@ -574,23 +288,20 @@ export default function App() {
         ] }) }));
     }
 
-    return (_jsxs(Suspense, { fallback: _jsx(Loading, {}), children: [
-        _jsx(ForcedAdOverlay, {}),
-        _jsxs(Routes, { children: [
-            _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-            _jsx(Route, { path: "/login.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-            _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-            _jsx(Route, { path: "/app", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
-            _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
-            _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
-            _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
-                _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
-                _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
-                _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
-                _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
-                _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
-            ] }),
-            _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
-        ] })
-    ] }));
+    return (_jsx(Suspense, { fallback: _jsx(Loading, {}), children: _jsxs(Routes, { children: [
+        _jsx(Route, { path: "/login", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/login.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/app.html", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/app", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Login, {}) }),
+        _jsx(Route, { path: "/setup", element: user ? _jsx(Navigate, { to: `/chat${typeof window !== "undefined" ? (window.location.search || "") : ""}`, replace: true }) : _jsx(Navigate, { to: "/login", replace: true }) }),
+        _jsx(Route, { path: "/success", element: user ? _jsx(Success, {}) : _jsx(Navigate, { to: "/login", replace: true }) }),
+        _jsxs(Route, { element: _jsx(Protected, { user, children: _jsx(Layout, {}) }), children: [
+            _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
+            _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
+            _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
+            _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
+            _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),
+        ] }),
+        _jsx(Route, { path: "*", element: _jsx(Navigate, { to: "/login", replace: true }) }),
+    ] }) }));
 }

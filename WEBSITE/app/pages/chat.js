@@ -2,17 +2,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, addDoc, updateDoc, collection, getDocs, query, where, arrayRemove, setDoc, Timestamp, serverTimestamp, } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import withTimeout from "../utils/withtimeout.js?v=8.7.0";
-import Avatar from "../components/avatar.js?v=8.7.0";
-import ChatCard from "../components/chatcard.js?v=8.7.0";
-import Toast from "../components/toast.js?v=8.7.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.7.0";
-import { SidebarAdCard } from "../components/sidebar.js?v=8.7.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.7.0";
-import { toMillis } from "../utils/time.js?v=8.7.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.7.0";
-import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import Avatar from "../components/avatar.js?v=8.5.4";
+import ChatCard from "../components/chatcard.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import ConfirmModal from "../components/confirmmodal.js?v=8.5.4";
+import { SidebarAdCard } from "../components/sidebar.js?v=8.5.4";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.5.4";
+import { toMillis } from "../utils/time.js?v=8.5.4";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.5.4";
+import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=8.5.4";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_MEMBERS = 30;
@@ -21,45 +21,14 @@ const isActiveNow = (profile) => {
     return Boolean(lastSeen) && Date.now() - lastSeen < ACTIVE_WINDOW_MS;
 };
 const profileCache = new Map();
-const PROFILE_LS_KEY = "silentkey_profile_cache_v1";
-const PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
-
-function formatPreviewIfMedia(text) {
-    if (!text || typeof text !== "string") return "";
-    if (text.startsWith("[SK_MEDIA:image:")) return "📷 Photo";
-    if (text.startsWith("[SK_MEDIA:audio:")) return "🎤 Voice note";
-    if (text.startsWith("[SK_MEDIA:video:")) return "🎬 Video";
-    if (text.startsWith("[SK_MEDIA:sticker:")) return "🎭 Sticker";
-    return text;
-}
-
 async function getCachedProfile(uid) {
     if (profileCache.has(uid))
         return profileCache.get(uid);
-    try {
-        const raw = typeof localStorage !== "undefined" ? localStorage.getItem(PROFILE_LS_KEY) : null;
-        if (raw) {
-            const store = JSON.parse(raw);
-            const entry = store?.[uid];
-            if (entry && entry.cachedAt && (Date.now() - entry.cachedAt < PROFILE_CACHE_TTL_MS)) {
-                profileCache.set(uid, entry.profile);
-                return entry.profile;
-            }
-        }
-    } catch {}
     const userSnap = await withTimeout(getDoc(doc(db, "users", uid)), 10000, "chat partner lookup");
     if (!userSnap.exists())
         return null;
     const profile = { ...userSnap.data(), uid };
     profileCache.set(uid, profile);
-    try {
-        if (typeof localStorage !== "undefined") {
-            const raw = localStorage.getItem(PROFILE_LS_KEY);
-            const store = raw ? JSON.parse(raw) : {};
-            store[uid] = { cachedAt: Date.now(), profile };
-            localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(store));
-        }
-    } catch {}
     return profile;
 }
 
@@ -140,11 +109,11 @@ export default function Chat() {
                         skid: `Group • ${convo.participants?.length || 0} members`,
                         photoURL: convo.photoURL || "",
                         online: false,
-                        lastMessage: hidePreview ? "" : formatPreviewIfMedia(await decryptChatPayload(convo.lastMessage || "No messages yet", {
+                        lastMessage: hidePreview ? "" : await decryptChatPayload(convo.lastMessage || "No messages yet", {
                             conversationId: conversationDoc.id,
                             participants: convo.participants || [],
                             peerPublicKeyJwk: null,
-                        })),
+                        }),
                         lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
                         lastSenderId: convo.lastSenderId || "",
                         unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),
@@ -160,11 +129,11 @@ export default function Chat() {
                 return {
                     conversationId: conversationDoc.id,
                     type: "private",
-                    lastMessage: hidePreview ? "" : formatPreviewIfMedia(await decryptChatPayload(convo.lastMessage || "", {
+                    lastMessage: hidePreview ? "" : await decryptChatPayload(convo.lastMessage || "", {
                         conversationId: conversationDoc.id,
                         participants: convo.participants || [user.uid, otherUid],
                         peerPublicKeyJwk: partner?.publicKey || null,
-                    })),
+                    }),
                     lastMessageAt: hidePreview ? 0 : (convo.lastMessageAt || 0),
                     lastSenderId: convo.lastSenderId || "",
                     unreadCount: hidePreview ? 0 : (convo.unread?.[user.uid] || 0),

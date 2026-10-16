@@ -1,11 +1,12 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import withTimeout from "../utils/withtimeout.js?v=8.7.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.7.0";
-import Avatar from "../components/avatar.js?v=8.7.0";
-import Toast from "../components/toast.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import withTimeout from "../utils/withtimeout.js?v=8.5.4";
+import { compressAvatar } from "../utils/avatarimage.js?v=8.5.4";
+import Avatar from "../components/avatar.js?v=8.5.4";
+import Toast from "../components/toast.js?v=8.5.4";
+import { isAdAllowedForCurrentPlatform, DEFAULT_VIDEO_PATH } from "../components/sidebar.js?v=8.5.4";
 
 export default function AvatarPage() {
     const fileInputRef = useRef(null);
@@ -21,20 +22,10 @@ export default function AvatarPage() {
 
     const checkIsAdActive = async () => {
         try {
-            if (typeof localStorage !== "undefined") {
-                if (localStorage.getItem("silentkey_twincraft_ad_disabled") === "true" ||
-                    localStorage.getItem("silentkey_ads_disabled") === "true") {
-                    return false;
-                }
-            }
             const snap = await withTimeout(getDoc(doc(db, "advertisements", "twincraft")), 3000, "ad check");
-            if (!snap.exists()) {
-                return false;
-            }
-            const data = snap.data();
-            return Boolean(data && data.enabled === true && data.disabled !== true && data.status !== "disabled" && data.active !== false);
+            if (!snap.exists()) return false;
+            return isAdAllowedForCurrentPlatform(snap.data());
         } catch {
-            // Permission denied or network issue means ad is disabled by admin rules
             return false;
         }
     };
@@ -179,5 +170,5 @@ export default function AvatarPage() {
         return (_jsx("div", { className: "page", children: _jsxs("div", { className: "load-error-box", children: [_jsx("div", { className: "load-error-icon", children: "\u26A0\uFE0F" }), _jsx("div", { className: "load-error-title", children: "Couldn't load your profile photo" }), _jsx("div", { className: "load-error-body", children: "This is usually a brief connection hiccup. Try again." }), _jsx("div", { className: "load-error-actions", children: _jsx("button", { onClick: () => setLoadAttempt((n) => n + 1), children: "Retry" }) })] }) }));
     }
 
-    return (_jsxs("div", { className: "page", children: [_jsx("div", { className: "page-title", children: "Profile Photo" }), _jsx("div", { className: "page-sub", children: "Upload a tiny compressed avatar saved inside your profile" }), _jsxs("div", { className: "card avatar-card-center", children: [_jsx("div", { className: "avatar-page-center", children: _jsx(Avatar, { photoURL: preview, nickname: profile?.nickname || "?", size: 112, online: true }) }), _jsx("div", { className: "avatar-page-name", children: profile?.nickname || "…" }), _jsx("div", { className: "avatar-page-skid", children: profile?.skid || "" }), _jsx("input", { ref: fileInputRef, className: "avatar-file-input", type: "file", accept: "image/*", onChange: handleFile, disabled: saving }), _jsxs("div", { className: "avatar-actions", children: [_jsx("button", { onClick: chooseFile, disabled: saving, children: saving ? "Saving…" : "Upload Custom Photo" }), _jsx("button", { className: "ghost", onClick: useGooglePhoto, disabled: saving, children: "Use Google Photo" }), _jsx("button", { className: "danger", onClick: removePhoto, disabled: saving || !preview, children: "Remove Photo" })] }), _jsx("p", { className: "avatar-page-note", children: "The image is cropped square, resized to 128x128, compressed to WebP, and saved as a tiny data URL in Firestore. No Firebase Storage needed." })] }), forcedAd && (_jsx("div", { className: "avatar-ad-overlay", children: _jsxs("div", { className: "avatar-ad-card", children: [_jsxs("div", { className: "avatar-ad-top", children: [_jsx("span", { className: "avatar-ad-badge", children: "Sponsored Partner" }), _jsxs("span", { className: "avatar-ad-timer", children: ["Updating in ", adSecondsLeft, "s..."] })] }), _jsx("div", { className: "avatar-ad-progress-track", children: _jsx("div", { className: "avatar-ad-progress-fill", style: { width: ((5 - adSecondsLeft) / 5 * 100) + "%" } }) }), _jsx("div", { className: "avatar-ad-media", children: _jsx("img", { src: "/assets/advertisements/twincraft/twincraft_banner.jpg", alt: "TwinCraft Studio" }) }), _jsxs("div", { className: "avatar-ad-details", children: [_jsx("div", { className: "avatar-ad-title", children: "TwinCraft Studio — Handcrafted Miniatures" }), _jsx("div", { className: "avatar-ad-text", children: "Custom scale models, architectural dioramas, and limited collectibles. Discover handcrafted excellence." }), _jsx("a", { href: "https://twincraft.netlify.app/", target: "_blank", rel: "noopener noreferrer sponsored", className: "avatar-ad-link", children: "Explore TwinCraft Collections ↗" }), _jsx("div", { className: "avatar-ad-notice", children: "Your profile photo will be automatically saved when this countdown completes." })] })] }) })), toast && (_jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) }))] }));
+    return (_jsxs("div", { className: "page", children: [_jsx("div", { className: "page-title", children: "Profile Photo" }), _jsx("div", { className: "page-sub", children: "Upload a tiny compressed avatar saved inside your profile" }), _jsxs("div", { className: "card avatar-card-center", children: [_jsx("div", { className: "avatar-page-center", children: _jsx(Avatar, { photoURL: preview, nickname: profile?.nickname || "?", size: 112, online: true }) }), _jsx("div", { className: "avatar-page-name", children: profile?.nickname || "…" }), _jsx("div", { className: "avatar-page-skid", children: profile?.skid || "" }), _jsx("input", { ref: fileInputRef, className: "avatar-file-input", type: "file", accept: "image/*", onChange: handleFile, disabled: saving }), _jsxs("div", { className: "avatar-actions", children: [_jsx("button", { onClick: chooseFile, disabled: saving, children: saving ? "Saving…" : "Upload Custom Photo" }), _jsx("button", { className: "ghost", onClick: useGooglePhoto, disabled: saving, children: "Use Google Photo" }), _jsx("button", { className: "danger", onClick: removePhoto, disabled: saving || !preview, children: "Remove Photo" })] }), _jsx("p", { className: "avatar-page-note", children: "The image is cropped square, resized to 128x128, compressed to WebP, and saved as a tiny data URL in Firestore. No Firebase Storage needed." })] }), forcedAd && (_jsx("div", { className: "avatar-ad-overlay", children: _jsxs("div", { className: "avatar-ad-card", children: [_jsxs("div", { className: "avatar-ad-top", children: [_jsx("span", { className: "avatar-ad-badge", children: "Sponsored Partner" }), _jsxs("span", { className: "avatar-ad-timer", children: ["Updating in ", adSecondsLeft, "s..."] })] }), _jsx("div", { className: "avatar-ad-progress-track", children: _jsx("div", { className: "avatar-ad-progress-fill", style: { width: ((5 - adSecondsLeft) / 5 * 100) + "%" } }) }), _jsx("div", { className: "avatar-ad-media", children: _jsx("video", { src: DEFAULT_VIDEO_PATH, autoPlay: true, muted: true, loop: true, playsInline: true, style: { width: "100%", borderRadius: "8px", display: "block" } }) }), _jsxs("div", { className: "avatar-ad-details", children: [_jsx("div", { className: "avatar-ad-title", children: "TwinCraft Studio — Handcrafted Miniatures" }), _jsx("div", { className: "avatar-ad-text", children: "Custom scale models, architectural dioramas, and limited collectibles. Discover handcrafted excellence." }), _jsx("a", { href: "https://twincraft.netlify.app/", target: "_blank", rel: "noopener noreferrer sponsored", className: "avatar-ad-link", children: "Explore TwinCraft Collections ↗" }), _jsx("div", { className: "avatar-ad-notice", children: "Your profile photo will be automatically saved when this countdown completes." })] })] }) })), toast && (_jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) }))] }));
 }

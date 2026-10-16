@@ -1,15 +1,14 @@
-const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
-const ADMIN_EMAIL = "silent.key.msg@gmail.com";
+const ADMIN_EMAIL = (typeof window !== "undefined" && window.__SILENT_KEY_ADMIN_EMAIL) || "silent.key.msg@gmail.com";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.7.0";
-import Sidebar from "./sidebar.js?v=8.7.0";
-import WelcomeTutorial from "./welcometutorial.js?v=8.7.0";
-import AnnouncementBar from "./announcementbar.js?v=8.7.0";
-import TimedAd from "./timedad.js?v=8.7.0";
-import { ensureUserCryptoKey } from "../utils/crypto.js?v=8.7.0";
+import { auth, db } from "../firebase.js?v=8.5.4";
+import Sidebar from "./sidebar.js?v=8.5.4";
+import WelcomeTutorial from "./welcometutorial.js?v=8.5.4";
+import AnnouncementBar from "./announcementbar.js?v=8.5.4";
+import TimedAd from "./timedad.js?v=8.5.4";
+import { ensureUserCryptoKey } from "../utils/crypto.js?v=8.5.4";
 const HEARTBEAT_MS = 10 * 60 * 1000; // update lastSeen every 10 minutes to keep Firestore writes low
 export default function Layout() {
     const [profile, setProfile] = useState(null);
@@ -29,9 +28,9 @@ export default function Layout() {
                 const data = snap.data() || {};
                 try {
                     const tokenResult = await user.getIdTokenResult();
-                    data.isAdmin = Boolean(tokenResult?.claims?.admin) || (ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || user.email === ADMIN_EMAIL);
+                    data.isAdmin = Boolean(tokenResult?.claims?.admin) || user.email === ADMIN_EMAIL;
                 } catch {
-                    data.isAdmin = (ADMIN_EMAILS.includes((user.email || "").toLowerCase()) || user.email === ADMIN_EMAIL);
+                    data.isAdmin = user.email === ADMIN_EMAIL;
                 }
                 setProfile(data);
                 ensureUserCryptoKey(user.uid, data, db).catch(() => {});

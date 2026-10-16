@@ -6,11 +6,11 @@
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
 <meta content="#0f1115" name="theme-color"/>
 <title>Silent Key Security Model | Protections and Limits</title>
-<meta content="Understand Silent Key client-side End-to-End Encryption (ECDH P-256 + AES-256-GCM), SHA-256 safety fingerprints, Firebase authentication, and Firestore security rules." name="description"/>
+<meta content="Understand Silent Key authentication, Firestore authorization, HTTPS, moderation access and why the service is not end-to-end encrypted." name="description"/>
 <meta content="index, follow" name="robots"/>
 <link href="https://silent-key.in/security.html" rel="canonical"/>
 <meta content="Silent Key Security Model | Protections and Limits" property="og:title"/>
-<meta content="Understand Silent Key client-side End-to-End Encryption (ECDH P-256 + AES-256-GCM), SHA-256 safety fingerprints, Firebase authentication, and Firestore security rules." property="og:description"/>
+<meta content="Understand Silent Key authentication, Firestore authorization, HTTPS, moderation access and why the service is not end-to-end encrypted." property="og:description"/>
 <meta content="website" property="og:type"/>
 <meta content="https://silent-key.in/security.html" property="og:url"/>
 <meta content="Silent Key" property="og:site_name"/>
@@ -39,16 +39,16 @@
 <main id="main"><section class="page-hero"><span class="eyebrow">Security model</span><h1>Security without imaginary superpowers</h1><p>Silent Key uses standard web and Firebase controls. This page separates actual protections from assumptions users should not make.</p></section><article class="prose">
 <h2>Authentication</h2><p>Users authenticate through Google Sign-In managed by Firebase Authentication. Silent Key does not receive the user’s Google password. Firebase provides the signed-in user identity used by the application and Firestore security rules.</p><p>Account security therefore depends partly on the security of the selected Google account. Users should protect that account with a strong password, recovery information and multi-factor authentication where available.</p>
 <h2>Authorization</h2><p>Firestore security rules are the real server-side boundary. Interface controls alone are not security controls because browser code can be inspected and modified. Production rules should limit users to permitted profile, conversation and message operations; reserve moderation actions for the configured administrator; validate field types and lengths; and restrict the announcement document to authorized writes.</p><p>The deployment package cannot silently publish Firestore rules through Netlify. Rules must be deployed separately in Firebase Console or with the Firebase command-line tools.</p>
-<h2>Client-Side End-to-End Encryption (E2EE)</h2><p>Silent Key encrypts messages on the client device using the Web Crypto API before upload. Each device generates an <strong>ECDH NIST P-256</strong> key pair and derives a shared 256-bit conversation key via <strong>HKDF-SHA256</strong> to encrypt payloads with <strong>AES-256-GCM</strong> and a random 96-bit IV per message. Traffic is also protected in transit over HTTPS.</p>
-<h2>Safety Fingerprints &amp; Report-Scoped Moderation</h2><p>Participants can click the <strong>🔒 E2EE</strong> badge in any direct conversation header to compare their 64-character SHA-256 safety fingerprint and export or import their E2EE key backup in Settings. Administrators have no conversation-browsing tab in the admin panel; moderation access is strictly limited to reviewing the <strong>last 5 non-deleted messages</strong> included when a participant files an abuse report.</p>
+<h2>Data in transit and at rest</h2><p>Traffic between the browser, Google and Firebase is sent over HTTPS. Firebase stores application data in Google-managed infrastructure. These protections reduce common network and storage risks, but they are not the same as end-to-end encryption.</p>
+<h2>No end-to-end encryption claim</h2><p>Silent Key administrators can perform moderation and message deletion actions, and messages are stored in Firestore in a form the application can retrieve. Therefore users must assume that authorized service operators and the backend provider may be able to access stored content. Do not use Silent Key for secrets requiring cryptographic protection from the service itself.</p>
 <h2>Browser and device risks</h2><p>A secure backend cannot repair an infected device, stolen unlocked laptop, malicious browser extension, shared account or screenshot taken by a recipient. Sign out on shared systems, keep browsers updated, review installed extensions and use device-level screen locking.</p>
 <h2>Input and interface protections</h2><p>React renders announcement and message text as text rather than raw HTML in the normal interface, reducing straightforward script injection through those fields. Nicknames and messages have configured length limits. Uploaded avatars are validated as images, size-limited and compressed before storage.</p>
-<h2>Security headers</h2><p>The Netlify configuration sends headers that deny framing, prevent MIME sniffing, use a strict referrer policy and scope camera and microphone permissions strictly to same-origin (<code>self</code>) for in-chat voice notes and photo capture while blocking geolocation. Private application routes also receive noindex directives.</p>
+<h2>Security headers</h2><p>The Netlify configuration sends headers that deny framing, prevent MIME sniffing, use a strict referrer policy and disable camera, microphone and geolocation permissions because the current app does not require them. Private application routes also receive noindex directives.</p>
 <h2>Reporting security concerns</h2><p>Do not publish exploit details or private user data in a public review. Use the contact page and include the affected page, browser, time of occurrence, reproducible steps and the least amount of sensitive information necessary. A responsible report gives maintainers enough evidence to fix the problem without creating a second one.</p>
 <div class="callout warning"><strong>Security depends on configuration.</strong> Authorized Firebase domains, Firestore rules, Google Cloud settings and Netlify deployment settings must match the production site. A correct front-end ZIP cannot override a misconfigured backend.</div>
 <h2>Data minimization and operational access</h2><p>The service should collect only fields needed for authentication, discovery, messaging, moderation and support. Administrators should use elevated access only for maintenance, abuse review and account actions, not casual browsing. Firestore Console and Google Cloud accounts should be protected with strong authentication, limited sharing and regular review of who retains access.</p><p>Public pages avoid embedding private application data. Private routes use a separate application shell with no advertising script and noindex directives, reducing accidental exposure to crawlers and ad systems. This separation is architectural rather than cosmetic: the public homepage cannot silently turn into a chat screen through a client-side route.</p><section class="section" aria-label="Sponsored advertisement">
 <div class="section-head" style="margin-bottom:16px;"><span class="eyebrow" style="border-color:rgba(99,102,241,0.3);background:rgba(99,102,241,0.1);color:#818cf8;">Sponsored Partner</span><h2>Workspace &amp; Creator Essentials</h2><p>Discover minimalist mechanical keyboards, artisan keycaps, and ergonomic desk accessories from our partner TwinCraft.</p></div>
-<div class="twincraft-ad-slot" data-twincraft-ad>
+<div class="twincraft-ad-slot" data-twincraft-ad style="display:none;">
 <a class="twincraft-ad-link" href="https://twincraft.netlify.app/" target="_blank" rel="noopener noreferrer sponsored" aria-label="Sponsored advertisement by TwinCraft: Custom Keyboards and Minimalist Workspace Gear">
 <div class="twincraft-ad-header">
 <span class="twincraft-ad-badge">Sponsored</span>
@@ -57,7 +57,7 @@
 </div>
 <div class="twincraft-ad-body">
 <div class="twincraft-ad-media-container">
-<img class="twincraft-ad-image" src="/assets/advertisements/twincraft/twincraft_product_01.jpg" alt="TwinCraft Horizon 75 — CNC Aluminum Custom Mechanical Keyboard" width="1200" height="675" loading="lazy" decoding="async"/>
+<video class="twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_video.mp4" autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
 </div>
 <div class="twincraft-ad-details">
 <div class="twincraft-ad-kicker">Custom Mechanical Keyboard</div>
@@ -74,7 +74,7 @@
 </section>
 </article></main>
 <footer class="site-footer"><div class="footer-wrap">
-<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around temporary messages, user controls and clear limits. It is not presented as end-to-end encrypted.</div></div>
 <div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
 <div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
 </div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer>
