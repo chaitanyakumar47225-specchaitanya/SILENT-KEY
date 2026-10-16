@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Silent Key V5.5 — Firestore rules
+// Silent Key V8.5.7— Firestore rules
 // Paste into Firebase Console -> Firestore Database -> Rules -> Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -17,7 +17,6 @@ service cloud.firestore {
       return signedIn() && (
         request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1"
         || request.auth.token.email == "silent.key.msg@gmail.com"
-        || request.auth.token.email == "chaitanyakumar47225@gmail.com"
         || (('admin' in request.auth.token) && request.auth.token.admin == true)
       );
     }
@@ -299,8 +298,10 @@ service cloud.firestore {
     }
 
     match /advertisements/{adId} {
-      allow get, list: if true;
-      allow create, update, delete: if isAdmin() || (signedIn() && request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1");
+      allow get, list: if isAdmin() || (resource.data.enabled == true);
+      allow create: if isAdmin() && validAdvertisement(request.resource.data);
+      allow update: if isAdmin() && validAdvertisement(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /users/{userId} {
@@ -352,9 +353,7 @@ service cloud.firestore {
     }
 
     match /conversations/{convId} {
-      allow get: if isAdmin()
-        || (signedIn() && accountAllowed() && (resource == null || uid() in resource.data.participants));
-      allow list: if isAdmin()
+      allow get, list: if isAdmin()
         || (signedIn() && accountAllowed() && uid() in resource.data.participants);
 
       allow create: if signedIn()
@@ -452,7 +451,7 @@ service cloud.firestore {
         && conversationOpen(request.resource.data.conversationId)
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 120000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.deletedFor is list
         && request.resource.data.deletedFor.size() == 0
         && request.resource.data.reactions is map
@@ -490,7 +489,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
         && request.resource.data.text is string
         && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 120000
+        && request.resource.data.text.size() <= 8000
         && request.resource.data.editedAt is timestamp;
 
       allow update: if signedIn()
