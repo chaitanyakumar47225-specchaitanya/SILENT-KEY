@@ -119,3 +119,6 @@ This document describes the exact production state of the codebase following the
    - Cloudflare R2 object storage ($0 egress bandwidth, 10 GB free tier).
    - In-browser WebP image downsizing and short video clip compression.
    - Rolling 7-day auto-purge aligned with message expiration timers.
+
+
+//
