@@ -18,8 +18,8 @@ const SVG_FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo, useRef } from "react";
-import { auth } from "../firebase.js?v=8.9.0";
-import { applyCustomWikiTheme, AVAILABLE_THEMES, applyTheme, getStoredTheme } from "../utils/theme.js?v=8.9.0";
+import { auth } from "../firebase.js?v=9.0.0";
+import { applyCustomWikiTheme, AVAILABLE_THEMES, applyTheme, getStoredTheme } from "../utils/theme.js?v=9.0.0";
 
 // Curated high-res cool wallpapers across 10 diverse categories
 const CURATED_WALLPAPERS = [
@@ -173,7 +173,7 @@ const WIKI_ENCYCLOPEDIA_DATABASE = [
     extract: "Deepest view of the early universe, containing thousands of distant galaxies.",
     image: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=80",
     fallbackImage: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80",
-    primary: "#60a5fa",
+    primary: "#34d399",
     bg: "#04060c",
     surface: "#0c1222"
   },
@@ -223,7 +223,7 @@ const WIKI_ENCYCLOPEDIA_DATABASE = [
     extract: "Layer of the pelagic ocean from 4,000 to 6,000 meters in complete darkness.",
     image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1000&q=80",
     fallbackImage: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=1000&q=80",
-    primary: "#3b82f6",
+    primary: "#10b981",
     bg: "#030712",
     surface: "#091427"
   },
@@ -232,7 +232,7 @@ const WIKI_ENCYCLOPEDIA_DATABASE = [
     query: "Nebula",
     extract: "Diffuse nebula situated in the Milky Way, south of Orion's Belt. One of the brightest nebulae.",
     image: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1000&q=80",
-    primary: "#c084fc",
+    primary: "#34d399",
     bg: "#090514",
     surface: "#160c29"
   },
@@ -531,7 +531,7 @@ export default function ChatWallpaperModal({ conversationId = null, chatName = "
               title: p.title.replace(/^File:/, "").replace(/\.[^/.]+$/, ""),
               extract: "Wikimedia Commons high-resolution photography",
               image: p.thumbnail?.source || p.imageinfo?.[0]?.url || "",
-              primary: "#60a5fa",
+              primary: "#34d399",
               bg: "#090a0f",
               surface: "#141724"
             }))

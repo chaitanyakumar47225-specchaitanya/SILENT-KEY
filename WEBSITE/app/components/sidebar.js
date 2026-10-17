@@ -3,10 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.9.0";
-import Avatar from "./avatar.js?v=8.9.0";
-import { cycleNextTheme } from "../utils/theme.js?v=8.9.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.9.0";
+import { auth, db } from "../firebase.js?v=9.0.0";
+import Avatar from "./avatar.js?v=9.0.0";
+import { cycleNextTheme } from "../utils/theme.js?v=9.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=9.0.0";
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -64,7 +64,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
     const currentAd = ads[activeIdx % ads.length];
     const totalAds = ads.length;
     const dest = currentAd.destinationUrl || "https://twincraft.netlify.app/";
-    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0";
+    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=9.0.0";
     const posterSrc = currentAd.posterUrl || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     const stepPrev = (e) => {
@@ -95,7 +95,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                 width: "100%",
                 boxSizing: "border-box",
                 background: "var(--surface2, #181c23)",
-                border: "1px solid rgba(96, 165, 250, 0.25)",
+                border: "1px solid rgba(52, 211, 153, 0.25)",
                 borderRadius: "10px",
                 overflow: "hidden",
                 boxShadow: "0 6px 18px rgba(0, 0, 0, 0.28)",
@@ -123,8 +123,8 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                         letterSpacing: "0.05em",
                                         padding: "2px 6px",
                                         borderRadius: "4px",
-                                        background: "rgba(59, 130, 246, 0.18)",
-                                        color: "#60a5fa"
+                                        background: "rgba(16, 185, 129, 0.18)",
+                                        color: "#34d399"
                                     },
                                     children: "Sponsored"
                                 }),
@@ -250,7 +250,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                         fontWeight: 700,
                                         textTransform: "uppercase",
                                         letterSpacing: "0.04em",
-                                        color: "#60a5fa",
+                                        color: "#34d399",
                                         whiteSpace: "nowrap",
                                         overflow: "hidden",
                                         textOverflow: "ellipsis"
@@ -281,7 +281,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                     children: currentAd.description || "Discover minimalist workspace gear and artisan essentials."
                                 }),
                                 _jsx("div", {
-                                    style: { fontSize: "11px", fontWeight: 700, color: "#60a5fa", marginTop: "3px" },
+                                    style: { fontSize: "11px", fontWeight: 700, color: "#34d399", marginTop: "3px" },
                                     children: "Visit Sponsor →"
                                 })
                             ]
@@ -319,7 +319,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
                                 height: "36px",
                                 borderRadius: "7px",
                                 objectFit: "cover",
-                                border: "1px solid rgba(96, 165, 250, 0.5)",
+                                border: "1px solid rgba(52, 211, 153, 0.5)",
                                 display: "block"
                             }
                         }),

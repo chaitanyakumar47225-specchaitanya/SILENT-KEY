@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { generateQrSvg } from "../utils/qrcode.js?v=8.9.0";
+import { generateQrSvg } from "../utils/qrcode.js?v=9.0.0";
 
 export default function QrCodeModal({ skid, nickname, onClose }) {
   const [copied, setCopied] = useState(false);
@@ -48,7 +48,7 @@ export default function QrCodeModal({ skid, nickname, onClose }) {
               style: { textAlign: "center" },
               children: [
                 _jsx("div", { style: { fontWeight: 600, fontSize: "1.1rem", color: "#f8fafc" }, children: nickname || "Anonymous User" }),
-                _jsx("div", { style: { fontFamily: "monospace", color: "#60a5fa", marginTop: "6px", fontSize: "1rem", letterSpacing: "0.05em" }, children: skid || "" })
+                _jsx("div", { style: { fontFamily: "monospace", color: "#34d399", marginTop: "6px", fontSize: "1rem", letterSpacing: "0.05em" }, children: skid || "" })
               ]
             }),
             _jsx("p", {

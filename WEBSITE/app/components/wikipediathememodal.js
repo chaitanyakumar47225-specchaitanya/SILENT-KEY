@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { applyTheme, applyCustomWikiTheme } from "../utils/theme.js?v=8.9.0";
+import { applyTheme, applyCustomWikiTheme } from "../utils/theme.js?v=9.0.0";
 
 const SVG_FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250' viewBox='0 0 400 250'%3E%3Crect width='400' height='250' fill='%2314171d'/%3E%3Ctext x='50%25' y='50%25' fill='%2364748b' font-family='sans-serif' font-size='15' text-anchor='middle' dominant-baseline='middle'%3E🖼️ Theme Preview%3C/text%3E%3C/svg%3E";
 
@@ -11,7 +11,7 @@ const WIKI_THEMES = [
     extract: "Deep cosmic sapphire palette with galaxy field wallpaper.",
     image: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=1000&q=80",
     themeId: "sapphire",
-    primary: "#60a5fa",
+    primary: "#34d399",
     bg: "#050914",
     surface: "#0d162c"
   },
@@ -41,7 +41,7 @@ const WIKI_THEMES = [
     extract: "Royal amethyst twilight paired with deep-space nebula clouds.",
     image: "https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1000&q=80",
     themeId: "amethyst",
-    primary: "#a855f7",
+    primary: "#10b981",
     bg: "#090514",
     surface: "#170d2b"
   },
@@ -81,7 +81,7 @@ const WIKI_THEMES = [
     extract: "Crisp high-altitude glacier slate with starry night contrast.",
     image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1000&q=80",
     themeId: "oled",
-    primary: "#60a5fa",
+    primary: "#34d399",
     bg: "#05080f",
     surface: "#0f1726"
   }
@@ -96,10 +96,10 @@ const QUICK_CATEGORIES = [
 ];
 
 const COLOR_PAIRINGS = [
-  { themeId: "sapphire", primary: "#3b82f6", bg: "#060d1f", surface: "#0f1d3d" },
+  { themeId: "sapphire", primary: "#10b981", bg: "#060d1f", surface: "#0f1d3d" },
   { themeId: "cyberpunk", primary: "#00e5ff", bg: "#070814", surface: "#12152b" },
   { themeId: "matrix", primary: "#10b981", bg: "#040d09", surface: "#0b2218" },
-  { themeId: "amethyst", primary: "#a855f7", bg: "#090514", surface: "#170d2b" },
+  { themeId: "amethyst", primary: "#10b981", bg: "#090514", surface: "#170d2b" },
   { themeId: "amber", primary: "#f59e0b", bg: "#110903", surface: "#241407" }
 ];
 
@@ -246,7 +246,7 @@ export default function WikipediaThemeModal({ onClose, onApplied, conversationId
             ))
           }),
 
-          statusNote && _jsx("div", { style: { fontSize: "0.78rem", color: "#60a5fa", marginBottom: "8px" }, children: statusNote }),
+          statusNote && _jsx("div", { style: { fontSize: "0.78rem", color: "#34d399", marginBottom: "8px" }, children: statusNote }),
 
           _jsx("div", {
             style: {
@@ -295,7 +295,7 @@ export default function WikipediaThemeModal({ onClose, onApplied, conversationId
                       _jsxs("div", {
                         style: { display: "flex", alignItems: "center", gap: "6px" },
                         children: [
-                          _jsx("span", { style: { width: "10px", height: "10px", borderRadius: "50%", background: item.primary || "#3b82f6", flexShrink: 0 } }),
+                          _jsx("span", { style: { width: "10px", height: "10px", borderRadius: "50%", background: item.primary || "#10b981", flexShrink: 0 } }),
                           _jsx("strong", { style: { fontSize: "0.84rem", color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: item.title })
                         ]
                       }),

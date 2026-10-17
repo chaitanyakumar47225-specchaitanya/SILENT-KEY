@@ -1,74 +1,53 @@
 /**
- * Silent Key — App Appearance & Dynamic Theme Engine
- * Manages aesthetic themes and 1-click Wikipedia dynamic color/wallpaper themes.
+ * Silent Key — App Appearance & Dynamic Theme Engine (v9.0.0)
+ * Default: Tactical Carbon & Signal Emerald (Zero gradients, non-vibe-coded)
  */
 
 export const AVAILABLE_THEMES = [
   {
     id: "obsidian",
-    name: "Obsidian Dark",
-    description: "Default high-contrast cyber-minimalist obsidian & slate",
-    primary: "#2563eb",
-    bg: "#090a0d",
-    surface: "#14171d"
-  },
-  {
-    id: "sapphire",
-    name: "Midnight Sapphire",
-    description: "Deep oceanic navy with vibrant cobalt sapphire accents",
-    primary: "#3b82f6",
-    bg: "#060d1f",
-    surface: "#0f1d3d"
+    name: "Carbon Emerald",
+    description: "Default matte carbon & signal emerald engineering theme",
+    primary: "#10b981",
+    bg: "#0b0e0d",
+    surface: "#161c19"
   },
   {
     id: "matrix",
-    name: "Matrix Emerald",
-    description: "Dark tactical terminal aesthetic with neon emerald glow",
-    primary: "#00e676",
-    bg: "#040d07",
-    surface: "#0e2417"
-  },
-  {
-    id: "cyberpunk",
-    name: "Cyberpunk Neon",
-    description: "High-tech synthwave with electric cyan and magenta highlights",
-    primary: "#00e5ff",
-    bg: "#07080f",
-    surface: "#14172a"
-  },
-  {
-    id: "amethyst",
-    name: "Amethyst Purple",
-    description: "Luxurious royal twilight with deep violet & electric lavender",
-    primary: "#a855f7",
-    bg: "#0a0614",
-    surface: "#1b1133"
+    name: "Terminal Phosphor",
+    description: "High-contrast dark terminal aesthetic with phosphor green",
+    primary: "#22c55e",
+    bg: "#050a07",
+    surface: "#0d1a12"
   },
   {
     id: "amber",
-    name: "Solar Amber",
-    description: "Warm golden embers and espresso tones with radiant amber",
+    name: "Tactical Amber",
+    description: "Warm industrial espresso and high-visibility amber",
     primary: "#f59e0b",
-    bg: "#120d06",
-    surface: "#271d11"
+    bg: "#100c06",
+    surface: "#1f170d"
+  },
+  {
+    id: "sapphire",
+    name: "Slate Cobalt",
+    description: "Restrained architectural slate with crisp cobalt accents",
+    primary: "#0284c7",
+    bg: "#090d14",
+    surface: "#111a27"
   },
   {
     id: "oled",
-    name: "OLED Pure Black",
-    description: "Zero pixel emission pitch black for maximum battery life and contrast",
-    primary: "#60a5fa",
+    name: "OLED Pitch Black",
+    description: "Zero pixel emission pitch black with emerald highlights",
+    primary: "#10b981",
     bg: "#000000",
-    surface: "#0d0d0d"
+    surface: "#0c0f0e"
   }
 ];
 
-const THEME_STORAGE_KEY = "silentKeyTheme";
-const CUSTOM_PALETTE_KEY = "silentKeyCustomPalette";
-
-export function getStoredTheme() {
-  if (typeof localStorage === "undefined") return "obsidian";
-  return localStorage.getItem(THEME_STORAGE_KEY) || "obsidian";
-}
+const THEME_STORAGE_KEY = "silentKeyTheme_v9";
+const CUSTOM_PALETTE_KEY = "silentKeyCustomPalette_v9";
 
 function clearInlineThemeTokens() {
   if (typeof document === "undefined") return;
@@ -79,6 +58,21 @@ function clearInlineThemeTokens() {
   root.style.removeProperty("--bg2");
   root.style.removeProperty("--surface");
   root.style.removeProperty("--surface2");
+}
+
+// Automatically purge legacy pre-v9 cached purple/blue/OLED themes on load
+try {
+  if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
+    localStorage.removeItem("silentKeyTheme");
+    localStorage.removeItem("silentKeyCustomPalette");
+    clearInlineThemeTokens();
+  }
+} catch {}
+
+export function getStoredTheme() {
+  if (typeof localStorage === "undefined") return "obsidian";
+  const stored = localStorage.getItem(THEME_STORAGE_KEY);
+  return AVAILABLE_THEMES.some(t => t.id === stored) ? stored : "obsidian";
 }
 
 export function applyTheme(themeId) {
@@ -106,7 +100,7 @@ export function applyTheme(themeId) {
 
 export function applyCustomWikiTheme(item, conversationId = null) {
   if (!item) return;
-  const baseThemeId = item.themeId || "sapphire";
+  const baseThemeId = item.themeId && AVAILABLE_THEMES.some(t => t.id === item.themeId) ? item.themeId : "obsidian";
   applyTheme(baseThemeId);
 
   if (typeof document !== "undefined" && item.primary && item.bg && item.surface) {
@@ -121,9 +115,9 @@ export function applyCustomWikiTheme(item, conversationId = null) {
   if (typeof localStorage !== "undefined") {
     localStorage.setItem(CUSTOM_PALETTE_KEY, JSON.stringify({
       title: item.title || "Custom Theme",
-      primary: item.primary || "#3b82f6",
-      bg: item.bg || "#060d1f",
-      surface: item.surface || "#0f1d3d",
+      primary: item.primary || "#10b981",
+      bg: item.bg || "#0b0e0d",
+      surface: item.surface || "#161c19",
       themeId: baseThemeId,
       image: item.image || ""
     }));
@@ -157,9 +151,11 @@ export function cycleNextTheme() {
   return applyTheme(next.id);
 }
 
-// Restore custom palette if present on boot
+// Initialize stored v9 theme on boot
 try {
   if (typeof window !== "undefined" && typeof localStorage !== "undefined") {
+    const initial = getStoredTheme();
+    applyTheme(initial);
     const raw = localStorage.getItem(CUSTOM_PALETTE_KEY);
     if (raw) {
       const saved = JSON.parse(raw);

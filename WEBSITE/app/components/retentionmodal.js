@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { RETENTION_OPTIONS, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js?v=8.9.0";
+import { RETENTION_OPTIONS, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js?v=9.0.0";
 
 export default function RetentionModal({ currentRetentionMs, onSave, onClose }) {
   const [selectedMs, setSelectedMs] = useState(currentRetentionMs || DEFAULT_RETENTION_MS);
@@ -65,7 +65,7 @@ export default function RetentionModal({ currentRetentionMs, onSave, onClose }) 
                       padding: "10px 14px",
                       borderRadius: "8px",
                       background: (!isCustom && selectedMs === opt.value) ? "rgba(37,99,235,0.15)" : "#14171d",
-                      border: `1px solid ${(!isCustom && selectedMs === opt.value) ? "#2563eb" : "rgba(255,255,255,0.08)"}`,
+                      border: `1px solid ${(!isCustom && selectedMs === opt.value) ? "#059669" : "rgba(255,255,255,0.08)"}`,
                       cursor: "pointer"
                     },
                     children: [
@@ -90,7 +90,7 @@ export default function RetentionModal({ currentRetentionMs, onSave, onClose }) 
                     padding: "10px 14px",
                     borderRadius: "8px",
                     background: isCustom ? "rgba(37,99,235,0.15)" : "#14171d",
-                    border: `1px solid ${isCustom ? "#2563eb" : "rgba(255,255,255,0.08)"}`,
+                    border: `1px solid ${isCustom ? "#059669" : "rgba(255,255,255,0.08)"}`,
                     cursor: "pointer"
                   },
                   children: [

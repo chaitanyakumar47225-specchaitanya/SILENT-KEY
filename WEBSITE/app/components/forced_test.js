@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
-import { fetchAdsForPlacement } from "../utils/advertisements.js?v=8.9.0";
+import { fetchAdsForPlacement } from "../utils/advertisements.js?v=9.0.0";
 
 export default function ForcedAdOverlay() {
     const [ad, setAd] = useState(null);
@@ -106,9 +106,9 @@ export default function ForcedAdOverlay() {
                             children: [
                                 _jsx("span", {
                                     style: {
-                                        background: "rgba(96, 165, 250, 0.2)",
-                                        border: "1px solid rgba(96, 165, 250, 0.4)",
-                                        color: "#60a5fa",
+                                        background: "rgba(52, 211, 153, 0.2)",
+                                        border: "1px solid rgba(52, 211, 153, 0.4)",
+                                        color: "#34d399",
                                         fontSize: "11px",
                                         fontWeight: 700,
                                         textTransform: "uppercase",
@@ -177,7 +177,7 @@ export default function ForcedAdOverlay() {
                                             padding: "7px 14px",
                                             borderRadius: "6px"
                                         },
-                                        children: ["Skip in ", _jsx("strong", { style: { color: "#60a5fa" }, children: remainingSeconds }), "s"]
+                                        children: ["Skip in ", _jsx("strong", { style: { color: "#34d399" }, children: remainingSeconds }), "s"]
                                     })
                                 )
                             ]
@@ -190,7 +190,7 @@ export default function ForcedAdOverlay() {
                         maxWidth: "840px",
                         width: "100%",
                         background: "#090b0e",
-                        border: "1px solid rgba(96, 165, 250, 0.3)",
+                        border: "1px solid rgba(52, 211, 153, 0.3)",
                         borderRadius: "14px",
                         overflow: "hidden",
                         boxShadow: "0 12px 40px rgba(0, 0, 0, 0.7)"
@@ -224,7 +224,7 @@ export default function ForcedAdOverlay() {
                                     style: { maxWidth: "560px" },
                                     children: [
                                         _jsx("div", {
-                                            style: { fontSize: "11px", fontWeight: 700, color: "#60a5fa", textTransform: "uppercase", letterSpacing: "0.05em" },
+                                            style: { fontSize: "11px", fontWeight: 700, color: "#34d399", textTransform: "uppercase", letterSpacing: "0.05em" },
                                             children: ad.advertiser || "Sponsored"
                                         }),
                                         _jsx("h3", {
@@ -248,7 +248,7 @@ export default function ForcedAdOverlay() {
                                                 display: "inline-flex",
                                                 alignItems: "center",
                                                 gap: "6px",
-                                                background: "#3b82f6",
+                                                background: "#10b981",
                                                 color: "#ffffff",
                                                 textDecoration: "none",
                                                 padding: "10px 18px",

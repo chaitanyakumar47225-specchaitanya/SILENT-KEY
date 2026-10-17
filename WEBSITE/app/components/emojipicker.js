@@ -7,8 +7,8 @@
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo, useRef } from "react";
-import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=8.9.0";
-import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=8.9.0";
+import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=9.0.0";
+import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=9.0.0";
 
 function makeMangaMemeStickerSvg({ topText, bottomText, emoji, bg = "#090b10", accent = "#f8fafc", sub = "@SilentKey" }) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
@@ -77,7 +77,7 @@ const BUILTIN_STICKERS = [
     id: "meme_bruh",
     title: "Certified Bruh",
     tags: "bruh skull dead meme funny",
-    url: makeMangaMemeStickerSvg({ topText: "CERTIFIED", bottomText: "BRUH MOMENT 💀", emoji: "💀", bg: "#0f1117", accent: "#c084fc", sub: "@Reaction" })
+    url: makeMangaMemeStickerSvg({ topText: "CERTIFIED", bottomText: "BRUH MOMENT 💀", emoji: "💀", bg: "#0f1117", accent: "#34d399", sub: "@Reaction" })
   },
   // Google Noto Animated 512px WebP Stickers (Streamed from Google Fonts CDN — 0 bytes storage)
   {

@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.9.0";
-import withTimeout from "../utils/withtimeout.js?v=8.9.0";
-import Avatar from "../components/avatar.js?v=8.9.0";
-import Toast from "../components/toast.js?v=8.9.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.9.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.9.0";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.9.0";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.9.0";
-import { decryptChatPayload } from "../utils/crypto.js?v=8.9.0";
-import { parseMediaMessage } from "../utils/media.js?v=8.9.0";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.9.0";
+import { db, auth } from "../firebase.js?v=9.0.0";
+import withTimeout from "../utils/withtimeout.js?v=9.0.0";
+import Avatar from "../components/avatar.js?v=9.0.0";
+import Toast from "../components/toast.js?v=9.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=9.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=9.0.0";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=9.0.0";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=9.0.0";
+import { decryptChatPayload } from "../utils/crypto.js?v=9.0.0";
+import { parseMediaMessage } from "../utils/media.js?v=9.0.0";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=9.0.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1407,7 +1407,7 @@ function ReviewsTab() {
 const TC_KEY = "twincraft";
 const TC_BRAND = "TwinCraft";
 const TC_DEST = "https://twincraft.netlify.app/";
-const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0";
+const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=9.0.0";
 const DEFAULT_POSTER = "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
 function validateAdData(data) {
@@ -1914,8 +1914,8 @@ function AdvertisementsTab() {
                                             fontSize: "11px",
                                             padding: "2px 8px",
                                             borderRadius: "4px",
-                                            background: "rgba(59, 130, 246, 0.15)",
-                                            border: "1px solid rgba(59, 130, 246, 0.3)",
+                                            background: "rgba(16, 185, 129, 0.15)",
+                                            border: "1px solid rgba(16, 185, 129, 0.3)",
                                             color: "#93c5fd"
                                         },
                                         children: match ? match.label : pKey
@@ -1957,7 +1957,7 @@ function AdvertisementsTab() {
                             _jsxs("div", { className: "admin-app-details-grid", children: [
                                 _jsxs("div", { children: [
                                     _jsx("div", { className: "admin-app-label", children: "Email Contact" }),
-                                    _jsx("a", { href: `mailto:${app.email}`, style: { color: "#60a5fa", fontWeight: 600 }, children: app.email })
+                                    _jsx("a", { href: `mailto:${app.email}`, style: { color: "#34d399", fontWeight: 600 }, children: app.email })
                                 ] }),
                                 _jsxs("div", { children: [
                                     _jsx("div", { className: "admin-app-label", children: "Placement Tier" }),
@@ -1977,7 +1977,7 @@ function AdvertisementsTab() {
                                 ] }),
                                 app.website && _jsxs("div", { children: [
                                     _jsx("div", { className: "admin-app-label", children: "Website URL" }),
-                                    _jsx("a", { href: app.website, target: "_blank", rel: "noopener noreferrer", style: { color: "#60a5fa" }, children: app.website })
+                                    _jsx("a", { href: app.website, target: "_blank", rel: "noopener noreferrer", style: { color: "#34d399" }, children: app.website })
                                 ] })
                             ] }),
                             app.message && _jsxs("div", { children: [
@@ -2035,7 +2035,7 @@ function AdvertisementsTab() {
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
                         _jsx("label", { htmlFor: "form-ad-video", children: "5-Minute Video File Path / Direct URL *" }),
-                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
+                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=9.0.0", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
                         _jsx("span", { className: "admin-field-hint", children: "Place your video inside /assets/advertisements/ in the project root (e.g. /assets/advertisements/your_ad.mp4) or enter any direct HTTPS video link." })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
@@ -2056,8 +2056,8 @@ function AdvertisementsTab() {
                                         gap: "8px",
                                         padding: "8px 10px",
                                         borderRadius: "6px",
-                                        background: isChecked ? "rgba(59, 130, 246, 0.15)" : "rgba(255, 255, 255, 0.04)",
-                                        border: isChecked ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
+                                        background: isChecked ? "rgba(16, 185, 129, 0.15)" : "rgba(255, 255, 255, 0.04)",
+                                        border: isChecked ? "1px solid rgba(16, 185, 129, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
                                         cursor: "pointer",
                                         fontSize: "12px"
                                     },
@@ -2135,7 +2135,7 @@ function AdvertisementsTab() {
                         })
                     ] }),
                     _jsxs("div", { style: { padding: "8px 0" }, children: [
-                        _jsxs("div", { style: { fontSize: "11px", color: "#60a5fa", fontWeight: 700, textTransform: "uppercase" }, children: ["Organization: ", previewAd.advertiser] }),
+                        _jsxs("div", { style: { fontSize: "11px", color: "#34d399", fontWeight: 700, textTransform: "uppercase" }, children: ["Organization: ", previewAd.advertiser] }),
                         _jsx("h3", { style: { margin: "4px 0", fontSize: "16px" }, children: previewAd.title }),
                         previewAd.description && _jsx("p", { style: { margin: "4px 0", fontSize: "13px", color: "#94a3b8" }, children: previewAd.description }),
                         _jsxs("div", { style: { marginTop: "8px", fontSize: "12px", color: "#64748b" }, children: ["Link: ", _jsx("a", { href: previewAd.destinationUrl, target: "_blank", rel: "noreferrer", children: previewAd.destinationUrl })] })

@@ -2,9 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.9.0";
-import withTimeout from "../utils/withtimeout.js?v=8.9.0";
-import { formatDateTime } from "../utils/time.js?v=8.9.0";
+import { auth, db } from "../firebase.js?v=9.0.0";
+import withTimeout from "../utils/withtimeout.js?v=9.0.0";
+import { formatDateTime } from "../utils/time.js?v=9.0.0";
 const MIN_APPEAL_LENGTH = 20;
 const MAX_APPEAL_LENGTH = 1000;
 function AppealSection({ actionId }) {
@@ -112,5 +112,5 @@ export default function ModerationScreen({ type, until = null, moderation = {} }
         const timer = setInterval(update, 30000);
         return () => clearInterval(timer);
     }, [suspended, until]);
-    return (_jsx("div", { className: "blocked-screen", children: _jsxs("div", { className: "blocked-card moderation-card", children: [_jsx("div", { className: "blocked-icon", children: suspended ? "⏸️" : "🚫" }), _jsx("h2", { className: `blocked-title ${suspended ? "suspended" : ""}`, children: suspended ? "Account Suspended" : "Account Blocked" }), _jsxs("div", { className: "moderation-details", children: [_jsxs("div", { children: [_jsx("span", { children: "Reason" }), _jsx("strong", { children: moderation.reason || "Community-guideline violation" })] }), moderation.note && _jsxs("div", { children: [_jsx("span", { children: "Details" }), _jsx("strong", { children: moderation.note })] }), suspended && until && _jsxs("div", { children: [_jsx("span", { children: "Ends" }), _jsx("strong", { children: new Date(until).toLocaleString() })] }), moderation.createdAt && _jsxs("div", { children: [_jsx("span", { children: "Applied" }), _jsx("strong", { children: formatDateTime(moderation.createdAt) })] })] }), remaining && _jsxs("div", { className: "blocked-timer", children: ["\u23F1 ", remaining] }), _jsx(AppealSection, { actionId: moderation.actionId || "" }), _jsx("button", { className: "ghost moderation-signout", onClick: () => signOut(auth), children: "Sign Out" })] }) }));
+    return (_jsx("div", { className: "blocked-screen", children: _jsxs("div", { className: "blocked-card moderation-card", children: [_jsx("div", { className: `blocked-icon-badge ${suspended ? "" : "danger"}`, children: _jsx("svg", { width: "24", height: "24", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.2", strokeLinecap: "round", strokeLinejoin: "round", children: suspended ? [_jsx("rect", { x: "6", y: "4", width: "4", height: "16", rx: "1" }, "r1"), _jsx("rect", { x: "14", y: "4", width: "4", height: "16", rx: "1" }, "r2")] : [_jsx("circle", { cx: "12", cy: "12", r: "10" }, "c1"), _jsx("line", { x1: "4.93", y1: "4.93", x2: "19.07", y2: "19.07" }, "l1")] }) }), _jsx("h2", { className: `blocked-title ${suspended ? "suspended" : ""}`, children: suspended ? "Account Suspended" : "Account Blocked" }), _jsxs("div", { className: "moderation-details", children: [_jsxs("div", { children: [_jsx("span", { children: "Reason" }), _jsx("strong", { children: moderation.reason || "Community-guideline violation" })] }), moderation.note && _jsxs("div", { children: [_jsx("span", { children: "Details" }), _jsx("strong", { children: moderation.note })] }), suspended && until && _jsxs("div", { children: [_jsx("span", { children: "Ends" }), _jsx("strong", { children: new Date(until).toLocaleString() })] }), moderation.createdAt && _jsxs("div", { children: [_jsx("span", { children: "Applied" }), _jsx("strong", { children: formatDateTime(moderation.createdAt) })] })] }), remaining && _jsxs("div", { className: "blocked-timer", children: ["\u23F1 ", remaining] }), _jsx(AppealSection, { actionId: moderation.actionId || "" }), _jsx("button", { className: "ghost moderation-signout", onClick: () => signOut(auth), children: "Sign Out" })] }) }));
 }

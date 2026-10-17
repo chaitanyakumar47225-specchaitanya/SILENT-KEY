@@ -7,21 +7,21 @@
 /* ─── Tokens (v5.10.12 Clean Restrained System) ──────────── */  
 :root {  
  /* backgrounds */  
- --bg: #0f1115;  
- --bg2: #15181d;  
- --surface: #1b1f26;  
- --surface2: #20242b;  
- --surface-hover: #272d36;  
- --surface3: #2d3440;  
+ --bg: #0b0e0d;  
+ --bg2: #111614;  
+ --surface: #161c19;  
+ --surface2: #1c2420;  
+ --surface-hover: #232d28;  
+ --surface3: #2a3630;  
   
  /* borders */  
  --border: rgba(255, 255, 255, 0.08);  
  --border-light: rgba(255, 255, 255, 0.14);  
   
  /* brand / primary */  
- --primary: #3b82f6;  
- --primary-hover: #2563eb;  
- --primary-dim: rgba(59, 130, 246, 0.12);  
+ --primary: #10b981;  
+ --primary-hover: #059669;  
+ --primary-dim: rgba(16, 185, 129, 0.14);  
  --primary-glow: transparent;  
   
  /* semantic */  
@@ -32,8 +32,8 @@
  --danger-dim: rgba(239, 68, 68, 0.12);  
  --warning: #eab308;  
  --warning-dim: rgba(234, 179, 8, 0.12);  
- --info: #0284c7;  
- --info-dim: rgba(2, 132, 199, 0.12);  
+ --info: #14b8a6;  
+ --info-dim: rgba(20, 184, 166, 0.14);  
   
  /* text */  
  --text: #f4f4f5;  
@@ -717,7 +717,7 @@ label {
  max-width: 420px; width: 100%; text-align: center;  
  background: var(--surface2); border: 1px solid var(--danger);  
  border-radius: var(--radius-xl); padding: 44px 36px;  
- box-shadow: 0 0 60px rgba(239, 68, 68, 0.12);  
+ box-shadow: var(--shadow-lg);  
 }  
 .blocked-icon { font-size: 52px; margin-bottom: 16px; }  
 .blocked-title { font-size: 22px; font-weight: 800; color: var(--danger); margin-bottom: 8px; }  
@@ -917,8 +917,8 @@ label {
  justify-content: center;  
  padding: 7px 12px;  
  border-radius: 999px;  
- background: rgba(59, 130, 246, 0.15);  
- border: 1px solid rgba(96, 165, 250, 0.28);  
+ background: rgba(16, 185, 129, 0.15);  
+ border: 1px solid rgba(52, 211, 153, 0.28);  
  color: #9cc2ff;  
  font-size: 12px;  
  font-weight: 800;  
@@ -966,7 +966,7 @@ label {
 .landing-card,  
 .landing-seo-card {  
  background: rgba(15, 27, 46, 0.92);  
- border: 1px solid rgba(96, 165, 250, 0.16);  
+ border: 1px solid rgba(52, 211, 153, 0.16);  
  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);  
  border-radius: 18px;  
  padding: 18px;  
@@ -993,7 +993,7 @@ label {
  display: grid;  
  place-items: center;  
  border-radius: 12px;  
- background: rgba(59, 130, 246, 0.12);  
+ background: rgba(16, 185, 129, 0.12);  
  margin-bottom: 12px;  
  font-size: 20px;  
 }  
@@ -1703,7 +1703,7 @@ label {
 }  
   
 /* Silent Key brand v5.9.0 */  
-.sidebar-brand{display:flex;align-items:center;gap:10px}.sidebar-brand-mark{width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 8px 16px rgba(0,174,255,.22))}.auth-brand-logo{display:block;width:min(330px,82%);height:auto;margin:0 auto 14px;filter:drop-shadow(0 16px 30px rgba(0,174,255,.20))}.auth-brand-mark{display:block;width:88px;height:88px;object-fit:contain;margin:0 auto 10px;filter:drop-shadow(0 12px 22px rgba(0,174,255,.20))}@media(max-width:700px){.sidebar-brand{justify-content:center}.sidebar-brand-mark{width:36px;height:36px}}  
+.sidebar-brand{display:flex;align-items:center;gap:10px}.sidebar-brand-mark{width:42px;height:42px;object-fit:contain;filter:none}.auth-brand-logo{display:block;width:min(330px,82%);height:auto;margin:0 auto 14px;filter:none}.auth-brand-mark{display:block;width:88px;height:88px;object-fit:contain;margin:0 auto 10px;filter:none}@media(max-width:700px){.sidebar-brand{justify-content:center}.sidebar-brand-mark{width:36px;height:36px}}  
 
 /* ─── Advertisement Management Styles ────────────────────────── */
 .admin-ads-wrap {
@@ -1782,7 +1782,7 @@ label {
   word-break: break-all;
 }
 .admin-ad-meta-val a {
-  color: #60a5fa;
+  color: #34d399;
   text-decoration: none;
 }
 .admin-ad-meta-val a:hover {
@@ -1832,8 +1832,8 @@ label {
   background: var(--surface-hover);
 }
 .admin-creative-item.selected {
-  border-color: #3b82f6;
-  background: rgba(59, 130, 246, 0.1);
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
 }
 .admin-creative-thumb {
   width: 56px;
@@ -1943,7 +1943,7 @@ label {
 }
 .timed-ad-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(96, 165, 250, 0.4);
+  border-color: rgba(52, 211, 153, 0.4);
 }
 .timed-ad-header {
   display: flex;
@@ -1981,8 +1981,8 @@ label {
 .timed-ad-timer {
   font-size: 11px;
   font-weight: 600;
-  color: #60a5fa;
-  background: rgba(96, 165, 250, 0.1);
+  color: #34d399;
+  background: rgba(52, 211, 153, 0.1);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -2039,7 +2039,7 @@ label {
 .timed-ad-cta {
   font-size: 12px;
   font-weight: 600;
-  color: #60a5fa;
+  color: #34d399;
   margin-top: 6px;
   display: inline-flex;
   align-items: center;
@@ -2066,7 +2066,7 @@ label {
 }
 .in-chat-ad-card:hover {
   transform: translateY(-1px);
-  border-color: rgba(96, 165, 250, 0.35);
+  border-color: rgba(52, 211, 153, 0.35);
 }
 .in-chat-ad-header {
   display: flex;
@@ -2083,8 +2083,8 @@ label {
   letter-spacing: 0.06em;
   padding: 2px 7px;
   border-radius: 4px;
-  background: rgba(96, 165, 250, 0.15);
-  color: #60a5fa;
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 .in-chat-ad-sponsor-link {
   font-size: 11px;
@@ -2150,7 +2150,7 @@ label {
 .in-chat-ad-cta {
   font-size: 12px;
   font-weight: 600;
-  color: #60a5fa;
+  color: #34d399;
   margin-top: 4px;
   display: inline-flex;
   align-items: center;
@@ -2196,8 +2196,8 @@ label {
   letter-spacing: 0.06em;
   padding: 3px 8px;
   border-radius: 4px;
-  background: rgba(96, 165, 250, 0.15);
-  color: #60a5fa;
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 .avatar-ad-timer {
   font-size: 12px;
@@ -2216,7 +2216,7 @@ label {
 }
 .avatar-ad-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  background: #10b981;
   transition: width 1s linear;
 }
 .avatar-ad-media {
@@ -2252,7 +2252,7 @@ label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #60a5fa;
+  color: #34d399;
   font-weight: 600;
   font-size: 13px;
   text-decoration: none;
@@ -2270,8 +2270,8 @@ label {
 
 /* ─── Admin Applications & Notifications ─────────────────────────── */
 .admin-app-notification-banner {
-  background: rgba(96, 165, 250, 0.12);
-  border: 1px solid rgba(96, 165, 250, 0.3);
+  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(52, 211, 153, 0.3);
   border-radius: var(--radius-sm, 6px);
   padding: 10px 14px;
   margin-bottom: 16px;
@@ -2279,7 +2279,7 @@ label {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  color: #93c5fd;
+  color: #6ee7b7;
   font-size: 14px;
 }
 .admin-tab-badge {
@@ -2316,8 +2316,8 @@ label {
   color: #fff;
 }
 .admin-subtab-btn.active {
-  background: var(--primary, #3b82f6);
-  border-color: var(--primary, #3b82f6);
+  background: var(--primary, #10b981);
+  border-color: var(--primary, #10b981);
   color: #fff;
 }
 .admin-badge-count {
@@ -2369,8 +2369,8 @@ label {
   color: #eab308;
 }
 .admin-app-status-badge.reviewed {
-  background: rgba(59, 130, 246, 0.15);
-  color: #60a5fa;
+  background: rgba(16, 185, 129, 0.15);
+  color: #34d399;
 }
 .admin-app-status-badge.contacted {
   background: rgba(34, 197, 94, 0.15);
@@ -2399,7 +2399,7 @@ label {
   background: rgba(0, 0, 0, 0.2);
   padding: 10px 12px;
   border-radius: 6px;
-  border-left: 3px solid #3b82f6;
+  border-left: 3px solid #10b981;
   font-size: 13px;
   color: #e2e8f0;
   white-space: pre-wrap;
@@ -2430,7 +2430,7 @@ label {
 
 .sidebar-ad-card:hover {
   transform: translateY(-1px);
-  border-color: rgba(96, 165, 250, 0.4);
+  border-color: rgba(52, 211, 153, 0.4);
 }
 .sidebar-ad-header {
   display: flex;
@@ -2447,8 +2447,8 @@ label {
   letter-spacing: 0.05em;
   padding: 2px 6px;
   border-radius: 3px;
-  background: rgba(96, 165, 250, 0.15);
-  color: #60a5fa;
+  background: rgba(52, 211, 153, 0.15);
+  color: #34d399;
 }
 .sidebar-ad-info-link {
   font-size: 10px;
@@ -2498,8 +2498,126 @@ label {
 .sidebar-ad-cta {
   font-size: 11px;
   font-weight: 600;
-  color: #60a5fa;
+  color: #34d399;
   margin-top: 2px;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Silent Key — Curated Theme Engine Definitions
+   ═══════════════════════════════════════════════════════════ */
+
+/* 1. Midnight Sapphire */
+[data-theme="sapphire"] {
+  --bg: #060d1f;
+  --bg2: #0b152e;
+  --surface: #0f1d3d;
+  --surface2: #15274f;
+  --surface-hover: #1c3263;
+  --surface3: #233d77;
+  --border: rgba(16, 185, 129, 0.16);
+  --border-light: rgba(16, 185, 129, 0.28);
+  --primary: #10b981;
+  --primary-hover: #34d399;
+  --primary-dim: rgba(16, 185, 129, 0.18);
+  --primary-glow: rgba(16, 185, 129, 0.25);
+  --text: #f0f7ff;
+  --text-muted: #8ba2c7;
+  --text-subtle: #b3c5e0;
+}
+
+/* 2. Matrix Emerald */
+[data-theme="matrix"] {
+  --bg: #040d07;
+  --bg2: #081a0e;
+  --surface: #0e2417;
+  --surface2: #143220;
+  --surface-hover: #1b422b;
+  --surface3: #225437;
+  --border: rgba(0, 230, 118, 0.18);
+  --border-light: rgba(0, 230, 118, 0.32);
+  --primary: #00e676;
+  --primary-hover: #69f0ae;
+  --primary-dim: rgba(0, 230, 118, 0.15);
+  --primary-glow: rgba(0, 230, 118, 0.25);
+  --text: #e8f5e9;
+  --text-muted: #81c784;
+  --text-subtle: #a5d6a7;
+}
+
+/* 3. Cyberpunk Neon */
+[data-theme="cyberpunk"] {
+  --bg: #07080f;
+  --bg2: #0d0f1c;
+  --surface: #14172a;
+  --surface2: #1b1f38;
+  --surface-hover: #232948;
+  --surface3: #2c345a;
+  --border: rgba(0, 229, 255, 0.2);
+  --border-light: rgba(244, 63, 94, 0.3);
+  --primary: #00e5ff;
+  --primary-hover: #38bdf8;
+  --primary-dim: rgba(0, 229, 255, 0.16);
+  --primary-glow: rgba(0, 229, 255, 0.3);
+  --text: #f8fafc;
+  --text-muted: #94a3b8;
+  --text-subtle: #cbd5e1;
+}
+
+/* 4. Amethyst Purple */
+[data-theme="amethyst"] {
+  --bg: #0a0614;
+  --bg2: #120a24;
+  --surface: #1b1133;
+  --surface2: #241743;
+  --surface-hover: #2e1e54;
+  --surface3: #392666;
+  --border: rgba(168, 85, 247, 0.2);
+  --border-light: rgba(168, 85, 247, 0.35);
+  --primary: #10b981;
+  --primary-hover: #34d399;
+  --primary-dim: rgba(168, 85, 247, 0.18);
+  --primary-glow: rgba(168, 85, 247, 0.28);
+  --text: #faf5ff;
+  --text-muted: #a894c7;
+  --text-subtle: #d8b4fe;
+}
+
+/* 5. Solar Amber */
+[data-theme="amber"] {
+  --bg: #120d06;
+  --bg2: #1c1409;
+  --surface: #271d11;
+  --surface2: #342618;
+  --surface-hover: #433220;
+  --surface3: #533f2a;
+  --border: rgba(245, 158, 11, 0.2);
+  --border-light: rgba(245, 158, 11, 0.35);
+  --primary: #f59e0b;
+  --primary-hover: #fbbf24;
+  --primary-dim: rgba(245, 158, 11, 0.18);
+  --primary-glow: rgba(245, 158, 11, 0.25);
+  --text: #fffbeb;
+  --text-muted: #c7a77e;
+  --text-subtle: #fde68a;
+}
+
+/* 6. OLED Pure Black */
+[data-theme="oled"] {
+  --bg: #000000;
+  --bg2: #050505;
+  --surface: #0c0c0c;
+  --surface2: #141414;
+  --surface-hover: #1c1c1c;
+  --surface3: #242424;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-light: rgba(255, 255, 255, 0.22);
+  --primary: #10b981;
+  --primary-hover: #34d399;
+  --primary-dim: rgba(16, 185, 129, 0.15);
+  --primary-glow: transparent;
+  --text: #ffffff;
+  --text-muted: #888888;
+  --text-subtle: #cccccc;
 }
 
 
@@ -2554,7 +2672,7 @@ html, body, #root {
 }
 .conv-theme-btn:hover {
   background: var(--surface-hover, #272d36) !important;
-  border-color: var(--primary, #3b82f6) !important;
+  border-color: var(--primary, #10b981) !important;
 }
 .sidebar-ad-compact-btn {
   display: none !important;
@@ -2563,6 +2681,18 @@ html, body, #root {
   display: none;
   margin: 0 24px 16px 24px;
 }
+.chat-mobile-ad-wrap .sidebar-ad-card.sidebar-ad-full {
+  display: block !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+.chat-mobile-ad-wrap .sidebar-ad-thumb {
+  height: 140px !important;
+}
+.chat-mobile-ad-wrap .sidebar-ad-compact-btn {
+  display: none !important;
+}
 @media (max-width: 640px) {
   .chat-mobile-ad-wrap {
     display: block !important;
@@ -2570,10 +2700,10 @@ html, body, #root {
   }
 }
 @media (max-width: 560px) {
-  .sidebar-ad-card.sidebar-ad-full {
+  .sidebar .sidebar-ad-card.sidebar-ad-full {
     display: none !important;
   }
-  .sidebar-ad-compact-btn {
+  .sidebar .sidebar-ad-compact-btn {
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
@@ -2591,12 +2721,147 @@ html, body, #root {
   .sidebar-ad-badge-text {
     font-size: 8px !important;
     font-weight: 800 !important;
-    color: #60a5fa !important;
-    background: rgba(59, 130, 246, 0.15) !important;
-    border: 1px solid rgba(96, 165, 250, 0.3) !important;
+    color: #34d399 !important;
+    background: rgba(16, 185, 129, 0.15) !important;
+    border: 1px solid rgba(52, 211, 153, 0.3) !important;
     padding: 1px 4px !important;
     border-radius: 3px !important;
     margin-top: 3px !important;
     letter-spacing: 0.05em !important;
   }
+}
+
+
+/* v8.1.0 Mobile Ad & Clean Header Layout */
+@media (max-width: 560px) {
+  .sidebar .sidebar-ad-desktop-only {
+    display: none !important;
+  }
+}
+.conv-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 14px !important;
+}
+.conv-header-info {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+.conv-header-actions {
+  flex-shrink: 0 !important;
+  margin-left: auto !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+   v9.0.0 Tactical Carbon & Emerald Layout & Moderation Fixes
+   ═══════════════════════════════════════════════════════════ */
+.blocked-screen,
+.auth-page {
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  padding: 32px 20px 48px !important;
+  background: var(--bg) !important;
+}
+
+.blocked-card,
+.auth-card {
+  margin: auto !important;
+  flex-shrink: 0 !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--border-light) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.blocked-card {
+  border-top: 3px solid var(--warning) !important;
+  padding: 28px 28px !important;
+}
+
+.blocked-card.moderation-card {
+  max-width: 580px !important;
+  width: min(580px, calc(100vw - 32px)) !important;
+}
+
+.blocked-icon-badge {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--warning-dim);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+  color: var(--warning);
+}
+
+.blocked-icon-badge.danger {
+  background: var(--danger-dim);
+  border-color: rgba(239, 68, 68, 0.35);
+  color: var(--danger);
+}
+
+.moderation-details {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin: 16px 0 !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius-sm) !important;
+  background: var(--bg2) !important;
+  text-align: left !important;
+}
+
+.moderation-details > div {
+  display: grid !important;
+  grid-template-columns: 84px 1fr !important;
+  gap: 12px !important;
+  align-items: baseline !important;
+  padding-bottom: 8px !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+.moderation-details > div:last-child {
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+
+.moderation-details strong {
+  color: var(--text) !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  overflow-wrap: anywhere !important;
+  max-height: 130px !important;
+  overflow-y: auto !important;
+  display: block !important;
+  padding-right: 4px !important;
+}
+
+.appeal-box {
+  margin-top: 16px !important;
+  padding-top: 16px !important;
+  border-top: 1px solid var(--border) !important;
+  text-align: left !important;
+}
+
+.appeal-box button {
+  width: 100% !important;
+}
+
+.moderation-signout {
+  margin-top: 12px !important;
+  width: 100% !important;
 }

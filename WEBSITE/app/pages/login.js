@@ -3,9 +3,9 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.9.0";
-import Toast from "../components/toast.js?v=8.9.0";
-import withTimeout from "../utils/withtimeout.js?v=8.9.0";
+import { auth, db } from "../firebase.js?v=9.0.0";
+import Toast from "../components/toast.js?v=9.0.0";
+import withTimeout from "../utils/withtimeout.js?v=9.0.0";
 
 function friendlySignInMessage(error) {
     const code = String(error?.code || "");
@@ -134,7 +134,7 @@ export default function Login() {
         _jsxs("div", { className: "auth-card", children: [
             _jsx("img", { className: "auth-brand-logo", src: "/assets/brand/silent-key-logo-web.png", alt: "Silent Key", width: "360", height: "240" }),
             _jsx("div", { className: "auth-tagline", children: "Private SK-ID based temporary messaging" }),
-            pendingConnect && _jsxs("div", { style: { background: "rgba(59, 130, 246, 0.14)", border: "1px solid rgba(96, 165, 250, 0.4)", borderRadius: "8px", padding: "10px 14px", marginBottom: "14px", fontSize: "0.86rem", color: "#93c5fd", textAlign: "center" }, children: ["🔗 Direct chat invite ready: ", _jsx("strong", { style: { color: "#fff" }, children: pendingConnect }), ". Sign in with Google to connect automatically."] }),
+            pendingConnect && _jsxs("div", { style: { background: "rgba(16, 185, 129, 0.14)", border: "1px solid rgba(52, 211, 153, 0.4)", borderRadius: "8px", padding: "10px 14px", marginBottom: "14px", fontSize: "0.86rem", color: "#93c5fd", textAlign: "center" }, children: ["🔗 Direct chat invite ready: ", _jsx("strong", { style: { color: "#fff" }, children: pendingConnect }), ". Sign in with Google to connect automatically."] }),
             _jsx("button", {
                 className: "auth-submit",
                 type: "button",

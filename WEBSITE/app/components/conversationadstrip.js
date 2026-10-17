@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.9.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=9.0.0";
 
 export default function ConversationAdStrip() {
     const [ad, setAd] = useState(null);
@@ -43,7 +43,7 @@ export default function ConversationAdStrip() {
                 justifyContent: "space-between",
                 padding: "5px 14px",
                 background: "rgba(15, 23, 42, 0.8)",
-                borderBottom: "1px solid rgba(96, 165, 250, 0.2)",
+                borderBottom: "1px solid rgba(52, 211, 153, 0.2)",
                 fontSize: "11px",
                 zIndex: 2,
                 position: "relative"
@@ -54,8 +54,8 @@ export default function ConversationAdStrip() {
                     children: [
                         _jsx("span", {
                             style: {
-                                background: "rgba(59, 130, 246, 0.2)",
-                                color: "#60a5fa",
+                                background: "rgba(16, 185, 129, 0.2)",
+                                color: "#34d399",
                                 fontWeight: 700,
                                 padding: "1px 5px",
                                 borderRadius: "3px",
@@ -75,7 +75,7 @@ export default function ConversationAdStrip() {
                             href: ad.destinationUrl,
                             target: "_blank",
                             rel: "noopener noreferrer sponsored",
-                            style: { color: "#60a5fa", fontWeight: 700, textDecoration: "none" },
+                            style: { color: "#34d399", fontWeight: 700, textDecoration: "none" },
                             children: "Visit Sponsor ↗"
                         }),
                         _jsx("button", {

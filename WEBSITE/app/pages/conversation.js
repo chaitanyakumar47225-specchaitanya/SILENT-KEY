@@ -3,25 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=8.9.0";
-import withTimeout from "../utils/withtimeout.js?v=8.9.0";
-import { showMessageNotification } from "../utils/notifications.js?v=8.9.0";
-import Avatar from "../components/avatar.js?v=8.9.0";
-import Toast from "../components/toast.js?v=8.9.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.9.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.9.0";
-import MessageMenu from "../components/messagemenu.js?v=8.9.0";
-import ReportModal from "../components/reportmodal.js?v=8.9.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.9.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=8.9.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=8.9.0";
-import EmojiPicker from "../components/emojipicker.js?v=8.9.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=8.9.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=8.9.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=8.9.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=8.9.0";
-import { playMessageChime } from "../utils/sound.js?v=8.9.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=8.9.0";
+import { auth, db } from "../firebase.js?v=9.0.0";
+import withTimeout from "../utils/withtimeout.js?v=9.0.0";
+import { showMessageNotification } from "../utils/notifications.js?v=9.0.0";
+import Avatar from "../components/avatar.js?v=9.0.0";
+import Toast from "../components/toast.js?v=9.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=9.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=9.0.0";
+import MessageMenu from "../components/messagemenu.js?v=9.0.0";
+import ReportModal from "../components/reportmodal.js?v=9.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=9.0.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=9.0.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=9.0.0";
+import EmojiPicker from "../components/emojipicker.js?v=9.0.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=9.0.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=9.0.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=9.0.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=9.0.0";
+import { playMessageChime } from "../utils/sound.js?v=9.0.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=9.0.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -89,7 +89,7 @@ function ConversationAdStrip() {
                 justifyContent: "space-between",
                 padding: "5px 14px",
                 background: "rgba(15, 23, 42, 0.8)",
-                borderBottom: "1px solid rgba(96, 165, 250, 0.2)",
+                borderBottom: "1px solid rgba(52, 211, 153, 0.2)",
                 fontSize: "11px",
                 zIndex: 2,
                 position: "relative"
@@ -100,8 +100,8 @@ function ConversationAdStrip() {
                     children: [
                         _jsx("span", {
                             style: {
-                                background: "rgba(59, 130, 246, 0.2)",
-                                color: "#60a5fa",
+                                background: "rgba(16, 185, 129, 0.2)",
+                                color: "#34d399",
                                 fontWeight: 700,
                                 padding: "1px 5px",
                                 borderRadius: "3px",
@@ -121,7 +121,7 @@ function ConversationAdStrip() {
                             href: ad.destinationUrl,
                             target: "_blank",
                             rel: "noopener noreferrer sponsored",
-                            style: { color: "#60a5fa", fontWeight: 700, textDecoration: "none" },
+                            style: { color: "#34d399", fontWeight: 700, textDecoration: "none" },
                             children: "Visit Sponsor ↗"
                         }),
                         _jsx("button", {
@@ -1420,9 +1420,9 @@ export default function Conversation() {
                             alignItems: "center",
                             justifyContent: "center",
                             gap: "5px",
-                            background: "rgba(59, 130, 246, 0.16)",
-                            border: "1px solid rgba(96, 165, 250, 0.45)",
-                            color: "#60a5fa",
+                            background: "rgba(16, 185, 129, 0.16)",
+                            border: "1px solid rgba(52, 211, 153, 0.45)",
+                            color: "#34d399",
                             fontSize: "13px",
                             fontWeight: 700,
                             flexShrink: 0,
@@ -1597,7 +1597,7 @@ export default function Conversation() {
                 ] }),
                 _jsxs("div", { style: { background: "rgba(15, 23, 42, 0.65)", border: "1px solid var(--border)", borderRadius: "8px", padding: "10px 12px", fontSize: "0.82rem" }, children: [
                     _jsx("div", { style: { color: "var(--muted)", marginBottom: "4px" }, children: "Your Identity Key Fingerprint (SHA-256)" }),
-                    _jsx("code", { style: { color: "#60a5fa", fontWeight: 700, letterSpacing: "0.04em" }, children: e2eeInfo.myFp || "Computing…" })
+                    _jsx("code", { style: { color: "#34d399", fontWeight: 700, letterSpacing: "0.04em" }, children: e2eeInfo.myFp || "Computing…" })
                 ] }),
                 _jsxs("div", { style: { background: "rgba(15, 23, 42, 0.65)", border: "1px solid var(--border)", borderRadius: "8px", padding: "10px 12px", fontSize: "0.82rem" }, children: [
                     _jsx("div", { style: { color: "var(--muted)", marginBottom: "4px" }, children: isGroup ? "Group Channel Key Fingerprint" : `${headerTitle || "Peer"} Security Fingerprint` }),
