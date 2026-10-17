@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { generateQrSvg } from "../utils/qrcode.js?v=9.0.0";
+import { generateQrSvg } from "../utils/qrcode.js?v=10.0.0";
 
 export default function QrCodeModal({ skid, nickname, onClose }) {
   const [copied, setCopied] = useState(false);

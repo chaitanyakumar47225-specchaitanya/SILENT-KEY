@@ -3,25 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=9.0.0";
-import withTimeout from "../utils/withtimeout.js?v=9.0.0";
-import { showMessageNotification } from "../utils/notifications.js?v=9.0.0";
-import Avatar from "../components/avatar.js?v=9.0.0";
-import Toast from "../components/toast.js?v=9.0.0";
-import ConfirmModal from "../components/confirmmodal.js?v=9.0.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=9.0.0";
-import MessageMenu from "../components/messagemenu.js?v=9.0.0";
-import ReportModal from "../components/reportmodal.js?v=9.0.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=9.0.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=9.0.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=9.0.0";
-import EmojiPicker from "../components/emojipicker.js?v=9.0.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=9.0.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=9.0.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=9.0.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=9.0.0";
-import { playMessageChime } from "../utils/sound.js?v=9.0.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=9.0.0";
+import { auth, db } from "../firebase.js?v=10.0.0";
+import withTimeout from "../utils/withtimeout.js?v=10.0.0";
+import { showMessageNotification } from "../utils/notifications.js?v=10.0.0";
+import Avatar from "../components/avatar.js?v=10.0.0";
+import Toast from "../components/toast.js?v=10.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=10.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.0.0";
+import MessageMenu from "../components/messagemenu.js?v=10.0.0";
+import ReportModal from "../components/reportmodal.js?v=10.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=10.0.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=10.0.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=10.0.0";
+import EmojiPicker from "../components/emojipicker.js?v=10.0.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=10.0.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=10.0.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=10.0.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=10.0.0";
+import { playMessageChime } from "../utils/sound.js?v=10.0.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=10.0.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -211,6 +211,29 @@ export default function Conversation() {
     const [uploadingMedia, setUploadingMedia] = useState(false);
     const [recordingVoice, setRecordingVoice] = useState(false);
     const [zoomImageUrl, setZoomImageUrl] = useState("");
+    const [burnMode, setBurnMode] = useState(false);
+    const [revealedBurns, setRevealedBurns] = useState({});
+    const [showSearchBar, setShowSearchBar] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [pinnedMessage, setPinnedMessage] = useState(null);
+    const [showPollModal, setShowPollModal] = useState(false);
+    const [pollQuestion, setPollQuestion] = useState("");
+    const [pollOptions, setPollOptions] = useState(["", ""]);
+    const [forwardModalMsg, setForwardModalMsg] = useState(null);
+    const [forwardChats, setForwardChats] = useState([]);
+    const [loadingForwardChats, setLoadingForwardChats] = useState(false);
+
+    useEffect(() => {
+        try {
+            const raw = localStorage.getItem(`silentKeyPinned_${id}`);
+            setPinnedMessage(raw ? JSON.parse(raw) : null);
+        } catch {
+            setPinnedMessage(null);
+        }
+        setShowSearchBar(false);
+        setSearchQuery("");
+        setBurnMode(false);
+    }, [id]);
     const mediaInputRef = useRef(null);
     const mediaRecorderRef = useRef(null);
     const voiceChunksRef = useRef([]);
@@ -753,7 +776,266 @@ export default function Conversation() {
         }
     };
 
-    const renderMessageContent = (rawText) => {
+    const revealBurnMessage = (msgId) => {
+        if (revealedBurns[msgId] !== undefined) return;
+        setRevealedBurns((prev) => ({ ...prev, [msgId]: 10 }));
+        let left = 10;
+        const timer = setInterval(() => {
+            left -= 1;
+            if (left <= 0) {
+                clearInterval(timer);
+                setRevealedBurns((prev) => ({ ...prev, [msgId]: 0 }));
+                if (myUid) {
+                    updateDoc(doc(db, "messages", msgId), {
+                        deletedFor: arrayUnion(myUid)
+                    }).catch(() => {});
+                }
+            } else {
+                setRevealedBurns((prev) => ({ ...prev, [msgId]: left }));
+            }
+        }, 1000);
+    };
+
+    const sendEncryptedPacket = async (rawPayloadText) => {
+        if (!myUid || !conversationReady || chatBlocked) return;
+        const participantsList = conversationStateRef.current?.participants || [myUid, otherUser?.uid].filter(Boolean);
+        const peerKey = isGroup ? null : (otherUser?.publicKey || otherUserRef.current?.publicKey || null);
+        const encryptedOutgoing = await encryptChatPayload(rawPayloadText, {
+            conversationId: id,
+            participants: participantsList,
+            peerPublicKeyJwk: peerKey,
+        });
+        const messageRef = doc(collection(db, "messages"));
+        const conversationRef = doc(db, "conversations", id);
+        const batch = writeBatch(db);
+        batch.set(messageRef, {
+            conversationId: id,
+            senderId: myUid,
+            text: encryptedOutgoing,
+            replyTo: null,
+            createdAt: serverTimestamp(),
+            expiresAt: getMessageExpiry(),
+            deletedFor: [],
+            reactions: {},
+            editedAt: null,
+            unsent: false,
+        });
+        const conversationPatch = {
+            lastMessage: encryptedOutgoing,
+            lastMessageAt: serverTimestamp(),
+            lastMessageId: messageRef.id,
+            lastSenderId: myUid,
+            [`readAt.${myUid}`]: serverTimestamp(),
+        };
+        conversationStateRef.current?.participants?.forEach((uid) => {
+            if (uid !== myUid) conversationPatch[`unread.${uid}`] = increment(1);
+        });
+        batch.update(conversationRef, conversationPatch);
+        await withTimeout(batch.commit(), 7000, "packet send");
+    };
+
+    const handleCreatePoll = async () => {
+        const q = pollQuestion.trim();
+        const opts = pollOptions.map((o) => o.trim()).filter(Boolean);
+        if (!q || opts.length < 2) {
+            setToast({ type: "error", message: "Enter a poll question and at least 2 options." });
+            return;
+        }
+        try {
+            setSending(true);
+            const pollPayload = "📊POLL1:" + JSON.stringify({
+                id: "poll_" + Date.now().toString(36),
+                q: q.slice(0, 140),
+                opts: opts.slice(0, 4).map((o) => o.slice(0, 80))
+            });
+            await sendEncryptedPacket(pollPayload);
+            setShowPollModal(false);
+            setPollQuestion("");
+            setPollOptions(["", ""]);
+            setToast({ type: "success", message: "📊 Encrypted poll posted!" });
+        } catch {
+            setToast({ type: "error", message: "Could not create poll." });
+        } finally {
+            setSending(false);
+        }
+    };
+
+    const handleVotePoll = async (pollId, optIdx, ev) => {
+        ev?.stopPropagation();
+        try {
+            const votePacket = "📊VOTE1:" + JSON.stringify({ pollId, optIdx });
+            await sendEncryptedPacket(votePacket);
+        } catch {
+            setToast({ type: "error", message: "Could not record vote." });
+        }
+    };
+
+    const handleTogglePin = (msg) => {
+        if (!msg) return;
+        const cleanText = String(msg.text || "").replace(/^🔥BURN1:/, "🔥 [1-Time Message]").replace(/^📊POLL1:.*/, "📊 [Encrypted Poll]");
+        if (pinnedMessage?.id === msg.id) {
+            setPinnedMessage(null);
+            try { localStorage.removeItem(`silentKeyPinned_${id}`); } catch {}
+            setToast({ type: "info", message: "Message unpinned." });
+        } else {
+            const nextPin = { id: msg.id, text: cleanText.slice(0, 120) };
+            setPinnedMessage(nextPin);
+            try { localStorage.setItem(`silentKeyPinned_${id}`, JSON.stringify(nextPin)); } catch {}
+            setToast({ type: "success", message: "📌 Message pinned to top of chat." });
+        }
+    };
+
+    const openForwardModal = async (msg) => {
+        setForwardModalMsg(msg);
+        setLoadingForwardChats(true);
+        try {
+            const q = query(collection(db, "conversations"), where("participants", "array-contains", myUid));
+            const snap = await getDocs(q);
+            const items = [];
+            for (const d of snap.docs) {
+                if (d.id === id) continue;
+                const data = d.data();
+                if (data.hiddenFor?.includes(myUid)) continue;
+                let title = data.type === "group" ? (data.name || "Group Chat") : "Private Chat";
+                let peerPub = null;
+                if (data.type !== "group") {
+                    const peerUid = (data.participants || []).find((u) => u !== myUid);
+                    if (peerUid) {
+                        const uSnap = await getDoc(doc(db, "users", peerUid)).catch(() => null);
+                        if (uSnap?.exists()) {
+                            title = uSnap.data().nickname || uSnap.data().skid || "Private Chat";
+                            peerPub = uSnap.data().publicKey || null;
+                        }
+                    }
+                }
+                items.push({ id: d.id, title, participants: data.participants || [], peerPublicKeyJwk: peerPub, type: data.type });
+            }
+            setForwardChats(items);
+        } catch {
+            setForwardChats([]);
+        } finally {
+            setLoadingForwardChats(false);
+        }
+    };
+
+    const confirmForwardToChat = async (targetChat) => {
+        if (!forwardModalMsg || !targetChat) return;
+        try {
+            const cleanBody = String(forwardModalMsg.text || "").replace(/^🔥BURN1:/, "");
+            const forwardPayload = `↪️ Forwarded:
+${cleanBody}`;
+            const enc = await encryptChatPayload(forwardPayload, {
+                conversationId: targetChat.id,
+                participants: targetChat.participants,
+                peerPublicKeyJwk: targetChat.type === "group" ? null : targetChat.peerPublicKeyJwk,
+            });
+            const msgRef = doc(collection(db, "messages"));
+            const convRef = doc(db, "conversations", targetChat.id);
+            const batch = writeBatch(db);
+            batch.set(msgRef, {
+                conversationId: targetChat.id,
+                senderId: myUid,
+                text: enc,
+                replyTo: null,
+                createdAt: serverTimestamp(),
+                expiresAt: getMessageExpiry(),
+                deletedFor: [],
+                reactions: {},
+                editedAt: null,
+                unsent: false,
+            });
+            const patch = {
+                lastMessage: enc,
+                lastMessageAt: serverTimestamp(),
+                lastMessageId: msgRef.id,
+                lastSenderId: myUid,
+            };
+            targetChat.participants.forEach((u) => {
+                if (u !== myUid) patch[`unread.${u}`] = increment(1);
+            });
+            batch.update(convRef, patch);
+            await batch.commit();
+            setForwardModalMsg(null);
+            setToast({ type: "success", message: `↪️ Forwarded to ${targetChat.title}!` });
+        } catch {
+            setToast({ type: "error", message: "Could not forward message." });
+        }
+    };
+
+    const renderMessageContent = (rawText, msgObj = null) => {
+        if (typeof rawText === "string" && rawText.startsWith("🔥BURN1:")) {
+            const inner = rawText.slice("🔥BURN1:".length);
+            const isMineMsg = msgObj?.senderId === myUid;
+            const burnLeft = msgObj ? revealedBurns[msgObj.id] : undefined;
+            if (!isMineMsg && burnLeft === undefined) {
+                return _jsxs("button", {
+                    type: "button",
+                    className: "burn-sealed-card",
+                    onClick: (ev) => {
+                        ev.stopPropagation();
+                        if (msgObj?.id) revealBurnMessage(msgObj.id);
+                    },
+                    children: [
+                        _jsx("span", { className: "burn-sealed-icon", children: "🔥" }),
+                        _jsxs("span", { className: "burn-sealed-copy", children: [
+                            _jsx("strong", { children: "1-Time Self-Destructing Message" }),
+                            _jsx("small", { children: "Tap to reveal • Destroys 10s after opening" })
+                        ] })
+                    ]
+                });
+            }
+            return _jsxs("div", {
+                className: "burn-revealed-wrap",
+                children: [
+                    _jsx("div", {
+                        className: "burn-timer-pill",
+                        children: isMineMsg
+                            ? "🔥 Burn-on-Read (Destroys 10s after recipient views)"
+                            : `🔥 Self-destructing in ${burnLeft ?? 0}s…`
+                    }),
+                    _jsx("div", { children: renderMessageContent(inner, null) })
+                ]
+            });
+        }
+
+        if (typeof rawText === "string" && rawText.startsWith("📊POLL1:")) {
+            try {
+                const poll = JSON.parse(rawText.slice("📊POLL1:".length));
+                const votesForPoll = pollVotesByPollId[poll.id] || {};
+                const totalVotes = Object.keys(votesForPoll).length;
+                const myVote = votesForPoll[myUid];
+                return _jsxs("div", {
+                    className: "chat-poll-card",
+                    onClick: (ev) => ev.stopPropagation(),
+                    children: [
+                        _jsx("div", { className: "chat-poll-kicker", children: "📊 ENCRYPTED POLL" }),
+                        _jsx("div", { className: "chat-poll-question", children: poll.q }),
+                        _jsx("div", {
+                            className: "chat-poll-options",
+                            children: (poll.opts || []).map((optText, idx) => {
+                                const count = Object.values(votesForPoll).filter((v) => v === idx).length;
+                                const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+                                const selected = myVote === idx;
+                                return _jsxs("button", {
+                                    key: idx,
+                                    type: "button",
+                                    className: `chat-poll-opt-btn ${selected ? "selected" : ""}`,
+                                    onClick: (ev) => handleVotePoll(poll.id, idx, ev),
+                                    children: [
+                                        _jsx("div", { className: "chat-poll-opt-bar", style: { width: `${pct}%` } }),
+                                        _jsxs("div", { className: "chat-poll-opt-row", children: [
+                                            _jsx("span", { children: `${selected ? "✓ " : ""}${optText}` }),
+                                            _jsx("strong", { children: `${pct}% (${count})` })
+                                        ] })
+                                    ]
+                                });
+                            })
+                        }),
+                        _jsx("div", { className: "chat-poll-footer", children: `${totalVotes} vote${totalVotes === 1 ? "" : "s"} • Tap an option to vote` })
+                    ]
+                });
+            } catch {}
+        }
         const parsed = parseMediaMessage(rawText);
         if (!parsed) {
             if (isJumboEmojiMessage(rawText)) {
@@ -847,7 +1129,8 @@ export default function Conversation() {
         try {
             const participantsList = conversationStateRef.current?.participants || [myUid, otherUser?.uid].filter(Boolean);
             const peerKey = isGroup ? null : (otherUser?.publicKey || otherUserRef.current?.publicKey || null);
-            const encryptedOutgoing = await encryptChatPayload(outgoingText, {
+            const payloadToSend = burnMode ? `🔥BURN1:${outgoingText}` : outgoingText;
+            const encryptedOutgoing = await encryptChatPayload(payloadToSend, {
                 conversationId: id,
                 participants: participantsList,
                 peerPublicKeyJwk: peerKey,
@@ -888,6 +1171,7 @@ export default function Conversation() {
             }
             catch { /* ignore */ }
             setText("");
+            setBurnMode(false);
             setReplyTarget(null);
             setTimeout(() => inputRef.current?.focus(), 10);
         }
@@ -1406,6 +1690,21 @@ export default function Conversation() {
             }
         }),
         _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", onClick: () => setShowChatInfoMenu(true), style: { cursor: "pointer", minWidth: 0, flex: 1 }, children: [_jsx("div", { className: "conv-header-name", style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }), _jsxs("div", { className: "conv-header-sub", style: { display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [_jsx("span", { children: headerSub }), _jsx("span", { style: { color: "#34d399", fontSize: "11px", fontWeight: 600 }, children: "• 🔒 E2EE" })] })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
+                    _jsx("button", {
+                        type: "button",
+                        className: "icon-btn",
+                        onClick: () => setShowSearchBar((v) => !v),
+                        title: "Search in conversation",
+                        style: showSearchBar ? { color: "var(--primary)", background: "var(--primary-dim)" } : undefined,
+                        children: "🔍"
+                    }),
+                    _jsx("button", {
+                        type: "button",
+                        className: "icon-btn",
+                        onClick: openE2eeModal,
+                        title: "Verify Cryptographic Session Fingerprint",
+                        children: "🔐"
+                    }),
                     _jsxs("button", {
                         type: "button",
                         className: "conv-info-trigger-btn",
@@ -1434,7 +1733,41 @@ export default function Conversation() {
                             _jsx("span", { children: "Info" })
                         ]
                     })
-                ] })] }), _jsx(ConversationAdStrip, {}), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
+                ] })] }), _jsx(ConversationAdStrip, {}),
+        showSearchBar && (_jsxs("div", {
+            className: "conv-search-bar",
+            children: [
+                _jsx("input", {
+                    value: searchQuery,
+                    onChange: (e) => setSearchQuery(e.target.value),
+                    placeholder: "Search decrypted messages in this chat…",
+                    autoFocus: true
+                }),
+                _jsx("span", { className: "conv-search-count", children: cleanSearch ? `${visibleMessages.length} match${visibleMessages.length === 1 ? "" : "es"}` : "" }),
+                _jsx("button", { type: "button", className: "ghost xs", onClick: () => { setShowSearchBar(false); setSearchQuery(""); }, children: "Close" })
+            ]
+        })),
+        pinnedMessage && (_jsxs("div", {
+            className: "conv-pinned-banner",
+            onClick: () => scrollToMessage(pinnedMessage.id),
+            children: [
+                _jsxs("div", { className: "conv-pinned-copy", children: [
+                    _jsx("strong", { children: "📌 Pinned Message" }),
+                    _jsx("span", { children: pinnedMessage.text })
+                ] }),
+                _jsx("button", {
+                    type: "button",
+                    className: "icon-btn icon-sm",
+                    title: "Unpin message",
+                    onClick: (e) => {
+                        e.stopPropagation();
+                        setPinnedMessage(null);
+                        try { localStorage.removeItem(`silentKeyPinned_${id}`); } catch {}
+                    },
+                    children: "×"
+                })
+            ]
+        })), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
                     const unsent = msg.unsent === true;
@@ -1476,7 +1809,7 @@ export default function Conversation() {
                                                     else {
                                                         setToast({ type: "info", message: "The original message is no longer available." });
                                                     }
-                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, onReply: () => startReply(msg), onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
+                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text, msg) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, isPinned: pinnedMessage?.id === msg.id, onReply: () => startReply(msg), onPin: () => handleTogglePin(msg), onForward: () => openForwardModal(msg), onCopy: () => { navigator.clipboard?.writeText(String(msg.text || "").replace(/^🔥BURN1:/, "")); setToast({ type: "success", message: "Message copied." }); }, onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
@@ -1485,6 +1818,8 @@ export default function Conversation() {
                     _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
                     _jsx("button", { type: "button", className: "icon-btn", onClick: () => mediaInputRef.current?.click(), title: "Send Photo or Video (24h auto-delete)", disabled: chatBlocked || uploadingMedia, children: uploadingMedia ? "⏳" : "📷" }),
                     _jsx("button", { type: "button", className: "icon-btn", onClick: toggleVoiceRecording, title: recordingVoice ? "Tap to stop & send voice note" : "Record Voice Note (max 20s)", disabled: chatBlocked || uploadingMedia, style: recordingVoice ? { background: "rgba(239, 68, 68, 0.25)", color: "#f87171", borderColor: "#ef4444" } : undefined, children: recordingVoice ? "⏹️" : "🎤" }),
+                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => setBurnMode((v) => !v), title: "Toggle Burn-on-Read (1-Time View Message, self-destructs 10s after reading)", disabled: chatBlocked, style: burnMode ? { background: "rgba(245, 158, 11, 0.22)", color: "#fbbf24", border: "1px solid rgba(245, 158, 11, 0.5)" } : undefined, children: "🔥" }),
+                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => setShowPollModal(true), title: "Create Encrypted Poll", disabled: chatBlocked, children: "📊" }),
                     _jsx("input", { ref: inputRef, value: text, onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); }, onKeyDown: (e) => {
                             if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
                                 e.preventDefault();
@@ -1616,5 +1951,88 @@ export default function Conversation() {
             _jsx("img", { src: zoomImageUrl, alt: "Full size preview", style: { maxWidth: "92vw", maxHeight: "82vh", borderRadius: "12px", objectFit: "contain" } }),
             _jsx("button", { type: "button", className: "ghost", onClick: () => setZoomImageUrl(""), children: "✕ Close Preview" })
         ] }) })),
+        showPollModal && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: () => setShowPollModal(false),
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                children: [
+                    _jsx("div", { className: "modal-title", children: "📊 Create Encrypted Poll" }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        style: { display: "flex", flexDirection: "column", gap: "10px" },
+                        children: [
+                            _jsxs("div", { className: "field", children: [
+                                _jsx("label", { children: "Question" }),
+                                _jsx("input", { value: pollQuestion, onChange: (e) => setPollQuestion(e.target.value), maxLength: 140, placeholder: "Ask the chat a question…" })
+                            ] }),
+                            pollOptions.map((opt, idx) => (
+                                _jsxs("div", { className: "field", key: idx, children: [
+                                    _jsx("label", { children: `Option ${idx + 1}` }),
+                                    _jsx("input", {
+                                        value: opt,
+                                        onChange: (e) => {
+                                            const copy = [...pollOptions];
+                                            copy[idx] = e.target.value;
+                                            setPollOptions(copy);
+                                        },
+                                        maxLength: 80,
+                                        placeholder: `Option ${idx + 1}`
+                                    })
+                                ] })
+                            )),
+                            pollOptions.length < 4 && _jsx("button", {
+                                type: "button",
+                                className: "ghost sm",
+                                onClick: () => setPollOptions([...pollOptions, ""]),
+                                children: "+ Add Option"
+                            })
+                        ]
+                    }),
+                    _jsxs("div", {
+                        className: "modal-actions",
+                        children: [
+                            _jsx("button", { type: "button", className: "ghost", onClick: () => setShowPollModal(false), children: "Cancel" }),
+                            _jsx("button", { type: "button", onClick: handleCreatePoll, disabled: sending, children: "Post Poll" })
+                        ]
+                    })
+                ]
+            })
+        })),
+        forwardModalMsg && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: () => setForwardModalMsg(null),
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                children: [
+                    _jsx("div", { className: "modal-title", children: "↪️ Forward Message" }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        children: [
+                            _jsx("p", { className: "settings-note", children: "Select an encrypted conversation to forward this message to:" }),
+                            loadingForwardChats ? _jsx("div", { className: "admin-empty-row", children: "Loading chats…" }) : forwardChats.length === 0 ? _jsx("div", { className: "admin-empty-row", children: "No other active chats found." }) : _jsx("div", {
+                                style: { display: "flex", flexDirection: "column", gap: "8px", maxHeight: "260px", overflowY: "auto" },
+                                children: forwardChats.map((fc) => (
+                                    _jsxs("button", {
+                                        key: fc.id,
+                                        type: "button",
+                                        className: "ghost",
+                                        style: { display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "11px 14px" },
+                                        onClick: () => confirmForwardToChat(fc),
+                                        children: [
+                                            _jsx("strong", { style: { color: "var(--text)" }, children: fc.title }),
+                                            _jsx("span", { style: { color: "var(--primary)", fontSize: "12px", fontWeight: 700 }, children: "Send →" })
+                                        ]
+                                    })
+                                ))
+                            })
+                        ]
+                    }),
+                    _jsx("div", { className: "modal-actions", children: _jsx("button", { type: "button", className: "ghost", onClick: () => setForwardModalMsg(null), children: "Cancel" }) })
+                ]
+            })
+        })),
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

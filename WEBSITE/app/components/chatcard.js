@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import Avatar from "./avatar.js?v=9.0.0";
-import UnreadBadge from "./unreadbadge.js?v=9.0.0";
-import { toMillis } from "../utils/time.js?v=9.0.0";
+import Avatar from "./avatar.js?v=10.0.0";
+import UnreadBadge from "./unreadbadge.js?v=10.0.0";
+import { toMillis } from "../utils/time.js?v=10.0.0";
 /**
  * ChatCard
  * Props:

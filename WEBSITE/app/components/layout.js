@@ -4,18 +4,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=9.0.0";
-import Sidebar from "./sidebar.js?v=9.0.0";
-import WelcomeTutorial from "./welcometutorial.js?v=9.0.0";
-import AnnouncementBar from "./announcementbar.js?v=9.0.0";
-import TimedAd from "./timedad.js?v=9.0.0";
-import { ensureUserCryptoKey } from "../utils/crypto.js?v=9.0.0";
-const HEARTBEAT_MS = 10 * 60 * 1000; // update lastSeen every 10 minutes to keep Firestore writes low
+import { auth, db } from "../firebase.js?v=10.0.0";
+import Sidebar from "./sidebar.js?v=10.0.0";
+import WelcomeTutorial from "./welcometutorial.js?v=10.0.0";
+import AnnouncementBar from "./announcementbar.js?v=10.0.0";
+import TimedAd from "./timedad.js?v=10.0.0";
+import StealthLock from "./stealthlock.js?v=10.0.0";
+import { ensureUserCryptoKey } from "../utils/crypto.js?v=10.0.0";
+const HEARTBEAT_MS = 10 * 60 * 1000;
 export default function Layout() {
     const [profile, setProfile] = useState(null);
     const [showTutorial, setShowTutorial] = useState(false);
-    // Load the current user's profile once. A live listener here caused an
-    // extra read every time the presence heartbeat updated lastSeen.
     useEffect(() => {
         let cancelled = false;
         const user = auth.currentUser;
@@ -68,15 +67,8 @@ export default function Layout() {
         }
         catch (err) {
             console.error(err);
-            // Even if the write fails, don't trap the user behind the modal —
-            // it just means it might show again next session.
         }
     };
-    // Presence heartbeat — keeps lastSeen fresh so the admin panel can
-    // tell who's "currently active" (lastSeen within the last couple
-    // minutes) vs just registered-but-gone. Firestore has no built-in
-    // disconnect detection like Realtime Database does, so this is a
-    // best-effort heartbeat, not a guaranteed instant-offline signal.
     useEffect(() => {
         const user = auth.currentUser;
         if (!user)
@@ -86,11 +78,11 @@ export default function Layout() {
                 lastSeen: serverTimestamp(),
             }).catch(() => { });
         };
-        ping(); // immediately on mount
+        ping();
         const interval = setInterval(ping, HEARTBEAT_MS);
         return () => {
             clearInterval(interval);
         };
     }, []);
-    return (_jsxs("div", { className: "app-shell", children: [_jsx(Sidebar, { profile: profile }), _jsxs("div", { className: "main-content", children: [_jsx(AnnouncementBar, {}), _jsx("div", { className: "route-content", children: _jsx(Outlet, {}) })] }), showTutorial && _jsx(WelcomeTutorial, { onDone: finishTutorial }), _jsx(TimedAd, {})] }));
+    return (_jsxs("div", { className: "app-shell", children: [_jsx(Sidebar, { profile: profile }), _jsxs("div", { className: "main-content", children: [_jsx(AnnouncementBar, {}), _jsx("div", { className: "route-content", children: _jsx(Outlet, {}) })] }), showTutorial && _jsx(WelcomeTutorial, { onDone: finishTutorial }), _jsx(TimedAd, {}), _jsx(StealthLock, {})] }));
 }

@@ -1,12 +1,13 @@
+import { triggerImmediateLock } from "./stealthlock.js?v=10.0.0";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=9.0.0";
-import Avatar from "./avatar.js?v=9.0.0";
-import { cycleNextTheme } from "../utils/theme.js?v=9.0.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=9.0.0";
+import { auth, db } from "../firebase.js?v=10.0.0";
+import Avatar from "./avatar.js?v=10.0.0";
+import { cycleNextTheme } from "../utils/theme.js?v=10.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.0.0";
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -64,7 +65,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
     const currentAd = ads[activeIdx % ads.length];
     const totalAds = ads.length;
     const dest = currentAd.destinationUrl || "https://twincraft.netlify.app/";
-    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=9.0.0";
+    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.0.0";
     const posterSrc = currentAd.posterUrl || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     const stepPrev = (e) => {
@@ -377,7 +378,18 @@ export default function Sidebar({ profile }) {
                 _jsx(Avatar, { photoURL: profile.photoURL, nickname: profile.nickname, size: 34, online: true }),
                 _jsxs("div", { className: "sidebar-profile-info", children: [
                     _jsx("div", { className: "sidebar-profile-name", children: profile.nickname }),
-                    _jsx("div", { className: "sidebar-profile-skid", children: profile.skid })
+                    _jsx("div", { className: "sidebar-profile-skid", children: profile.skid }),
+                    (() => {
+                        try {
+                            const raw = localStorage.getItem("silentKeyStatus_v10");
+                            if (!raw) return null;
+                            const parsed = JSON.parse(raw);
+                            if (parsed?.text && parsed?.expiresAt > Date.now()) {
+                                return _jsx("div", { className: "sidebar-status-pill", title: "24h Ephemeral Status", children: parsed.text });
+                            }
+                        } catch {}
+                        return null;
+                    })()
                 ] })
             ] })),
             _jsxs("nav", { className: "sidebar-nav", children: [
@@ -388,6 +400,16 @@ export default function Sidebar({ profile }) {
                 _jsx(SidebarAdCard, { variant: "sidebar" })
             ] }),
             _jsxs("div", { className: "sidebar-footer", children: [
+                _jsxs("button", {
+                    className: "sidebar-nav-item sidebar-nav-full",
+                    onClick: () => { triggerImmediateLock(false); },
+                    title: "Lock Screen or press Esc twice for Decoy Mode",
+                    style: { marginBottom: "4px" },
+                    children: [
+                        _jsx("span", { style: { fontSize: "15px", marginRight: "8px" }, children: "🔒" }),
+                        _jsx("span", { children: "Stealth Lock" })
+                    ]
+                }),
                 _jsxs("button", {
                     className: "sidebar-nav-item sidebar-nav-full",
                     onClick: () => { cycleNextTheme(); },

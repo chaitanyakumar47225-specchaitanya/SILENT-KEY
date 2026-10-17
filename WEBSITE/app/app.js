@@ -3,22 +3,22 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=9.0.0";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=9.0.0";
-import withTimeout from "./utils/withtimeout.js?v=9.0.0";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=9.0.0";
-import Login from "./pages/login.js?v=9.0.0";
-import { fetchAdsForPlacement } from "./utils/campaigns.js?v=9.0.0";
+import { auth, db } from "./firebase.js?v=10.0.0";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=10.0.0";
+import withTimeout from "./utils/withtimeout.js?v=10.0.0";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=10.0.0";
+import Login from "./pages/login.js?v=10.0.0";
+import { fetchAdsForPlacement } from "./utils/campaigns.js?v=10.0.0";
 
-const Layout = lazy(() => import("./components/layout.js?v=9.0.0"));
-const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=9.0.0"));
-const Setup = lazy(() => import("./pages/setup.js?v=9.0.0"));
-const Success = lazy(() => import("./pages/success.js?v=9.0.0"));
-const Chat = lazy(() => import("./pages/chat.js?v=9.0.0"));
-const Conversation = lazy(() => import("./pages/conversation.js?v=9.0.0"));
-const Settings = lazy(() => import("./pages/settings.js?v=9.0.0"));
-const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=9.0.0"));
-const Admin = lazy(() => import("./pages/admin.js?v=9.0.0"));
+const Layout = lazy(() => import("./components/layout.js?v=10.0.0"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=10.0.0"));
+const Setup = lazy(() => import("./pages/setup.js?v=10.0.0"));
+const Success = lazy(() => import("./pages/success.js?v=10.0.0"));
+const Chat = lazy(() => import("./pages/chat.js?v=10.0.0"));
+const Conversation = lazy(() => import("./pages/conversation.js?v=10.0.0"));
+const Settings = lazy(() => import("./pages/settings.js?v=10.0.0"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=10.0.0"));
+const Admin = lazy(() => import("./pages/admin.js?v=10.0.0"));
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -128,7 +128,7 @@ function ForcedAdOverlay() {
 
     if (!visible || !ad) return null;
 
-    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=9.0.0";
+    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.0.0";
     const destUrl = ad.destinationUrl || "https://twincraft.netlify.app/";
 
     return (
@@ -352,8 +352,13 @@ export default function App() {
     try {
         if (typeof window !== "undefined" && window.location.search) {
             const params = new URLSearchParams(window.location.search);
+            const expParam = Number(params.get("exp") || 0);
+            const isExpiredInvite = expParam > 0 && Date.now() > expParam;
             const connectTarget = (params.get("connect") || params.get("to") || "").trim().toUpperCase();
-            if (connectTarget) {
+            if (isExpiredInvite) {
+                sessionStorage.removeItem("silentkey_pending_connect");
+                localStorage.removeItem("silentkey_pending_connect");
+            } else if (connectTarget) {
                 sessionStorage.setItem("silentkey_pending_connect", connectTarget);
                 localStorage.setItem("silentkey_pending_connect", connectTarget);
             }

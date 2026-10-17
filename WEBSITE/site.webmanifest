@@ -1,10 +1,10 @@
 {
-  "name": "Silent Key — Temporary Messaging",
+  "name": "Silent Key — Private Ephemeral Messaging",
   "short_name": "SilentKey",
-  "start_url": "/app.html",
+  "start_url": "/app",
   "display": "standalone",
-  "background_color": "#0d1117",
-  "theme_color": "#0d1117",
+  "background_color": "#0b0e0d",
+  "theme_color": "#0b0e0d",
   "icons": [
     {
       "src": "/icon-192.png",
