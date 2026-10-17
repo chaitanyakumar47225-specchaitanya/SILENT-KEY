@@ -5,7 +5,7 @@
     targetUrl: "https://twincraft.netlify.app/",
     sponsoredLabel: "Sponsored",
     rotationIntervalMs: 45000,
-    videoUrl: "/assets/advertisements/twincraft/twincraft_video.mp4",
+    videoUrl: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0",
     posterUrl: "/assets/advertisements/twincraft/twincraft_banner.jpg",
     title: "TwinCraft Studio",
     category: "Master Workspace Collection",
@@ -119,7 +119,7 @@
                 title: f.title ? f.title.stringValue : DEFAULT_CONFIG.title,
                 description: f.description ? f.description.stringValue : DEFAULT_CONFIG.description,
                 destinationUrl: f.destinationUrl ? f.destinationUrl.stringValue : DEFAULT_CONFIG.targetUrl,
-                videoUrl: f.videoUrl ? f.videoUrl.stringValue : DEFAULT_CONFIG.videoUrl,
+                videoUrl: (f.videoUrl && f.videoUrl.stringValue && f.videoUrl.stringValue.indexOf("twincraft_video.mp4") === -1) ? f.videoUrl.stringValue : DEFAULT_CONFIG.videoUrl,
                 posterUrl: f.posterUrl ? f.posterUrl.stringValue : DEFAULT_CONFIG.posterUrl
               });
             }

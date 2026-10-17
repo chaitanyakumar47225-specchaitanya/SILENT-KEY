@@ -3,10 +3,10 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=8.8.0";
-import Avatar from "./avatar.js?v=8.8.0";
-import { cycleNextTheme } from "../utils/theme.js?v=8.8.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.8.0";
+import { auth, db } from "../firebase.js?v=8.9.0";
+import Avatar from "./avatar.js?v=8.9.0";
+import { cycleNextTheme } from "../utils/theme.js?v=8.9.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=8.9.0";
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -21,87 +21,6 @@ const ICONS = {
     profile: (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [_jsx("path", { d: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" }), _jsx("circle", { cx: "12", cy: "7", r: "4" })] })),
     admin: (_jsx(Icon, { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" })),
     logout: (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [_jsx("path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" }), _jsx("polyline", { points: "16 17 21 12 16 7" }), _jsx("line", { x1: "21", y1: "12", x2: "9", y2: "12" })] })),
-};
-
-const TWINCRAFT_CATALOG = {
-    "/assets/advertisements/twincraft/twincraft_product_01.jpg": {
-        title: "TwinCraft Horizon 75",
-        category: "Custom Mechanical Keyboard",
-        desc: "Gasket-mounted acoustic dampening with swappable switches"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_02.jpg": {
-        title: "TwinCraft Artisan Caps",
-        category: "Artisan Keycaps",
-        desc: "Solid brass artisan keycaps with ergonomic cherry profile"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_03.jpg": {
-        title: "TwinCraft Desk Surface",
-        category: "Minimalist Desk Mat",
-        desc: "Hydrophobic wool felt and vegan leather desk pad"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_04.jpg": {
-        title: "TwinCraft Studio Acoustic",
-        category: "Linear Switches",
-        desc: "Factory lubed POM stems for ultra-smooth silent keystrokes"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_05.jpg": {
-        title: "TwinCraft Elevation Riser",
-        category: "Ergonomic Stand",
-        desc: "Multi-angle aluminum riser with integrated cable channels"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_06.jpg": {
-        title: "TwinCraft Aviator Link",
-        category: "Coiled Cables",
-        desc: "Detachable 4-pin GX16 metal aviator connector & gold USB-C"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_07.jpg": {
-        title: "TwinCraft Ambient Glow",
-        category: "Workspace Luminaire",
-        desc: "Anti-glare asymmetric optical lighting with touch dimmer"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_08.jpg": {
-        title: "TwinCraft Leather Folio",
-        category: "Tech Organizers",
-        desc: "Full-grain leather sleeve with magnetic rapid closure"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_09.jpg": {
-        title: "TwinCraft Rotary Dial",
-        category: "Media Controller",
-        desc: "Programmable stepped optical encoder with push mute"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_10.jpg": {
-        title: "TwinCraft Sound Dampener",
-        category: "Acoustic Tuning",
-        desc: "Acoustic resonance pads for deeper keystroke sound signature"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_11.jpg": {
-        title: "TwinCraft Walnut Rest",
-        category: "Ergonomic Wrist Rest",
-        desc: "Contoured natural walnut with non-slip silicone base"
-    },
-    "/assets/advertisements/twincraft/twincraft_product_12.jpg": {
-        title: "TwinCraft Toolkit Pro",
-        category: "Maintenance Suite",
-        desc: "CNC switch opener, precision tweezers & titanium key puller"
-    },
-    "/assets/advertisements/twincraft/twincraft_banner.jpg": {
-        title: "TwinCraft Studio",
-        category: "Master Workspace Collection",
-        desc: "Minimalist Custom Keyboards & Artisan Creator Gear"
-    }
-};
-
-const PRODUCT_CREATIVES_LIST = Object.keys(TWINCRAFT_CATALOG).filter(
-    (k) => !k.endsWith("twincraft_banner.jpg")
-);
-
-const DEFAULT_AD_CONFIG = {
-    advertiser: "TwinCraft",
-    title: "TwinCraft Studio",
-    destinationUrl: "https://twincraft.netlify.app/",
-    rotationIntervalMs: 3000,
-    enabled: true,
-    creatives: PRODUCT_CREATIVES_LIST
 };
 
 export function SidebarAdCard({ variant = "sidebar" }) {
@@ -145,7 +64,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
     const currentAd = ads[activeIdx % ads.length];
     const totalAds = ads.length;
     const dest = currentAd.destinationUrl || "https://twincraft.netlify.app/";
-    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_video.mp4";
+    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0";
     const posterSrc = currentAd.posterUrl || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     const stepPrev = (e) => {

@@ -1,6 +1,6 @@
 import { collection, getDocs, doc, getDoc, query, where } from "firebase/firestore";
-import { db } from "../firebase.js?v=8.8.0";
-import withTimeout from "./withtimeout.js?v=8.8.0";
+import { db } from "../firebase.js?v=8.9.0";
+import withTimeout from "./withtimeout.js?v=8.9.0";
 
 export const PLACEMENTS = [
     { key: "everywhere", label: "🌐 Everywhere (All Locations)" },
@@ -17,7 +17,7 @@ export const DEFAULT_AD = {
     title: "TwinCraft Studio",
     description: "Minimalist Custom Keyboards & Artisan Creator Gear",
     destinationUrl: "https://twincraft.netlify.app/",
-    videoUrl: "/assets/advertisements/twincraft/twincraft_video.mp4",
+    videoUrl: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0",
     posterUrl: "/assets/advertisements/twincraft/twincraft_banner.jpg",
     enabled: true,
     placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"],
@@ -62,6 +62,15 @@ export function adMatchesPlacement(ad, targetPlacement) {
     return false;
 }
 
+function normalizeTwinCraftVideo(url, advertiser, id) {
+    const u = String(url || "").trim();
+    const isTc = (id === "twincraft") || String(advertiser || "").toLowerCase().includes("twincraft");
+    if (!u || u.includes("twincraft_video.mp4") || (isTc && (u.endsWith(".jpg") || u.endsWith(".webp") || u.endsWith(".png")))) {
+        return "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0";
+    }
+    return u;
+}
+
 function mergeLocalExtended(adData, id) {
     if (typeof localStorage === "undefined" || !id) return adData;
     try {
@@ -71,7 +80,7 @@ function mergeLocalExtended(adData, id) {
             return {
                 ...adData,
                 description: adData.description || ext.description || DEFAULT_AD.description,
-                videoUrl: adData.videoUrl || ext.videoUrl || DEFAULT_AD.videoUrl,
+                videoUrl: normalizeTwinCraftVideo(adData.videoUrl || ext.videoUrl || DEFAULT_AD.videoUrl, adData.advertiser, id),
                 posterUrl: adData.posterUrl || ext.posterUrl || DEFAULT_AD.posterUrl,
                 placements: Array.isArray(adData.placements) && adData.placements.length > 0 ? adData.placements : (ext.placements || ["everywhere"]),
                 forcedAd: adData.forcedAd !== undefined ? Boolean(adData.forcedAd) : Boolean(ext.forcedAd),
@@ -82,7 +91,7 @@ function mergeLocalExtended(adData, id) {
     return {
         ...DEFAULT_AD,
         ...adData,
-        videoUrl: adData.videoUrl || DEFAULT_AD.videoUrl,
+        videoUrl: normalizeTwinCraftVideo(adData.videoUrl || DEFAULT_AD.videoUrl, adData.advertiser, id),
         posterUrl: adData.posterUrl || DEFAULT_AD.posterUrl,
         description: adData.description || DEFAULT_AD.description
     };

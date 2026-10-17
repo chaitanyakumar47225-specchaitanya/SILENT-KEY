@@ -657,7 +657,7 @@ h1 {
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
 .twincraft-ad-slot:hover {
-  border-color: rgba(99, 102, 241, 0.35);
+  border-color: rgba(59, 130, 246, 0.35);
   transform: translateY(-1px);
 }
 .twincraft-ad-link {
@@ -668,7 +668,7 @@ h1 {
   position: relative;
 }
 .twincraft-ad-link:focus-visible {
-  outline: 2px solid #6366f1;
+  outline: 2px solid #3b82f6;
   outline-offset: 3px;
   border-radius: var(--radius-lg, 12px);
 }
@@ -702,7 +702,7 @@ h1 {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6366f1;
+  background: #3b82f6;
 }
 .twincraft-ad-advertiser {
   font-size: 0.78rem;
@@ -752,7 +752,7 @@ h1 {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #818cf8;
+  color: #60a5fa;
 }
 .twincraft-ad-title {
   margin: 0;
@@ -786,11 +786,11 @@ h1 {
   gap: 6px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: #818cf8;
+  color: #60a5fa;
   transition: color 0.15s ease;
 }
 .twincraft-ad-link:hover .twincraft-ad-cta {
-  color: #c7d2fe;
+  color: #93c5fd;
   text-decoration: underline;
 }
 @media (max-width: 860px) {

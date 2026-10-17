@@ -47,6 +47,9 @@
 /app/styles/theme-v5.9.0.min.css
   Cache-Control: public, max-age=31536000, immutable
 
+/assets/advertisements/*
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
 /assets/*
   Cache-Control: public, max-age=3600, must-revalidate
 

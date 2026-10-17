@@ -116,10 +116,16 @@ for = "/app/styles/theme-v5.9.0.min.css"
   Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
+for = "/assets/advertisements/*"
+
+  [headers.values]
+  Cache-Control = "no-store, no-cache, must-revalidate, max-age=0"
+
+[[headers]]
 for = "/assets/*"
 
   [headers.values]
-  Cache-Control = "public, max-age=31536000, immutable"
+  Cache-Control = "public, max-age=3600, must-revalidate"
 
 [[headers]]
 for = "/favicon.svg"

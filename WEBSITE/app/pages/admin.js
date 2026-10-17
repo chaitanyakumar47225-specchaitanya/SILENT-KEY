@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=8.8.0";
-import withTimeout from "../utils/withtimeout.js?v=8.8.0";
-import Avatar from "../components/avatar.js?v=8.8.0";
-import Toast from "../components/toast.js?v=8.8.0";
-import ConfirmModal from "../components/confirmmodal.js?v=8.8.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.8.0";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.8.0";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.8.0";
-import { decryptChatPayload } from "../utils/crypto.js?v=8.8.0";
-import { parseMediaMessage } from "../utils/media.js?v=8.8.0";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.8.0";
+import { db, auth } from "../firebase.js?v=8.9.0";
+import withTimeout from "../utils/withtimeout.js?v=8.9.0";
+import Avatar from "../components/avatar.js?v=8.9.0";
+import Toast from "../components/toast.js?v=8.9.0";
+import ConfirmModal from "../components/confirmmodal.js?v=8.9.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=8.9.0";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=8.9.0";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=8.9.0";
+import { decryptChatPayload } from "../utils/crypto.js?v=8.9.0";
+import { parseMediaMessage } from "../utils/media.js?v=8.9.0";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=8.9.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1407,7 +1407,7 @@ function ReviewsTab() {
 const TC_KEY = "twincraft";
 const TC_BRAND = "TwinCraft";
 const TC_DEST = "https://twincraft.netlify.app/";
-const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_video.mp4";
+const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0";
 const DEFAULT_POSTER = "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
 function validateAdData(data) {
@@ -2035,7 +2035,7 @@ function AdvertisementsTab() {
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
                         _jsx("label", { htmlFor: "form-ad-video", children: "5-Minute Video File Path / Direct URL *" }),
-                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_video.mp4", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
+                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=8.9.0", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
                         _jsx("span", { className: "admin-field-hint", children: "Place your video inside /assets/advertisements/ in the project root (e.g. /assets/advertisements/your_ad.mp4) or enter any direct HTTPS video link." })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
