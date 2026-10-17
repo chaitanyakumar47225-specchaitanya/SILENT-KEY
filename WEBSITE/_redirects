@@ -7,41 +7,7 @@ https://silent-key.netlify.app/*  https://silent-key.in/:splat       301
 http://silent-key.netlify.app/*   https://silent-key.in/:splat       301
 
 # ==============================================================================
-# 2. CLEAN EXTENSIONLESS PUBLIC ROUTES
+# 2. SPA CLIENT-SIDE DYNAMIC ROUTES (Extensionless targets prevent 308 redirects)
 # ==============================================================================
-/privacy                          /privacy.html                      200
-/privacy-policy                   /privacy.html                      200
-/terms                            /terms.html                        200
-/features                         /features.html                     200
-/how-it-works                     /how-it-works.html                 200
-/security                         /security.html                     200
-/safety                           /safety.html                       200
-/help                             /help.html                         200
-/guides                           /guides.html                       200
-/about                            /about.html                        200
-/advertise                        /advertise.html                    200
-/contact                          /contact.html                      200
-/account-deletion                 /account-deletion.html             200
-/community-guidelines             /community-guidelines.html         200
-/message-retention                /message-retention.html            200
-
-# ==============================================================================
-# 3. SPA CLIENT-SIDE APPLICATION ROUTES
-# ==============================================================================
-/login                            /app.html                          200
-/setup                            /app.html                          200
-/success                          /app.html                          200
-/chat                             /app.html                          200
-/chat/*                           /app.html                          200
-/conversation                     /app.html                          200
-/conversation/*                   /app.html                          200
-/settings                         /app.html                          200
-/avatar                           /app.html                          200
-/admin                            /app.html                          200
-/app                              /app.html                          200
-/app/*                            /app.html                          200
-
-# ==============================================================================
-# 4. CUSTOM 404 FALLBACK
-# ==============================================================================
-/*                                /404.html                          404
+/chat/*                           /chat                              200
+/conversation/*                   /chat                              200
