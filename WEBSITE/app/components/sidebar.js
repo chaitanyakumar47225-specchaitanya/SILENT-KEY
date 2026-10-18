@@ -1,13 +1,13 @@
-import { triggerImmediateLock } from "./stealthlock.js?v=10.0.0";
+import { triggerImmediateLock } from "./stealthlock.js?v=10.5.9";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=10.0.0";
-import Avatar from "./avatar.js?v=10.0.0";
-import { cycleNextTheme } from "../utils/theme.js?v=10.0.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.0.0";
+import { auth, db } from "../firebase.js?v=10.5.9";
+import Avatar from "./avatar.js?v=10.5.9";
+import { cycleNextTheme } from "../utils/theme.js?v=10.5.9";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.5.9";
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -65,7 +65,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
     const currentAd = ads[activeIdx % ads.length];
     const totalAds = ads.length;
     const dest = currentAd.destinationUrl || "https://twincraft.netlify.app/";
-    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.0.0";
+    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.5.9";
     const posterSrc = currentAd.posterUrl || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     const stepPrev = (e) => {

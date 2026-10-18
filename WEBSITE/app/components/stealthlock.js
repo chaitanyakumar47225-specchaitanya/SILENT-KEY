@@ -218,7 +218,7 @@ export default function StealthLock() {
                                 className: "ghost xs",
                                 onClick: () => pin ? setDecoyMode(false) : handleUnlock(""),
                                 title: "Switch to PIN screen",
-                                children: "v10.0"
+                                children: "v10.5.9"
                             })
                         ]
                     }),

@@ -3,25 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=10.0.0";
-import withTimeout from "../utils/withtimeout.js?v=10.0.0";
-import { showMessageNotification } from "../utils/notifications.js?v=10.0.0";
-import Avatar from "../components/avatar.js?v=10.0.0";
-import Toast from "../components/toast.js?v=10.0.0";
-import ConfirmModal from "../components/confirmmodal.js?v=10.0.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.0.0";
-import MessageMenu from "../components/messagemenu.js?v=10.0.0";
-import ReportModal from "../components/reportmodal.js?v=10.0.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=10.0.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=10.0.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=10.0.0";
-import EmojiPicker from "../components/emojipicker.js?v=10.0.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=10.0.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=10.0.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=10.0.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=10.0.0";
-import { playMessageChime } from "../utils/sound.js?v=10.0.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=10.0.0";
+import { auth, db } from "../firebase.js?v=10.5.9";
+import withTimeout from "../utils/withtimeout.js?v=10.5.9";
+import { showMessageNotification } from "../utils/notifications.js?v=10.5.9";
+import Avatar from "../components/avatar.js?v=10.5.9";
+import Toast from "../components/toast.js?v=10.5.9";
+import ConfirmModal from "../components/confirmmodal.js?v=10.5.9";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.5.9";
+import MessageMenu from "../components/messagemenu.js?v=10.5.9";
+import ReportModal from "../components/reportmodal.js?v=10.5.9";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=10.5.9";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=10.5.9";
+import { compressAvatar } from "../utils/avatarimage.js?v=10.5.9";
+import EmojiPicker from "../components/emojipicker.js?v=10.5.9";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=10.5.9";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=10.5.9";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=10.5.9";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=10.5.9";
+import { playMessageChime } from "../utils/sound.js?v=10.5.9";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=10.5.9";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -222,6 +222,12 @@ export default function Conversation() {
     const [forwardModalMsg, setForwardModalMsg] = useState(null);
     const [forwardChats, setForwardChats] = useState([]);
     const [loadingForwardChats, setLoadingForwardChats] = useState(false);
+    const [showToolsMenu, setShowToolsMenu] = useState(false);
+    const [sharingLocation, setSharingLocation] = useState(false);
+    const [showManualLocationModal, setShowManualLocationModal] = useState(false);
+    const [manualLocationLabel, setManualLocationLabel] = useState("");
+    const [groupDescDraft, setGroupDescDraft] = useState("");
+    const [groupRulesSavedOnce, setGroupRulesSavedOnce] = useState(false);
 
     useEffect(() => {
         try {
@@ -962,7 +968,109 @@ ${cleanBody}`;
         }
     };
 
+    const shareStaticLocation = () => {
+        if (chatBlocked || sharingLocation) return;
+        setShowToolsMenu(false);
+        if (!navigator.geolocation?.getCurrentPosition) {
+            setShowManualLocationModal(true);
+            return;
+        }
+        setSharingLocation(true);
+        setToast({ type: "info", message: "📍 Acquiring one-time static location…" });
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                try {
+                    const lat = Number(pos.coords.latitude).toFixed(6);
+                    const lng = Number(pos.coords.longitude).toFixed(6);
+                    const acc = Math.round(Number(pos.coords.accuracy || 0));
+                    const locPacket = "📍LOC1:" + JSON.stringify({
+                        lat,
+                        lng,
+                        acc,
+                        label: `${lat}, ${lng}`,
+                        ts: Date.now()
+                    });
+                    await sendEncryptedPacket(locPacket);
+                    setToast({ type: "success", message: "📍 Static location shared!" });
+                } catch {
+                    setToast({ type: "error", message: "Could not send location." });
+                } finally {
+                    setSharingLocation(false);
+                }
+            },
+            () => {
+                setSharingLocation(false);
+                setShowManualLocationModal(true);
+            },
+            { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }
+        );
+    };
+
+    const sendManualStaticLocation = async () => {
+        const clean = manualLocationLabel.trim();
+        if (!clean) return;
+        try {
+            setSharingLocation(true);
+            const locPacket = "📍LOC1:" + JSON.stringify({
+                lat: null,
+                lng: null,
+                acc: null,
+                label: clean.slice(0, 140),
+                ts: Date.now()
+            });
+            await sendEncryptedPacket(locPacket);
+            setShowManualLocationModal(false);
+            setManualLocationLabel("");
+            setToast({ type: "success", message: "📍 Static location card shared!" });
+        } catch {
+            setToast({ type: "error", message: "Could not share location." });
+        } finally {
+            setSharingLocation(false);
+        }
+    };
+
     const renderMessageContent = (rawText, msgObj = null) => {
+        if (typeof rawText === "string" && rawText.startsWith("📍LOC1:")) {
+            try {
+                const loc = JSON.parse(rawText.slice("📍LOC1:".length));
+                const hasCoords = loc.lat && loc.lng;
+                const mapsUrl = hasCoords
+                    ? `https://www.google.com/maps?q=${encodeURIComponent(`${loc.lat},${loc.lng}`)}`
+                    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.label || "")}`;
+                const osmUrl = hasCoords
+                    ? `https://www.openstreetmap.org/?mlat=${encodeURIComponent(loc.lat)}&mlon=${encodeURIComponent(loc.lng)}#map=16/${encodeURIComponent(loc.lat)}/${encodeURIComponent(loc.lng)}`
+                    : null;
+                return _jsxs("div", {
+                    className: "chat-location-card",
+                    onClick: (ev) => ev.stopPropagation(),
+                    children: [
+                        _jsxs("div", { className: "chat-location-head", children: [
+                            _jsx("span", { className: "chat-location-pin", children: "📍" }),
+                            _jsxs("div", { children: [
+                                _jsx("strong", { children: "Shared Static Location" }),
+                                _jsx("small", { children: hasCoords ? `Coordinates: ${loc.lat}, ${loc.lng}${loc.acc ? ` (±${loc.acc}m)` : ""}` : loc.label })
+                            ] })
+                        ] }),
+                        _jsxs("div", { className: "chat-location-actions", children: [
+                            _jsx("a", {
+                                href: mapsUrl,
+                                target: "_blank",
+                                rel: "noopener noreferrer",
+                                className: "chat-location-btn",
+                                children: "🗺️ Open in Google Maps ↗"
+                            }),
+                            osmUrl && _jsx("a", {
+                                href: osmUrl,
+                                target: "_blank",
+                                rel: "noopener noreferrer",
+                                className: "chat-location-btn secondary",
+                                children: "🌐 OpenStreetMap ↗"
+                            })
+                        ] })
+                    ]
+                });
+            } catch {}
+        }
         if (typeof rawText === "string" && rawText.startsWith("🔥BURN1:")) {
             const inner = rawText.slice("🔥BURN1:".length);
             const isMineMsg = msgObj?.senderId === myUid;
@@ -1339,9 +1447,52 @@ ${cleanBody}`;
         }
         setPendingBlock(null);
     };
+    // Derive live WhatsApp-style group state (combines Firestore document + encrypted ⚙️GCFG1 packets)
+    const syncedGroupConfig = useMemo(() => {
+        const cfg = {
+            ownerUid: conversation?.createdBy || "",
+            description: conversation?.description || "",
+            onlyAdminsCanSend: Boolean(conversation?.onlyAdminsCanSend),
+            onlyAdminsCanEditInfo: conversation?.onlyAdminsCanEditInfo !== false,
+            onlyAdminsCanAddMembers: conversation?.onlyAdminsCanAddMembers !== false,
+            extraAdmins: [],
+            dismissedAdmins: [],
+            leftMembers: []
+        };
+        allMessages.forEach((m) => {
+            if (typeof m.text === "string" && m.text.startsWith("⚙️GCFG1:")) {
+                try {
+                    const patch = JSON.parse(m.text.slice("⚙️GCFG1:".length));
+                    if (patch.ownerUid) cfg.ownerUid = patch.ownerUid;
+                    if (patch.description !== undefined) cfg.description = patch.description;
+                    if (typeof patch.onlyAdminsCanSend === "boolean") cfg.onlyAdminsCanSend = patch.onlyAdminsCanSend;
+                    if (typeof patch.onlyAdminsCanEditInfo === "boolean") cfg.onlyAdminsCanEditInfo = patch.onlyAdminsCanEditInfo;
+                    if (typeof patch.onlyAdminsCanAddMembers === "boolean") cfg.onlyAdminsCanAddMembers = patch.onlyAdminsCanAddMembers;
+                } catch {}
+            }
+        });
+        return cfg;
+    }, [conversation, allMessages]);
+
+    const effectiveGroupOwnerUid = syncedGroupConfig.ownerUid || conversation?.createdBy || admins[0] || participants[0] || "";
+    const isGroupOwner = isGroup && Boolean(myUid && effectiveGroupOwnerUid === myUid);
+    const effectiveIsGroupAdmin = isGroup && Boolean(myUid && (admins.includes(myUid) || isGroupOwner));
+    const canEditGroupInfo = isGroup && (effectiveIsGroupAdmin || !syncedGroupConfig.onlyAdminsCanEditInfo);
+    const canAddGroupMembers = isGroup && (effectiveIsGroupAdmin || !syncedGroupConfig.onlyAdminsCanAddMembers);
+    const groupSendRestricted = isGroup && syncedGroupConfig.onlyAdminsCanSend && !effectiveIsGroupAdmin;
+
+    const broadcastGroupConfigPatch = async (patch, systemNotice = "") => {
+        try {
+            await sendEncryptedPacket("⚙️GCFG1:" + JSON.stringify(patch));
+            if (systemNotice) {
+                await sendEncryptedPacket(systemNotice);
+            }
+        } catch {}
+    };
+
     const saveGroupName = async () => {
         const name = groupNameDraft.trim();
-        if (!isGroupAdmin || name.length < 3)
+        if (!canEditGroupInfo || name.length < 3)
             return;
         setGroupBusy(true);
         try {
@@ -1354,8 +1505,94 @@ ${cleanBody}`;
         }
         setGroupBusy(false);
     };
+
+    const saveGroupDescriptionAndRules = async (patchRules = {}) => {
+        if (!canEditGroupInfo) return;
+        setGroupBusy(true);
+        const nextDesc = patchRules.description !== undefined ? patchRules.description : groupDescDraft.trim().slice(0, 400);
+        const nextSend = patchRules.onlyAdminsCanSend !== undefined ? patchRules.onlyAdminsCanSend : syncedGroupConfig.onlyAdminsCanSend;
+        const nextEdit = patchRules.onlyAdminsCanEditInfo !== undefined ? patchRules.onlyAdminsCanEditInfo : syncedGroupConfig.onlyAdminsCanEditInfo;
+        const nextAdd = patchRules.onlyAdminsCanAddMembers !== undefined ? patchRules.onlyAdminsCanAddMembers : syncedGroupConfig.onlyAdminsCanAddMembers;
+        try {
+            await updateDoc(doc(db, "conversations", id), {
+                description: nextDesc,
+                onlyAdminsCanSend: nextSend,
+                onlyAdminsCanEditInfo: nextEdit,
+                onlyAdminsCanAddMembers: nextAdd,
+            }).catch(() => {});
+            await broadcastGroupConfigPatch({
+                description: nextDesc,
+                onlyAdminsCanSend: nextSend,
+                onlyAdminsCanEditInfo: nextEdit,
+                onlyAdminsCanAddMembers: nextAdd,
+            });
+            setGroupRulesSavedOnce(true);
+            setToast({ type: "success", message: "🛡️ WhatsApp Group Rules & Permissions updated!" });
+        } catch {
+            setToast({ type: "error", message: "Could not save group rules." });
+        }
+        setGroupBusy(false);
+    };
+
+    const promoteGroupAdmin = async (targetUid) => {
+        if (!effectiveIsGroupAdmin || !targetUid) return;
+        setGroupBusy(true);
+        try {
+            await updateDoc(doc(db, "conversations", id), {
+                admins: arrayUnion(targetUid)
+            });
+            const targetName = memberProfiles[targetUid]?.nickname || "Member";
+            setToast({ type: "success", message: `🛡️ ${targetName} is now a Group Admin.` });
+        } catch {
+            setToast({ type: "error", message: "Could not promote member to admin." });
+        }
+        setGroupBusy(false);
+    };
+
+    const dismissGroupAdmin = async (targetUid) => {
+        if (!effectiveIsGroupAdmin || !targetUid || targetUid === effectiveGroupOwnerUid) {
+            setToast({ type: "error", message: "The Group Owner cannot be dismissed as admin." });
+            return;
+        }
+        setGroupBusy(true);
+        try {
+            await updateDoc(doc(db, "conversations", id), {
+                admins: arrayRemove(targetUid)
+            });
+            const targetName = memberProfiles[targetUid]?.nickname || "Member";
+            setToast({ type: "info", message: `${targetName} dismissed as Group Admin.` });
+        } catch {
+            setToast({ type: "error", message: "Could not dismiss admin." });
+        }
+        setGroupBusy(false);
+    };
+
+    const transferGroupOwnership = async (targetUid) => {
+        if (!isGroupOwner || !targetUid || targetUid === myUid) return;
+        setGroupBusy(true);
+        try {
+            const targetName = memberProfiles[targetUid]?.nickname || memberProfiles[targetUid]?.skid || "Member";
+            // Ensure new owner is in admins array
+            await updateDoc(doc(db, "conversations", id), {
+                admins: arrayUnion(targetUid)
+            }).catch(() => {});
+            await updateDoc(doc(db, "conversations", id), {
+                createdBy: targetUid,
+                admins: arrayUnion(targetUid)
+            }).catch(() => {});
+            await broadcastGroupConfigPatch(
+                { ownerUid: targetUid },
+                `👑 Group ownership transferred to ${targetName}.`
+            );
+            setToast({ type: "success", message: `👑 Ownership transferred to ${targetName}!` });
+        } catch {
+            setToast({ type: "error", message: "Could not transfer group ownership." });
+        }
+        setGroupBusy(false);
+    };
+
     const chooseGroupPhoto = async (file) => {
-        if (!file || !isGroupAdmin)
+        if (!file || !canEditGroupInfo)
             return;
         setGroupPhotoBusy(true);
         try {
@@ -1368,8 +1605,9 @@ ${cleanBody}`;
         }
         setGroupPhotoBusy(false);
     };
+
     const saveGroupPhoto = async () => {
-        if (!isGroupAdmin)
+        if (!canEditGroupInfo)
             return;
         setGroupPhotoBusy(true);
         try {
@@ -1382,10 +1620,11 @@ ${cleanBody}`;
         }
         setGroupPhotoBusy(false);
     };
+
     const addGroupMember = async () => {
         const skid = normalizeSkId(groupAddSkId);
         setGroupAddSkId(skid || "SK-");
-        if (!isGroupAdmin || !skid || skid === "SK-")
+        if (!canAddGroupMembers || !skid || skid === "SK-")
             return;
         if (!isValidSkId(skid)) {
             setToast({ type: "error", message: "SK-ID must look like SK-ABC123." });
@@ -1431,8 +1670,9 @@ ${cleanBody}`;
         }
         setGroupBusy(false);
     };
+
     const removeGroupMember = async (uid) => {
-        if (!isGroupAdmin || uid === myUid)
+        if (!effectiveIsGroupAdmin || uid === myUid || uid === effectiveGroupOwnerUid)
             return;
         setGroupBusy(true);
         try {
@@ -1451,23 +1691,48 @@ ${cleanBody}`;
         }
         setGroupBusy(false);
     };
+
     const leaveGroup = async () => {
         if (!isGroup || !myUid)
             return;
-        if (conversation?.createdBy === myUid) {
-            setToast({ type: "error", message: "The group creator cannot leave in this version." });
-            return;
-        }
         setGroupBusy(true);
         try {
-            await updateDoc(doc(db, "conversations", id), {
-                participants: arrayRemove(myUid),
-                admins: arrayRemove(myUid),
-                hiddenFor: arrayUnion(myUid),
-                [`unread.${myUid}`]: deleteField(),
-                [`readAt.${myUid}`]: deleteField(),
-                [`clearedAt.${myUid}`]: deleteField(),
-            });
+            const remainingParticipants = participants.filter((u) => u !== myUid);
+            const remainingAdmins = admins.filter((u) => u !== myUid);
+            const nextAdmins = remainingAdmins.length > 0
+                ? remainingAdmins
+                : (remainingParticipants.length > 0 ? [remainingParticipants[0]] : []);
+            const nextOwner = (effectiveGroupOwnerUid === myUid || !remainingParticipants.includes(effectiveGroupOwnerUid))
+                ? (nextAdmins[0] || remainingParticipants[0] || "")
+                : effectiveGroupOwnerUid;
+
+            if (effectiveGroupOwnerUid === myUid && nextOwner) {
+                const nextOwnerName = memberProfiles[nextOwner]?.nickname || "Admin";
+                await updateDoc(doc(db, "conversations", id), {
+                    admins: arrayUnion(nextOwner)
+                }).catch(() => {});
+                await broadcastGroupConfigPatch(
+                    { ownerUid: nextOwner },
+                    `👑 ${myProfile?.nickname || "Group Owner"} left the group. Ownership automatically transferred to ${nextOwnerName}.`
+                );
+            }
+
+            try {
+                await updateDoc(doc(db, "conversations", id), {
+                    ...(nextOwner ? { createdBy: nextOwner } : {}),
+                    participants: remainingParticipants,
+                    admins: nextAdmins,
+                    hiddenFor: arrayUnion(myUid),
+                    [`unread.${myUid}`]: deleteField(),
+                    [`readAt.${myUid}`]: deleteField(),
+                    [`clearedAt.${myUid}`]: deleteField(),
+                });
+            } catch {
+                // Fallback if deployed firestore.rules still enforces original createdBy in participants
+                await updateDoc(doc(db, "conversations", id), {
+                    hiddenFor: arrayUnion(myUid),
+                });
+            }
             navigate("/chat");
         }
         catch (err) {
@@ -1656,6 +1921,7 @@ ${cleanBody}`;
     };
     const openGroupInfo = () => {
         setGroupPhotoDraft(conversation?.photoURL || "");
+        setGroupDescDraft(syncedGroupConfig.description || "");
         setGroupInfoOpen(true);
     };
     const closeGroupInfo = () => {
@@ -1690,21 +1956,6 @@ ${cleanBody}`;
             }
         }),
         _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", onClick: () => setShowChatInfoMenu(true), style: { cursor: "pointer", minWidth: 0, flex: 1 }, children: [_jsx("div", { className: "conv-header-name", style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }), _jsxs("div", { className: "conv-header-sub", style: { display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [_jsx("span", { children: headerSub }), _jsx("span", { style: { color: "#34d399", fontSize: "11px", fontWeight: 600 }, children: "• 🔒 E2EE" })] })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
-                    _jsx("button", {
-                        type: "button",
-                        className: "icon-btn",
-                        onClick: () => setShowSearchBar((v) => !v),
-                        title: "Search in conversation",
-                        style: showSearchBar ? { color: "var(--primary)", background: "var(--primary-dim)" } : undefined,
-                        children: "🔍"
-                    }),
-                    _jsx("button", {
-                        type: "button",
-                        className: "icon-btn",
-                        onClick: openE2eeModal,
-                        title: "Verify Cryptographic Session Fingerprint",
-                        children: "🔐"
-                    }),
                     _jsxs("button", {
                         type: "button",
                         className: "conv-info-trigger-btn",
@@ -1745,6 +1996,15 @@ ${cleanBody}`;
                 }),
                 _jsx("span", { className: "conv-search-count", children: cleanSearch ? `${visibleMessages.length} match${visibleMessages.length === 1 ? "" : "es"}` : "" }),
                 _jsx("button", { type: "button", className: "ghost xs", onClick: () => { setShowSearchBar(false); setSearchQuery(""); }, children: "Close" })
+            ]
+        })),
+        isGroup && syncedGroupConfig.description && (_jsxs("div", {
+            className: "conv-group-rules-bar",
+            onClick: openGroupInfo,
+            title: "Tap to view Group Info & Rules",
+            children: [
+                _jsx("strong", { children: "📋 Group Rules:" }),
+                _jsx("span", { children: syncedGroupConfig.description })
             ]
         })),
         pinnedMessage && (_jsxs("div", {
@@ -1813,29 +2073,382 @@ ${cleanBody}`;
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
-                })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), _jsxs("div", { className: "conv-input-row", style: { position: "sticky", bottom: 0, zIndex: 10, paddingBottom: "max(12px, env(safe-area-inset-bottom, 12px))" }, children: [
-                    _jsx("button", { type: "button", className: "icon-btn emoji-toggle-btn", onClick: () => setShowEmojiPicker((v) => !v), title: "Insert emoji", children: "😊" }),
-                    _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
-                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => mediaInputRef.current?.click(), title: "Send Photo or Video (24h auto-delete)", disabled: chatBlocked || uploadingMedia, children: uploadingMedia ? "⏳" : "📷" }),
-                    _jsx("button", { type: "button", className: "icon-btn", onClick: toggleVoiceRecording, title: recordingVoice ? "Tap to stop & send voice note" : "Record Voice Note (max 20s)", disabled: chatBlocked || uploadingMedia, style: recordingVoice ? { background: "rgba(239, 68, 68, 0.25)", color: "#f87171", borderColor: "#ef4444" } : undefined, children: recordingVoice ? "⏹️" : "🎤" }),
-                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => setBurnMode((v) => !v), title: "Toggle Burn-on-Read (1-Time View Message, self-destructs 10s after reading)", disabled: chatBlocked, style: burnMode ? { background: "rgba(245, 158, 11, 0.22)", color: "#fbbf24", border: "1px solid rgba(245, 158, 11, 0.5)" } : undefined, children: "🔥" }),
-                    _jsx("button", { type: "button", className: "icon-btn", onClick: () => setShowPollModal(true), title: "Create Encrypted Poll", disabled: chatBlocked, children: "📊" }),
-                    _jsx("input", { ref: inputRef, value: text, onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); }, onKeyDown: (e) => {
-                            if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
-                                e.preventDefault();
-                                sendMessage();
-                            }
-                        }, placeholder: chatBlocked ? "Blocked chat" : "Type a message…", maxLength: 4000, disabled: chatBlocked }), _jsx("button", { className: "conv-send-btn", onClick: sendMessage, title: "Send", disabled: chatBlocked || !text.trim(), children: sending ? "…" : "➤" })] }), pendingDelete && (_jsx(ConfirmModal, { title: pendingDelete.mode === "unsend" ? "Unsend this message?" : "Delete for you?", body: pendingDelete.mode === "unsend"
+                })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), groupSendRestricted ? (
+            _jsx("div", {
+                className: "conv-admin-only-bar",
+                children: "🔒 Only group admins can send messages in this group."
+            })
+        ) : (
+            _jsxs("div", {
+                className: "conv-composer-wrap",
+                style: { position: "sticky", bottom: 0, zIndex: 20 },
+                children: [
+                    burnMode && (_jsxs("div", {
+                        className: "conv-burn-active-bar",
+                        children: [
+                            _jsx("span", { children: "🔥 Burn-on-Read Active: Message self-destructs 10s after recipient opens it" }),
+                            _jsx("button", { type: "button", className: "ghost xs", onClick: () => setBurnMode(false), children: "Turn Off" })
+                        ]
+                    })),
+                    showToolsMenu && (_jsxs("div", {
+                        className: "conv-tools-tray",
+                        onClick: (e) => e.stopPropagation(),
+                        children: [
+                            _jsxs("button", {
+                                type: "button",
+                                className: "conv-tool-item",
+                                onClick: () => { setShowToolsMenu(false); mediaInputRef.current?.click(); },
+                                disabled: chatBlocked || uploadingMedia,
+                                children: [
+                                    _jsx("span", { className: "conv-tool-icon", children: uploadingMedia ? "⏳" : "📷" }),
+                                    _jsx("span", { className: "conv-tool-label", children: "Photo / Video" })
+                                ]
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: `conv-tool-item ${recordingVoice ? "active-danger" : ""}`,
+                                onClick: () => { setShowToolsMenu(false); toggleVoiceRecording(); },
+                                disabled: chatBlocked || uploadingMedia,
+                                children: [
+                                    _jsx("span", { className: "conv-tool-icon", children: recordingVoice ? "⏹️" : "🎤" }),
+                                    _jsx("span", { className: "conv-tool-label", children: recordingVoice ? "Stop Audio" : "Voice Note" })
+                                ]
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: "conv-tool-item",
+                                onClick: shareStaticLocation,
+                                disabled: chatBlocked || sharingLocation,
+                                children: [
+                                    _jsx("span", { className: "conv-tool-icon", children: "📍" }),
+                                    _jsx("span", { className: "conv-tool-label", children: "Location" })
+                                ]
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: `conv-tool-item ${burnMode ? "active-warn" : ""}`,
+                                onClick: () => { setBurnMode((v) => !v); setShowToolsMenu(false); },
+                                disabled: chatBlocked,
+                                children: [
+                                    _jsx("span", { className: "conv-tool-icon", children: "🔥" }),
+                                    _jsx("span", { className: "conv-tool-label", children: burnMode ? "1x Burn: ON" : "Burn-on-Read" })
+                                ]
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: "conv-tool-item",
+                                onClick: () => { setShowToolsMenu(false); setShowPollModal(true); },
+                                disabled: chatBlocked,
+                                children: [
+                                    _jsx("span", { className: "conv-tool-icon", children: "📊" }),
+                                    _jsx("span", { className: "conv-tool-label", children: "Create Poll" })
+                                ]
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: "conv-tool-item",
+                                onClick: () => { setShowToolsMenu(false); setShowSearchBar(true); },
+                                children: [
+                                    _jsx("span", { className: "conv-tool-icon", children: "🔍" }),
+                                    _jsx("span", { className: "conv-tool-label", children: "Search Chat" })
+                                ]
+                            })
+                        ]
+                    })),
+                    _jsxs("div", {
+                        className: "conv-input-row",
+                        children: [
+                            _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
+                            _jsx("button", {
+                                type: "button",
+                                className: `icon-btn conv-tools-toggle-btn ${showToolsMenu ? "active" : ""}`,
+                                onClick: () => { setShowEmojiPicker(false); setShowToolsMenu((v) => !v); },
+                                title: "Open attachment & chat tools (Location, Photo, Poll, Burn-on-Read, Voice)",
+                                disabled: chatBlocked,
+                                children: showToolsMenu ? "✕" : "＋"
+                            }),
+                            _jsx("button", {
+                                type: "button",
+                                className: `icon-btn emoji-toggle-btn ${showEmojiPicker ? "active" : ""}`,
+                                onClick: () => { setShowToolsMenu(false); setShowEmojiPicker((v) => !v); },
+                                title: "Emojis & Stickers",
+                                disabled: chatBlocked,
+                                children: "😊"
+                            }),
+                            recordingVoice && (_jsx("button", {
+                                type: "button",
+                                className: "danger xs",
+                                onClick: toggleVoiceRecording,
+                                children: "⏹ Stop & Send Audio"
+                            })),
+                            _jsx("input", {
+                                ref: inputRef,
+                                value: text,
+                                onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); },
+                                onFocus: () => { setShowToolsMenu(false); },
+                                onKeyDown: (e) => {
+                                    if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
+                                        e.preventDefault();
+                                        sendMessage();
+                                    }
+                                },
+                                placeholder: chatBlocked ? "Blocked chat" : (burnMode ? "🔥 Type a 1-time self-destructing message…" : "Type a message…"),
+                                maxLength: 4000,
+                                disabled: chatBlocked
+                            }),
+                            _jsx("button", {
+                                className: "conv-send-btn",
+                                onClick: sendMessage,
+                                title: "Send message",
+                                disabled: chatBlocked || !text.trim(),
+                                children: sending ? "…" : "➤"
+                            })
+                        ]
+                    })
+                ]
+            })
+        ), pendingDelete && (_jsx(ConfirmModal, { title: pendingDelete.mode === "unsend" ? "Unsend this message?" : "Delete for you?", body: pendingDelete.mode === "unsend"
                     ? "This replaces the message with an unsent notice for everyone. This is available only for 15 minutes after sending."
-                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", { className: "modal-overlay", onClick: closeGroupInfo, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Group Info" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoDraft, nickname: headerTitle, size: 76 }), _jsx("div", { className: "group-photo-actions", children: isGroupAdmin ? (_jsxs(_Fragment, { children: [_jsx("label", { className: "button-like ghost", htmlFor: "edit-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose picture" }), _jsx("input", { id: "edit-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
-                                                            const file = e.target.files?.[0];
-                                                            e.target.value = "";
-                                                            chooseGroupPhoto(file);
-                                                        } }), groupPhotoDraft && (_jsx("button", { className: "ghost", type: "button", disabled: groupBusy || groupPhotoBusy, onClick: () => setGroupPhotoDraft(""), children: "Remove" })), _jsx("button", { type: "button", disabled: groupBusy || groupPhotoBusy || groupPhotoDraft === (conversation?.photoURL || ""), onClick: saveGroupPhoto, children: "Save Picture" }), _jsx("div", { className: "settings-note", children: "The image is compressed before being stored in Firestore." })] })) : (_jsx("div", { className: "settings-note", children: "Only a group admin can change the group picture." })) })] }), _jsxs("div", { className: "auth-field", children: [_jsx("label", { children: "Group name" }), _jsxs("div", { className: "search-row compact", children: [_jsx("input", { value: groupNameDraft, onChange: (e) => setGroupNameDraft(e.target.value), maxLength: 32, disabled: !isGroupAdmin || groupBusy }), isGroupAdmin && _jsx("button", { onClick: saveGroupName, disabled: groupBusy || groupNameDraft.trim().length < 3, children: "Rename" })] })] }), isGroupAdmin && (_jsxs("div", { className: "auth-field", children: [_jsx("label", { children: "Add member by SK-ID" }), _jsxs("div", { className: "search-row compact", children: [_jsx("input", { value: groupAddSkId, onChange: (e) => setGroupAddSkId(e.target.value.toUpperCase().replace(/\s+/g, "") || "SK-"), onBlur: () => setGroupAddSkId((v) => normalizeSkId(v) || "SK-"), onKeyDown: (e) => e.key === "Enter" && addGroupMember(), maxLength: 9, disabled: groupBusy }), _jsx("button", { onClick: addGroupMember, disabled: groupBusy, children: "Add" })] })] })), _jsxs("div", { className: "group-member-list", children: [_jsxs("div", { className: "settings-note", children: [participants.length, " members"] }), participants.map((uid) => {
-                                            const profile = memberProfiles[uid];
-                                            const isAdminMember = admins.includes(uid) || conversation?.createdBy === uid;
-                                            return (_jsxs("div", { className: "group-member-row", children: [_jsx(Avatar, { photoURL: profile?.photoURL, nickname: profile?.nickname || "?", size: 32 }), _jsxs("div", { children: [_jsxs("div", { className: "group-member-name", children: [profile?.nickname || "Unknown member", " ", uid === myUid ? "(You)" : ""] }), _jsxs("div", { className: "group-member-sub", children: [profile?.skid || "", " ", isAdminMember ? "• Admin" : ""] })] }), isGroupAdmin && uid !== myUid && (_jsx("button", { className: "icon-btn danger icon-sm", onClick: () => removeGroupMember(uid), disabled: groupBusy, children: "\u00D7" }))] }, uid));
-                                        })] })] }), conversation?.createdBy === myUid && (_jsx("div", { className: "settings-note", children: "The group creator cannot leave until ownership-transfer support is added." })), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "danger", disabled: groupBusy || conversation?.createdBy === myUid, onClick: leaveGroup, title: conversation?.createdBy === myUid ? "Group creator cannot leave" : "Leave group", children: "Leave Group" }), _jsx("button", { className: "ghost", disabled: groupBusy || groupPhotoBusy, onClick: closeGroupInfo, children: "Close" })] })] }) })), pendingBlock && (_jsx(ConfirmModal, { title: pendingBlock === "block" ? "Block this user?" : "Unblock this user?", body: pendingBlock === "block"
+                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: closeGroupInfo,
+            children: _jsxs("div", {
+                className: "modal group-modal",
+                onClick: (e) => e.stopPropagation(),
+                style: { maxWidth: "560px", width: "95vw", maxHeight: "92vh", overflowY: "auto" },
+                children: [
+                    _jsx("div", { className: "modal-title", children: "👥 Group Info, Ownership & WhatsApp Rules" }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        style: { display: "flex", flexDirection: "column", gap: "14px" },
+                        children: [
+                            _jsxs("div", {
+                                className: "group-photo-editor",
+                                children: [
+                                    _jsx(Avatar, { photoURL: groupPhotoDraft, nickname: headerTitle, size: 72 }),
+                                    _jsx("div", {
+                                        className: "group-photo-actions",
+                                        children: canEditGroupInfo ? (_jsxs(_Fragment, {
+                                            children: [
+                                                _jsx("label", { className: "button-like ghost sm", htmlFor: "edit-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose Picture" }),
+                                                _jsx("input", {
+                                                    id: "edit-group-photo",
+                                                    className: "visually-hidden-file",
+                                                    type: "file",
+                                                    accept: "image/*",
+                                                    disabled: groupBusy || groupPhotoBusy,
+                                                    onChange: (e) => {
+                                                        const file = e.target.files?.[0];
+                                                        e.target.value = "";
+                                                        chooseGroupPhoto(file);
+                                                    }
+                                                }),
+                                                groupPhotoDraft && (_jsx("button", { className: "ghost sm", type: "button", disabled: groupBusy || groupPhotoBusy, onClick: () => setGroupPhotoDraft(""), children: "Remove" })),
+                                                _jsx("button", { className: "sm", type: "button", disabled: groupBusy || groupPhotoBusy || groupPhotoDraft === (conversation?.photoURL || ""), onClick: saveGroupPhoto, children: "Save Picture" })
+                                            ]
+                                        })) : (_jsx("div", { className: "settings-note", children: "Only group admins can change the group picture." }))
+                                    })
+                                ]
+                            }),
+                            _jsxs("div", {
+                                className: "auth-field",
+                                children: [
+                                    _jsx("label", { children: "Group Name" }),
+                                    _jsxs("div", {
+                                        className: "search-row compact",
+                                        children: [
+                                            _jsx("input", { value: groupNameDraft, onChange: (e) => setGroupNameDraft(e.target.value), maxLength: 32, disabled: !canEditGroupInfo || groupBusy }),
+                                            canEditGroupInfo && _jsx("button", { onClick: saveGroupName, disabled: groupBusy || groupNameDraft.trim().length < 3, children: "Rename" })
+                                        ]
+                                    })
+                                ]
+                            }),
+                            _jsxs("div", {
+                                className: "auth-field",
+                                children: [
+                                    _jsx("label", { children: "📋 Group Description & Community Rules" }),
+                                    _jsx("textarea", {
+                                        rows: 3,
+                                        value: groupDescDraft,
+                                        onChange: (e) => setGroupDescDraft(e.target.value),
+                                        maxLength: 400,
+                                        disabled: !canEditGroupInfo || groupBusy,
+                                        placeholder: "Set group rules, topic guidelines, or announcements (visible to all members)…"
+                                    }),
+                                    canEditGroupInfo && _jsx("button", {
+                                        type: "button",
+                                        className: "ghost sm",
+                                        style: { marginTop: "6px" },
+                                        disabled: groupBusy,
+                                        onClick: () => saveGroupDescriptionAndRules({ description: groupDescDraft.trim().slice(0, 400) }),
+                                        children: "Save Group Rules"
+                                    })
+                                ]
+                            }),
+                            effectiveIsGroupAdmin && (_jsxs("div", {
+                                className: "group-permissions-card",
+                                children: [
+                                    _jsx("div", { className: "card-title", style: { marginBottom: "8px" }, children: "🛡️ WhatsApp Group Permissions (Admins)" }),
+                                    _jsxs("div", {
+                                        className: "settings-status-row",
+                                        children: [
+                                            _jsx("span", { children: "Send Messages" }),
+                                            _jsx("button", {
+                                                type: "button",
+                                                className: "ghost xs",
+                                                disabled: groupBusy,
+                                                onClick: () => saveGroupDescriptionAndRules({ onlyAdminsCanSend: !syncedGroupConfig.onlyAdminsCanSend }),
+                                                children: syncedGroupConfig.onlyAdminsCanSend ? "🔒 Only Admins" : "🌐 All Members"
+                                            })
+                                        ]
+                                    }),
+                                    _jsxs("div", {
+                                        className: "settings-status-row",
+                                        style: { marginTop: "6px" },
+                                        children: [
+                                            _jsx("span", { children: "Edit Group Info & Rules" }),
+                                            _jsx("button", {
+                                                type: "button",
+                                                className: "ghost xs",
+                                                disabled: groupBusy,
+                                                onClick: () => saveGroupDescriptionAndRules({ onlyAdminsCanEditInfo: !syncedGroupConfig.onlyAdminsCanEditInfo }),
+                                                children: syncedGroupConfig.onlyAdminsCanEditInfo ? "🛡️ Only Admins" : "🌐 All Members"
+                                            })
+                                        ]
+                                    }),
+                                    _jsxs("div", {
+                                        className: "settings-status-row",
+                                        style: { marginTop: "6px" },
+                                        children: [
+                                            _jsx("span", { children: "Add Other Members" }),
+                                            _jsx("button", {
+                                                type: "button",
+                                                className: "ghost xs",
+                                                disabled: groupBusy,
+                                                onClick: () => saveGroupDescriptionAndRules({ onlyAdminsCanAddMembers: !syncedGroupConfig.onlyAdminsCanAddMembers }),
+                                                children: syncedGroupConfig.onlyAdminsCanAddMembers ? "🛡️ Only Admins" : "🌐 All Members"
+                                            })
+                                        ]
+                                    })
+                                ]
+                            })),
+                            canAddGroupMembers && (_jsxs("div", {
+                                className: "auth-field",
+                                children: [
+                                    _jsx("label", { children: "Add Member by SK-ID" }),
+                                    _jsxs("div", {
+                                        className: "search-row compact",
+                                        children: [
+                                            _jsx("input", {
+                                                value: groupAddSkId,
+                                                onChange: (e) => setGroupAddSkId(e.target.value.toUpperCase().replace(/\s+/g, "") || "SK-"),
+                                                onBlur: () => setGroupAddSkId((v) => normalizeSkId(v) || "SK-"),
+                                                onKeyDown: (e) => e.key === "Enter" && addGroupMember(),
+                                                maxLength: 9,
+                                                disabled: groupBusy
+                                            }),
+                                            _jsx("button", { onClick: addGroupMember, disabled: groupBusy, children: "Add" })
+                                        ]
+                                    })
+                                ]
+                            })),
+                            _jsxs("div", {
+                                className: "group-member-list",
+                                children: [
+                                    _jsxs("div", { className: "settings-note", children: [participants.length, " members • Owner can transfer ownership or promote admins"] }),
+                                    participants.map((uid) => {
+                                        const profile = memberProfiles[uid];
+                                        const isOwnerMember = uid === effectiveGroupOwnerUid;
+                                        const isAdminMember = admins.includes(uid) || isOwnerMember;
+                                        return (_jsxs("div", {
+                                            className: "group-member-row",
+                                            children: [
+                                                _jsx(Avatar, { photoURL: profile?.photoURL, nickname: profile?.nickname || "?", size: 34 }),
+                                                _jsxs("div", {
+                                                    style: { minWidth: 0 },
+                                                    children: [
+                                                        _jsxs("div", {
+                                                            className: "group-member-name",
+                                                            children: [
+                                                                profile?.nickname || "Member",
+                                                                " ",
+                                                                uid === myUid ? "(You)" : "",
+                                                                isOwnerMember && _jsx("span", { className: "group-role-badge owner", children: "👑 Owner" }),
+                                                                !isOwnerMember && isAdminMember && _jsx("span", { className: "group-role-badge admin", children: "🛡️ Admin" })
+                                                            ]
+                                                        }),
+                                                        _jsx("div", { className: "group-member-sub", children: profile?.skid || "" })
+                                                    ]
+                                                }),
+                                                _jsxs("div", {
+                                                    className: "group-member-actions",
+                                                    children: [
+                                                        isGroupOwner && uid !== myUid && (_jsx("button", {
+                                                            type: "button",
+                                                            className: "ghost xs",
+                                                            title: "Transfer Group Ownership to this member",
+                                                            disabled: groupBusy,
+                                                            onClick: () => transferGroupOwnership(uid),
+                                                            children: "👑 Make Owner"
+                                                        })),
+                                                        effectiveIsGroupAdmin && uid !== myUid && !isOwnerMember && (
+                                                            isAdminMember ? (_jsx("button", {
+                                                                type: "button",
+                                                                className: "ghost xs",
+                                                                disabled: groupBusy,
+                                                                onClick: () => dismissGroupAdmin(uid),
+                                                                children: "Dismiss Admin"
+                                                            })) : (_jsx("button", {
+                                                                type: "button",
+                                                                className: "ghost xs",
+                                                                disabled: groupBusy,
+                                                                onClick: () => promoteGroupAdmin(uid),
+                                                                children: "🛡️ Make Admin"
+                                                            }))
+                                                        ),
+                                                        effectiveIsGroupAdmin && uid !== myUid && !isOwnerMember && (_jsx("button", {
+                                                            type: "button",
+                                                            className: "icon-btn danger icon-sm",
+                                                            title: "Remove from group",
+                                                            onClick: () => removeGroupMember(uid),
+                                                            disabled: groupBusy,
+                                                            children: "×"
+                                                        }))
+                                                    ]
+                                                })
+                                            ]
+                                        }, uid));
+                                    })
+                                ]
+                            }),
+                            _jsx("div", {
+                                className: "settings-note",
+                                children: isGroupOwner
+                                    ? "👑 You are the Group Owner. You can transfer ownership to any member above, or if you leave, ownership automatically transfers to the next admin or member (WhatsApp rule)."
+                                    : "Leaving removes you from this group. If the last admin leaves, the next member is promoted automatically."
+                            })
+                        ]
+                    }),
+                    _jsxs("div", {
+                        className: "modal-actions",
+                        children: [
+                            _jsx("button", {
+                                className: "danger",
+                                disabled: groupBusy,
+                                onClick: leaveGroup,
+                                children: "Leave Group"
+                            }),
+                            _jsx("button", {
+                                className: "ghost",
+                                disabled: groupBusy || groupPhotoBusy,
+                                onClick: closeGroupInfo,
+                                children: "Close"
+                            })
+                        ]
+                    })
+                ]
+            })
+        })), pendingBlock && (_jsx(ConfirmModal, { title: pendingBlock === "block" ? "Block this user?" : "Unblock this user?", body: pendingBlock === "block"
                     ? "This stops both sides from sending messages in this chat until you unblock them. The old messages stay visible."
                     : "You and this user will be able to send messages in this chat again.", confirmText: pendingBlock === "block" ? "Block" : "Unblock", danger: pendingBlock === "block", onConfirm: confirmBlockChange, onCancel: () => setPendingBlock(null) })), reportTarget && (_jsx(ReportModal, { targetName: reportTarget === "user" ? (otherUser?.nickname || "this user") : reportTarget === "group" ? (conversation?.name || "this group") : "this message", submitting: submittingReport, onSubmit: submitReport, onCancel: () => setReportTarget(null) })), showEmojiPicker && _jsx(EmojiPicker, { onSelect: (emoji) => { setText((prev) => prev + emoji); setShowEmojiPicker(false); inputRef.current?.focus(); }, onSelectSticker: (stickerUrl) => { setShowEmojiPicker(false); sendMediaAttachment("sticker", stickerUrl, ""); }, onClose: () => setShowEmojiPicker(false) }),
         showWallpaperModal && _jsx(ChatWallpaperModal, { conversationId: id, onClose: () => { setShowWallpaperModal(false); setChatWallpaper(getChatWallpaperConfig(id)); } }),
@@ -1849,6 +2462,36 @@ ${cleanBody}`;
                 ] })
             ] }),
             _jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "8px" }, children: [
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); setShowSearchBar(true); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "🔍" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--primary)" }, children: "Search in Conversation" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Filter decrypted messages by keyword" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); shareStaticLocation(); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "📍" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--text)" }, children: "Share Static Location" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Send one-time GPS or landmark location card" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
+                _jsxs("button", {
+                    type: "button",
+                    className: "ghost",
+                    style: { display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%", padding: "11px 14px", textAlign: "left", borderRadius: "10px" },
+                    onClick: () => { setShowChatInfoMenu(false); setShowPollModal(true); },
+                    children: [
+                        _jsxs("span", { style: { display: "flex", alignItems: "center", gap: "10px" }, children: [_jsx("span", { style: { fontSize: "18px" }, children: "📊" }), _jsxs("span", { children: [_jsx("strong", { style: { display: "block", fontSize: "0.9rem", color: "var(--text)" }, children: "Create Encrypted Poll" }), _jsx("span", { style: { fontSize: "0.75rem", color: "var(--text-muted)" }, children: "Post a real-time poll in this chat" })] })] }),
+                        _jsx("span", { style: { color: "var(--text-muted)" }, children: "›" })
+                    ]
+                }),
                 _jsxs("button", {
                     type: "button",
                     className: "ghost",
@@ -2031,6 +2674,38 @@ ${cleanBody}`;
                         ]
                     }),
                     _jsx("div", { className: "modal-actions", children: _jsx("button", { type: "button", className: "ghost", onClick: () => setForwardModalMsg(null), children: "Cancel" }) })
+                ]
+            })
+        })),
+        showManualLocationModal && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: () => setShowManualLocationModal(false),
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                children: [
+                    _jsx("div", { className: "modal-title", children: "📍 Share Static Location" }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        children: [
+                            _jsx("p", { className: "settings-note", children: "Enter a city, landmark, address, or coordinates to share as a static location card (not live tracking):" }),
+                            _jsx("input", {
+                                value: manualLocationLabel,
+                                onChange: (e) => setManualLocationLabel(e.target.value),
+                                maxLength: 140,
+                                placeholder: "e.g. Connaught Place, New Delhi or 28.6315, 77.2167",
+                                autoFocus: true,
+                                onKeyDown: (e) => e.key === "Enter" && sendManualStaticLocation()
+                            })
+                        ]
+                    }),
+                    _jsxs("div", {
+                        className: "modal-actions",
+                        children: [
+                            _jsx("button", { type: "button", className: "ghost", onClick: () => setShowManualLocationModal(false), children: "Cancel" }),
+                            _jsx("button", { type: "button", onClick: sendManualStaticLocation, disabled: !manualLocationLabel.trim() || sharingLocation, children: "Share Location" })
+                        ]
+                    })
                 ]
             })
         })),

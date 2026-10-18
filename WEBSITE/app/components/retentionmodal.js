@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { RETENTION_OPTIONS, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js?v=10.0.0";
+import { RETENTION_OPTIONS, formatRetentionLabel, DEFAULT_RETENTION_MS } from "../utils/retention.js?v=10.5.9";
 
 export default function RetentionModal({ currentRetentionMs, onSave, onClose }) {
   const [selectedMs, setSelectedMs] = useState(currentRetentionMs || DEFAULT_RETENTION_MS);

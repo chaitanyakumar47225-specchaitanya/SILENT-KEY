@@ -176,7 +176,8 @@ service cloud.firestore {
         && (!('clearedAt' in request.resource.data) || request.resource.data.clearedAt is map)
         && validGroupPhoto(request.resource.data)
         && request.resource.data.keys().hasOnly([
-          'type', 'name', 'photoURL', 'createdBy', 'admins', 'participants', 'createdAt',
+          'type', 'name', 'photoURL', 'description', 'onlyAdminsCanSend', 'onlyAdminsCanEditInfo',
+          'onlyAdminsCanAddMembers', 'createdBy', 'admins', 'participants', 'createdAt',
           'lastMessage', 'lastMessageAt', 'lastMessageId', 'lastSenderId', 'unread', 'readAt',
           'clearedAt', 'hiddenFor', 'blockedBy'
         ]);
@@ -189,7 +190,7 @@ service cloud.firestore {
 
     function validGroupAfterUpdate() {
       return request.resource.data.type == 'group'
-        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdBy is string
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 3
         && request.resource.data.name.size() <= 32
@@ -408,9 +409,16 @@ service cloud.firestore {
 
       allow update: if signedIn()
         && accountAllowed()
-        && isGroupAdmin()
+        && (
+          isGroupAdmin()
+          || (resource.data.type == 'group' && uid() in resource.data.participants && (
+            (('onlyAdminsCanEditInfo' in resource.data) && resource.data.onlyAdminsCanEditInfo == false && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoURL', 'description']))
+            || (('onlyAdminsCanAddMembers' in resource.data) && resource.data.onlyAdminsCanAddMembers == false && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['participants', 'unread', 'readAt', 'clearedAt']))
+          ))
+        )
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'name', 'photoURL', 'participants', 'admins', 'unread', 'readAt', 'clearedAt'
+          'name', 'photoURL', 'description', 'onlyAdminsCanSend', 'onlyAdminsCanEditInfo',
+          'onlyAdminsCanAddMembers', 'createdBy', 'participants', 'admins', 'unread', 'readAt', 'clearedAt'
         ])
         && validGroupAfterUpdate();
 
@@ -419,20 +427,11 @@ service cloud.firestore {
         && resource.data.type == 'group'
         && uid() in resource.data.participants
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'participants', 'admins', 'hiddenFor', 'unread', 'readAt', 'clearedAt'
+          'createdBy', 'participants', 'admins', 'hiddenFor', 'unread', 'readAt', 'clearedAt'
         ])
         && !(uid() in request.resource.data.participants)
         && resource.data.participants.hasAll(request.resource.data.participants)
         && request.resource.data.participants.size() == resource.data.participants.size() - 1
-        && (
-          (!(uid() in resource.data.admins)
-            && request.resource.data.admins == resource.data.admins)
-          ||
-          (uid() in resource.data.admins
-            && !(uid() in request.resource.data.admins)
-            && resource.data.admins.hasAll(request.resource.data.admins)
-            && request.resource.data.admins.size() == resource.data.admins.size() - 1)
-        )
         && request.resource.data.hiddenFor is list
         && request.resource.data.hiddenFor.hasAll(resource.data.hiddenFor)
         && uid() in request.resource.data.hiddenFor
