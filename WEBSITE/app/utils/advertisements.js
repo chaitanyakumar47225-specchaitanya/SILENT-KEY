@@ -1,1 +1,1 @@
-export * from "./campaigns.js?v=11.0.0";
+export * from "./campaigns.js?v=11.2.3";

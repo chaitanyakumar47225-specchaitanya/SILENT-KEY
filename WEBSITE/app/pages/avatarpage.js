@@ -1,11 +1,11 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=11.0.0";
-import withTimeout from "../utils/withtimeout.js?v=11.0.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=11.0.0";
-import Avatar from "../components/avatar.js?v=11.0.0";
-import Toast from "../components/toast.js?v=11.0.0";
+import { auth, db } from "../firebase.js?v=11.2.3";
+import withTimeout from "../utils/withtimeout.js?v=11.2.3";
+import { compressAvatar } from "../utils/avatarimage.js?v=11.2.3";
+import Avatar from "../components/avatar.js?v=11.2.3";
+import Toast from "../components/toast.js?v=11.2.3";
 
 export default function AvatarPage() {
     const fileInputRef = useRef(null);

@@ -1,15 +1,18 @@
 /**
- * EmojiPicker — WhatsApp Desktop Style Emoji, GIF & Infinite Sticker Studio (v11.0.0)
- * Matches the exact WhatsApp layout:
+ * EmojiPicker — WhatsApp Desktop Style Emoji, GIF & Web Sticker Engine (v11.0.0)
+ * Features:
  *   1. Top monochrome category icon strip with green active underline
- *   2. Rounded pill "Search emoji / sticker" input with green focus ring
- *   3. Dense 10-column friendly emoji grid (all harsh/mean stickers removed)
- *   4. Bottom centered mode pill switcher: 😊 (Emoji) | GIF (Animated) | 🎭 (Infinite Stickers)
+ *   2. Rounded pill "Search emoji / web stickers" input with green focus ring
+ *   3. Dense 10-column friendly emoji grid
+ *   4. Massive Web Sticker Catalog (Google Noto 512px WebP + OpenMoji SVG + Live Wikimedia Commons Web Search)
+ *      that loads strictly 50 stickers at a time (PAGE_SIZE = 50) with infinite scroll & "Load 50 More" button!
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useMemo, useRef } from "react";
-import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=11.0.0";
-import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=11.0.0";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=11.2.3";
+import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=11.2.3";
+
+const STICKERS_PER_PAGE = 50;
 
 const CATEGORY_ICONS = {
   smileys: "😊",
@@ -21,6 +24,17 @@ const CATEGORY_ICONS = {
   travel: "🚗",
   objects: "💡"
 };
+
+function emojiToHexCodepoint(emojiStr) {
+  const pts = [];
+  for (const ch of Array.from(emojiStr)) {
+    const cp = ch.codePointAt(0);
+    if (cp && cp !== 0xfe0f) {
+      pts.push(cp.toString(16).toLowerCase());
+    }
+  }
+  return pts.join("_");
+}
 
 function makeCustomStickerDataUrl({ topText, bottomText, emoji = "✨", bg = "#111b21", accent = "#00a884" }) {
   const safeTop = (topText || "").replace(/[<>&"]/g, "").slice(0, 22).toUpperCase();
@@ -34,40 +48,58 @@ function makeCustomStickerDataUrl({ topText, bottomText, emoji = "✨", bg = "#1
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-// Friendly, warm, expressive animated stickers (Google Noto Animated WebP — 0 harsh/mean memes)
-const ANIMATED_GIFS_AND_STICKERS = [
-  { id: "noto_smile", title: "Warm Smile", tags: "happy smile joy warm", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f60a/512.webp" },
-  { id: "noto_heart_eyes", title: "Love It", tags: "love heart eyes awesome", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f60d/512.webp" },
-  { id: "noto_star_struck", title: "Star Struck", tags: "star excited wow amazing", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f929/512.webp" },
-  { id: "noto_party", title: "Celebrate", tags: "party celebrate congrats", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f973/512.webp" },
-  { id: "noto_hug", title: "Warm Hug", tags: "hug care thanks friend", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f917/512.webp" },
-  { id: "noto_rofl", title: "Laughing", tags: "laugh happy funny lol", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f923/512.webp" },
-  { id: "noto_cool", title: "Cool Vibes", tags: "cool sunglasses chill", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f60e/512.webp" },
-  { id: "noto_fire", title: "On Fire", tags: "fire awesome lit", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f525/512.webp" },
-  { id: "noto_heart", title: "Beating Heart", tags: "heart love care", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/2764_fe0f/512.webp" },
-  { id: "noto_100", title: "100% Agree", tags: "100 agree perfect", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f4af/512.webp" },
-  { id: "noto_salute", title: "Respect", tags: "salute respect thanks", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1fae1/512.webp" },
-  { id: "noto_rocket", title: "Launch", tags: "rocket fast go", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f680/512.webp" },
-  { id: "noto_sparkles", title: "Sparkles", tags: "sparkles magic shine", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/2728/512.webp" },
-  { id: "noto_thumbsup", title: "Thumbs Up", tags: "thumbs up ok great", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f44d/512.webp" },
-  { id: "noto_clap", title: "Applause", tags: "clap bravo great job", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f44f/512.webp" },
-  { id: "noto_wave", title: "Hello Wave", tags: "hi hello wave hey", url: "https://fonts.gstatic.com/s/e/notoemoji/latest/1f44b/512.webp" }
-];
+// Build a comprehensive catalog of 600+ high-res 512px Web Stickers from all emojis + OpenMoji SVG fallback
+function buildFullWebStickerCatalog() {
+  const catalog = [];
+  const seenHex = new Set();
 
-const INFINITE_STICKER_TEMPLATES = [
-  { emoji: "🌟", accent: "#00a884", bg: "#111b21", sub: "AWESOME!" },
-  { emoji: "🎉", accent: "#10b981", bg: "#0f1715", sub: "LET'S GO!" },
-  { emoji: "☕", accent: "#f59e0b", bg: "#18130a", sub: "CHILL VIBES" },
-  { emoji: "🚀", accent: "#38bdf8", bg: "#0c1520", sub: "ON THE WAY" },
-  { emoji: "❤️", accent: "#f43f5e", bg: "#190e12", sub: "THANK YOU!" },
-  { emoji: "🙌", accent: "#34d399", bg: "#0d1914", sub: "RESPECT" },
-  { emoji: "⚡", accent: "#eab308", bg: "#171408", sub: "LOCKED IN" },
-  { emoji: "🤝", accent: "#2dd4bf", bg: "#0b1717", sub: "DEAL DONE" },
-  { emoji: "🔥", accent: "#fb923c", bg: "#1a1109", sub: "PURE FIRE" },
-  { emoji: "✨", accent: "#6ee7b7", bg: "#0e1714", sub: "GOOD VIBES" },
-  { emoji: "🏆", accent: "#facc15", bg: "#181509", sub: "CHAMPION" },
-  { emoji: "💯", accent: "#10b981", bg: "#0b1411", sub: "100% FACTS" }
-];
+  for (const cat of EMOJI_CATEGORIES) {
+    for (const em of cat.emojis) {
+      const hex = emojiToHexCodepoint(em);
+      if (!hex || seenHex.has(hex)) continue;
+      seenHex.add(hex);
+      const upperHex = hex.toUpperCase().replace(/_/g, "-");
+      catalog.push({
+        id: `web_stk_${hex}`,
+        title: `${cat.name} ${em}`,
+        tags: `${cat.id} ${cat.name.toLowerCase()} ${em}`,
+        emoji: em,
+        url: `https://fonts.gstatic.com/s/e/notoemoji/latest/${hex}/512.webp`,
+        fallbackUrl: `https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@latest/color/svg/${upperHex}.svg`
+      });
+    }
+  }
+
+  // Also generate 200+ extra Unicode range stickers (1F300..1F64F, 1F680..1F6FF, 1F900..1F9FF) so the catalog has 800+ web stickers
+  const extraRanges = [
+    [0x1f600, 0x1f64f, "expressions"],
+    [0x1f300, 0x1f3ff, "nature & symbols"],
+    [0x1f400, 0x1f4ff, "animals & objects"],
+    [0x1f680, 0x1f6c5, "travel & places"],
+    [0x1f910, 0x1f9ff, "modern reactions"]
+  ];
+  for (const [startCp, endCp, label] of extraRanges) {
+    for (let cp = startCp; cp <= endCp; cp++) {
+      const hex = cp.toString(16).toLowerCase();
+      if (seenHex.has(hex)) continue;
+      seenHex.add(hex);
+      let charStr = "✨";
+      try { charStr = String.fromCodePoint(cp); } catch {}
+      const upperHex = hex.toUpperCase();
+      catalog.push({
+        id: `web_u_${hex}`,
+        title: `Sticker ${charStr}`,
+        tags: `${label} ${hex} ${charStr}`,
+        emoji: charStr,
+        url: `https://cdn.jsdelivr.net/gh/hfg-gmuend/openmoji@latest/color/svg/${upperHex}.svg`,
+        fallbackUrl: makeCustomStickerDataUrl({ topText: "STICKER", bottomText: label.toUpperCase(), emoji: charStr })
+      });
+    }
+  }
+  return catalog;
+}
+
+const FULL_WEB_STICKER_CATALOG = buildFullWebStickerCatalog();
 
 export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
   const [mode, setMode] = useState("emojis"); // "emojis" | "gifs" | "stickers"
@@ -75,7 +107,53 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [savedStickers, setSavedStickers] = useState(() => getSavedStickers());
   const [creatingSticker, setCreatingSticker] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(STICKERS_PER_PAGE);
+  const [webSearchStickers, setWebSearchStickers] = useState([]);
+  const [searchingWeb, setSearchingWeb] = useState(false);
   const stickerFileRef = useRef(null);
+
+  // Reset pagination to 50 whenever mode or search query changes
+  useEffect(() => {
+    setVisibleCount(STICKERS_PER_PAGE);
+  }, [mode, searchQuery]);
+
+  // Live Web Sticker Fetcher (fetches 50 stickers at a time from Wikimedia Commons when user types in search box)
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q || mode === "emojis") {
+      setWebSearchStickers([]);
+      return undefined;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setSearchingWeb(true);
+      try {
+        const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + " icon OR sticker OR emoji")}&gsrlimit=50&prop=imageinfo&iiprop=url&iiurlwidth=256&format=json&origin=*`;
+        const res = await fetch(apiUrl);
+        const data = await res.json();
+        if (!cancelled && data?.query?.pages) {
+          const items = Object.values(data.query.pages)
+            .map((p) => ({
+              id: `wiki_stk_${p.pageid}`,
+              title: (p.title || "Sticker").replace(/^File:/i, "").replace(/\.[^.]+$/, "").slice(0, 26),
+              tags: q.toLowerCase(),
+              url: p.imageinfo?.[0]?.thumburl || p.imageinfo?.[0]?.url || "",
+              fallbackUrl: ""
+            }))
+            .filter((x) => Boolean(x.url));
+          setWebSearchStickers(items);
+        }
+      } catch {
+        if (!cancelled) setWebSearchStickers([]);
+      } finally {
+        if (!cancelled) setSearchingWeb(false);
+      }
+    }, 320);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchQuery, mode]);
 
   const currentEmojis = useMemo(() => {
     if (searchQuery.trim()) {
@@ -92,29 +170,28 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
     return cat ? cat.emojis : EMOJI_CATEGORIES[0].emojis;
   }, [activeCategory, searchQuery]);
 
-  const filteredGifs = useMemo(() => {
-    if (!searchQuery.trim()) return ANIMATED_GIFS_AND_STICKERS;
+  // Combined Web Sticker Pool (filtered by searchQuery + live web search results), sliced in batches of 50!
+  const allMatchingStickers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return ANIMATED_GIFS_AND_STICKERS.filter(
-      (s) => s.title.toLowerCase().includes(q) || s.tags.toLowerCase().includes(q)
-    );
-  }, [searchQuery]);
+    const baseFiltered = q
+      ? FULL_WEB_STICKER_CATALOG.filter((s) => s.title.toLowerCase().includes(q) || s.tags.includes(q))
+      : FULL_WEB_STICKER_CATALOG;
+    return [...webSearchStickers, ...(baseFiltered.length > 0 ? baseFiltered : FULL_WEB_STICKER_CATALOG)];
+  }, [searchQuery, webSearchStickers]);
 
-  // Infinite Sticker Edition: dynamically generates custom stickers for ANY phrase typed in searchQuery, plus 12 instant templates + saved custom stickers
-  const infiniteStickers = useMemo(() => {
-    const customLabel = searchQuery.trim() || "SILENT KEY";
-    return INFINITE_STICKER_TEMPLATES.map((tpl, idx) => ({
-      id: `inf_${idx}_${customLabel}`,
-      title: searchQuery.trim() ? `${customLabel} (${tpl.emoji})` : tpl.sub,
-      url: makeCustomStickerDataUrl({
-        topText: searchQuery.trim() ? customLabel : tpl.sub,
-        bottomText: searchQuery.trim() ? tpl.sub : "SILENT KEY",
-        emoji: tpl.emoji,
-        bg: tpl.bg,
-        accent: tpl.accent
-      })
-    }));
-  }, [searchQuery]);
+  const paginatedStickers = useMemo(() => {
+    return allMatchingStickers.slice(0, visibleCount);
+  }, [allMatchingStickers, visibleCount]);
+
+  const handleStickerScroll = (e) => {
+    const el = e.currentTarget;
+    if (!el) return;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 90) {
+      if (visibleCount < allMatchingStickers.length) {
+        setVisibleCount((prev) => Math.min(allMatchingStickers.length, prev + STICKERS_PER_PAGE));
+      }
+    }
+  };
 
   const handleCreateCustomSticker = async (e) => {
     const file = e.target.files?.[0];
@@ -161,9 +238,12 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
         _jsxs("div", {
           className: "conv-emoji-topbar",
           children: [
-            _jsx("strong", {
-              style: { fontSize: "12.5px", color: "var(--text)" },
-              children: mode === "gifs" ? "✨ Animated Reaction Stickers" : "🎭 Infinite Sticker Studio (Type any word below!)"
+            _jsxs("strong", {
+              style: { fontSize: "12px", color: "var(--text)" },
+              children: [
+                mode === "gifs" ? "✨ Animated Web Stickers" : "🎭 All Web Stickers",
+                ` (${paginatedStickers.length} / ${allMatchingStickers.length} loaded • 50 per batch)`
+              ]
             }),
             _jsxs("div", {
               style: { display: "flex", gap: "6px", alignItems: "center" },
@@ -200,12 +280,11 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
               className: "conv-emoji-search",
               placeholder: mode === "emojis"
                 ? "Search emoji"
-                : mode === "gifs"
-                  ? "Search animated stickers…"
-                  : "Type any text to generate infinite custom stickers…",
+                : "Search web stickers (loads 50 at a time)…",
               value: searchQuery,
               onChange: (e) => setSearchQuery(e.target.value)
             }),
+            searchingWeb && _jsx("span", { style: { fontSize: "11px", color: "var(--primary)" }, children: "⏳" }),
             searchQuery && _jsx("button", {
               type: "button",
               className: "icon-btn icon-sm",
@@ -216,7 +295,7 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
         })
       }),
 
-      // 3. Main Body: Dense 10-Column Emoji Grid | Animated GIFs | Infinite Stickers
+      // 3. Main Body: Dense 10-Column Emoji Grid | 50-at-a-Time Web Stickers
       _jsxs("div", {
         className: "conv-emoji-body",
         children: [
@@ -233,33 +312,17 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
             ))
           }),
 
-          mode === "gifs" && _jsx("div", {
-            className: "conv-sticker-grid",
-            children: filteredGifs.map((stk) => (
-              _jsxs("button", {
-                type: "button",
-                key: stk.id,
-                className: "conv-sticker-card",
-                onClick: () => onSelectSticker && onSelectSticker(stk.url),
-                title: stk.title,
-                children: [
-                  _jsx("img", { src: stk.url, alt: stk.title, loading: "lazy" }),
-                  _jsx("span", { children: stk.title })
-                ]
-              })
-            ))
-          }),
-
-          mode === "stickers" && _jsxs("div", {
+          (mode === "gifs" || mode === "stickers") && _jsxs("div", {
             className: "conv-sticker-saved-wrap",
+            onScroll: handleStickerScroll,
             children: [
-              savedStickers.length > 0 && _jsxs("div", {
+              mode === "stickers" && savedStickers.length > 0 && _jsxs("div", {
                 style: { padding: "6px 10px 0" },
                 children: [
                   _jsx("div", { style: { fontSize: "11px", color: "var(--text-muted)", fontWeight: 700, marginBottom: "6px" }, children: "⭐ Your Saved Photo Stickers" }),
                   _jsx("div", {
                     className: "conv-sticker-grid",
-                    style: { padding: "0 0 8px 0" },
+                    style: { padding: "0 0 8px 0", maxHeight: "none" },
                     children: savedStickers.map((stk) => (
                       _jsxs("div", {
                         key: stk.id || stk.url,
@@ -287,18 +350,48 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
               }),
               _jsx("div", {
                 className: "conv-sticker-grid",
-                children: infiniteStickers.map((stk) => (
+                style: { maxHeight: "none" },
+                children: paginatedStickers.map((stk) => (
                   _jsxs("button", {
                     type: "button",
                     key: stk.id,
                     className: "conv-sticker-card",
                     onClick: () => onSelectSticker && onSelectSticker(stk.url),
+                    title: stk.title,
                     children: [
-                      _jsx("img", { src: stk.url, alt: stk.title }),
+                      _jsx("img", {
+                        src: stk.url,
+                        alt: stk.title,
+                        loading: "lazy",
+                        onError: (e) => {
+                          if (stk.fallbackUrl && e.currentTarget.src !== stk.fallbackUrl) {
+                            e.currentTarget.src = stk.fallbackUrl;
+                          } else if (stk.emoji) {
+                            e.currentTarget.onerror = null;
+                            e.currentTarget.src = makeCustomStickerDataUrl({ topText: "STICKER", bottomText: "SILENT KEY", emoji: stk.emoji });
+                          }
+                        }
+                      }),
                       _jsx("span", { children: stk.title })
                     ]
                   })
                 ))
+              }),
+              visibleCount < allMatchingStickers.length && _jsx("div", {
+                style: { padding: "8px 12px 14px", textAlign: "center" },
+                children: _jsxs("button", {
+                  type: "button",
+                  className: "ghost sm",
+                  style: { width: "100%" },
+                  onClick: () => setVisibleCount((prev) => Math.min(allMatchingStickers.length, prev + STICKERS_PER_PAGE)),
+                  children: [
+                    "➕ Load Next 50 Stickers (",
+                    paginatedStickers.length,
+                    " / ",
+                    allMatchingStickers.length,
+                    ")"
+                  ]
+                })
               })
             ]
           })
@@ -322,14 +415,14 @@ export default function EmojiPicker({ onSelect, onSelectSticker, onClose }) {
               type: "button",
               className: `wa-mode-btn ${mode === "gifs" ? "active" : ""}`,
               onClick: () => setMode("gifs"),
-              title: "Animated Stickers & GIFs",
+              title: "Animated Web Stickers (50 per batch)",
               children: "GIF"
             }),
             _jsx("button", {
               type: "button",
               className: `wa-mode-btn ${mode === "stickers" ? "active" : ""}`,
               onClick: () => setMode("stickers"),
-              title: "Infinite Stickers",
+              title: "All Web Stickers (50 per batch)",
               children: "🎭"
             })
           ]

@@ -1,34 +1,67 @@
 /**
- * Silent Key — Scroll Tab (v11.0.0)
- * Totally Random Vertical Reels & Shorts Discovery Feed (YouTube Shorts, Viral MP4 Clips & Instagram Reel Embeds)
+ * Silent Key — Scroll Tab (v11.2.3)
+ * True Vertical Scroll-Snap Reels & Shorts Feed (Mouse Wheel, Touch Swipe, Keyboard Arrows & Auto-Play)
+ * 100% Brave Browser & Ad-Shield Compatible (Direct HTML5 Video Streams + Live Wikimedia Commons Video API)
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { collection, getDocs, query, where, doc, getDoc, writeBatch, serverTimestamp, increment } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=11.0.0";
-import { encryptChatPayload } from "../utils/crypto.js?v=11.0.0";
-import { getMessageExpiry } from "../utils/retention.js?v=11.0.0";
-import Toast from "../components/toast.js?v=11.0.0";
+import { auth, db } from "../firebase.js?v=11.2.3";
+import { encryptChatPayload } from "../utils/crypto.js?v=11.2.3";
+import { getMessageExpiry } from "../utils/retention.js?v=11.2.3";
+import Toast from "../components/toast.js?v=11.2.3";
 
-const BUILTIN_SHORTS_POOL = [
-  { id: "yt_1", type: "youtube", videoId: "aqz-KE-bpKQ", title: "Big Buck Bunny 60fps Short Clip", category: "funny", author: "@BlenderStudio" },
-  { id: "yt_2", type: "youtube", videoId: "jfKfPfyJRdk", title: "Lofi Beats & Chill Visuals", category: "music", author: "@LofiGirl" },
-  { id: "yt_3", type: "youtube", videoId: "LXb3EKWsInQ", title: "4K Ultra HD Nature & Wildlife", category: "tech", author: "@ScenicEarth" },
-  { id: "yt_4", type: "youtube", videoId: "5qap5aO4i9A", title: "Late Night Synth & Coding Vibes", category: "music", author: "@Chillhop" },
-  { id: "yt_5", type: "youtube", videoId: "Bey4XXJAqS8", title: "Satisfying Motion & Engineering", category: "tech", author: "@DesignLab" },
-  { id: "yt_6", type: "youtube", videoId: "tO01J-M3g0U", title: "High Speed Hypercar Track Run", category: "cars", author: "@Motorsport" },
-  { id: "yt_7", type: "youtube", videoId: "ysz5S6PUM-U", title: "Next-Gen Unreal Engine 5 Showcase", category: "gaming", author: "@GameDev" },
-  { id: "yt_8", type: "youtube", videoId: "dQw4w9WgXcQ", title: "Classic Internet Meme Throwback", category: "funny", author: "@RetroVibes" },
-  { id: "mp4_twincraft", type: "mp4", url: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.0.0", title: "TwinCraft Studio — Custom Artisan Essentials", category: "tech", author: "@TwinCraftStudio" }
+// Instant-play direct HTML5 MP4/WebM video streams that never get blocked by Brave Shields or Referer headers
+const INSTANT_PLAY_REELS = [
+  {
+    id: "reel_twincraft",
+    type: "mp4",
+    url: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.3",
+    title: "TwinCraft Studio — Precision Artisan Showcase",
+    category: "tech",
+    author: "@TwinCraftStudio"
+  },
+  {
+    id: "reel_cosmos",
+    type: "mp4",
+    url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
+    title: "Blender Open Movie — High Frame Rate Animation",
+    category: "funny",
+    author: "@BlenderStudio"
+  },
+  {
+    id: "reel_earth",
+    type: "mp4",
+    url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/Earth_from_Space_-_ISS_Time_Lapse.webm/Earth_from_Space_-_ISS_Time_Lapse.webm.480p.vp9.webm",
+    title: "Orbital Night Pass Over Earth — ISS Timelapse",
+    category: "tech",
+    author: "@NASA_Earth"
+  },
+  {
+    id: "reel_aurora",
+    type: "mp4",
+    url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a7/Aurora_Borealis_Time_Lapse.webm/Aurora_Borealis_Time_Lapse.webm.480p.vp9.webm",
+    title: "Arctic Aurora Borealis — Polar Sky Timelapse",
+    category: "nature",
+    author: "@ArcticSky"
+  },
+  {
+    id: "reel_ocean",
+    type: "mp4",
+    url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1a/Crystal_clear_waves_crashing_on_shore.webm/Crystal_clear_waves_crashing_on_shore.webm.480p.vp9.webm",
+    title: "Crystal Ocean Waves — Slow Motion Coastal Reel",
+    category: "nature",
+    author: "@OceanVibes"
+  }
 ];
 
-const SUBREDDIT_MAP = {
-  random: ["Unexpected", "Satisfyingasfuck", "memes", "nextfuckinglevel"],
-  funny: ["memes", "Unexpected", "ContagiousLaughter"],
-  gaming: ["gaming", "GamePhysics"],
-  music: ["listentothis", "WeAreTheMusicMakers"],
-  cars: ["cars", "SupercarPorn"],
-  tech: ["Satisfyingasfuck", "Damnthatsinteresting", "gadgets"]
+const TOPIC_QUERIES = {
+  random: ["timelapse", "nature", "animation", "space", "cyberpunk", "ocean", "sports", "cat", "car"],
+  funny: ["cat", "dog", "funny", "cartoon", "animation", "dance"],
+  gaming: ["animation", "3d", "arcade", "fractal", "robot"],
+  music: ["concert", "synthesizer", "piano", "guitar", "laser"],
+  cars: ["sports car", "racing", "supercar", "train", "aircraft"],
+  tech: ["space", "nasa", "physics", "timelapse", "aurora", "lightning"]
 };
 
 function shuffleArray(arr) {
@@ -40,10 +73,122 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function ReelVideoCard({ reel, isActive, isMuted, onToggleMute, isLiked, onToggleLike, onShare, index, total }) {
+  const videoRef = useRef(null);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = isMuted;
+    if (isActive) {
+      el.currentTime = 0;
+      el.play().catch(() => {
+        el.muted = true;
+        el.play().catch(() => {});
+      });
+    } else {
+      el.pause();
+    }
+  }, [isActive, isMuted]);
+
+  return _jsxs("div", {
+    className: "scroll-snap-item",
+    "data-reel-index": index,
+    children: [
+      _jsxs("div", {
+        className: "scroll-player-frame",
+        children: [
+          reel.type === "youtube" ? (
+            isActive ? (
+              _jsx("iframe", {
+                src: `https://www.youtube-nocookie.com/embed/${reel.videoId}?autoplay=1&mute=${isMuted ? 1 : 0}&loop=1&playlist=${reel.videoId}&rel=0&playsinline=1`,
+                title: reel.title,
+                referrerPolicy: "strict-origin-when-cross-origin",
+                allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+                allowFullScreen: true,
+                className: "scroll-iframe"
+              })
+            ) : (
+              _jsx("div", { className: "scroll-placeholder", children: "🎬 Scroll to play YouTube Short" })
+            )
+          ) : reel.type === "instagram" ? (
+            _jsx("iframe", {
+              src: `https://www.instagram.com/reel/${reel.reelCode}/embed`,
+              title: reel.title,
+              referrerPolicy: "strict-origin-when-cross-origin",
+              allowFullScreen: true,
+              className: "scroll-iframe"
+            })
+          ) : (
+            _jsx("video", {
+              ref: videoRef,
+              src: reel.url,
+              loop: true,
+              muted: isMuted,
+              playsInline: true,
+              controls: false,
+              onClick: (e) => {
+                const v = e.currentTarget;
+                if (v.paused) v.play().catch(() => {});
+                else v.pause();
+              },
+              className: "scroll-video"
+            })
+          ),
+
+          // Top-right Audio Mute/Unmute Pill inside video frame
+          _jsx("button", {
+            type: "button",
+            className: "scroll-mute-pill",
+            onClick: (e) => { e.stopPropagation(); onToggleMute(); },
+            children: isMuted ? "🔇 Tap to Unmute" : "🔊 Audio On"
+          }),
+
+          // Bottom Caption Overlay
+          _jsxs("div", {
+            className: "scroll-caption-overlay",
+            children: [
+              _jsx("div", { className: "scroll-author-badge", children: reel.author || "@SilentKeyScroll" }),
+              _jsx("div", { className: "scroll-reel-title", children: reel.title }),
+              _jsxs("div", { className: "scroll-counter-tag", children: ["Reel #", index + 1, " of ", total, " • Scroll or swipe up/down"] })
+            ]
+          })
+        ]
+      }),
+
+      // Right-Side Floating Action Buttons
+      _jsxs("div", {
+        className: "scroll-side-actions",
+        children: [
+          _jsxs("button", {
+            type: "button",
+            className: `scroll-action-btn ${isLiked ? "liked" : ""}`,
+            onClick: () => onToggleLike(reel.id),
+            children: [_jsx("span", { children: isLiked ? "❤️" : "🤍" }), _jsx("small", { children: isLiked ? "Liked" : "Like" })]
+          }),
+          _jsxs("button", {
+            type: "button",
+            className: "scroll-action-btn",
+            onClick: () => onShare(reel),
+            children: [_jsx("span", { children: "📤" }), _jsx("small", { children: "Share" })]
+          }),
+          _jsxs("button", {
+            type: "button",
+            className: "scroll-action-btn",
+            onClick: onToggleMute,
+            children: [_jsx("span", { children: isMuted ? "🔇" : "🔊" }), _jsx("small", { children: isMuted ? "Muted" : "Sound" })]
+          })
+        ]
+      })
+    ]
+  });
+}
+
 export default function ScrollPage() {
   const [category, setCategory] = useState("random");
-  const [reels, setReels] = useState(() => shuffleArray(BUILTIN_SHORTS_POOL));
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [reels, setReels] = useState(() => shuffleArray(INSTANT_PLAY_REELS));
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isMuted, setIsMuted] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [likedIds, setLikedIds] = useState(() => {
     try {
@@ -59,85 +204,101 @@ export default function ScrollPage() {
   const [myChats, setMyChats] = useState([]);
   const [loadingChats, setLoadingChats] = useState(false);
   const [toast, setToast] = useState(null);
+  const feedContainerRef = useRef(null);
 
-  const fetchLiveRandomReels = useCallback(async (cat) => {
+  // Fetch random direct WebM/MP4 video clips from Wikimedia Commons (CORS origin=*, never blocked by Brave Shields!)
+  const fetchWikimediaRandomVideos = useCallback(async (cat, append = false) => {
     setLoadingMore(true);
     try {
-      const subs = SUBREDDIT_MAP[cat] || SUBREDDIT_MAP.random;
-      const pickedSub = subs[Math.floor(Math.random() * subs.length)];
-      const res = await fetch(`https://www.reddit.com/r/${pickedSub}/hot.json?limit=25`);
-      const json = await res.json();
-      const posts = json?.data?.children || [];
+      const topics = TOPIC_QUERIES[cat] || TOPIC_QUERIES.random;
+      const chosenTopic = topics[Math.floor(Math.random() * topics.length)];
+      const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(`filetype:video ${chosenTopic}`)}&gsrlimit=20&prop=imageinfo&iiprop=url|extmetadata&format=json&origin=*`;
+      const res = await fetch(apiUrl);
+      const data = await res.json();
+      const pages = data?.query?.pages ? Object.values(data.query.pages) : [];
       const fetched = [];
-      for (const item of posts) {
-        const d = item?.data;
-        if (!d || d.over_18) continue;
-        const redditVideoUrl = d.secure_media?.reddit_video?.fallback_url || d.preview?.reddit_video_preview?.fallback_url;
-        if (redditVideoUrl) {
-          fetched.push({
-            id: `rd_${d.id}`,
-            type: "mp4",
-            url: redditVideoUrl,
-            title: d.title || "Viral Reel",
-            category: cat,
-            author: `u/${d.author || "creator"}`
-          });
-        } else if (d.url && (d.url.includes("youtube.com/shorts/") || d.url.includes("youtu.be/"))) {
-          const m = d.url.match(/(?:shorts\/|youtu\.be\/|v=)([A-Za-z0-9_-]{11})/);
-          if (m?.[1]) {
-            fetched.push({
-              id: `yt_${m[1]}`,
-              type: "youtube",
-              videoId: m[1],
-              title: d.title || "YouTube Short",
-              category: cat,
-              author: `u/${d.author || "creator"}`
-            });
-          }
-        }
+      for (const p of pages) {
+        const info = p.imageinfo?.[0];
+        const url = info?.url || "";
+        if (!url || (!url.endsWith(".webm") && !url.endsWith(".mp4") && !url.endsWith(".ogv"))) continue;
+        const cleanTitle = (p.title || "Short Video")
+          .replace(/^File:/i, "")
+          .replace(/\.(webm|mp4|ogv)$/i, "")
+          .replace(/_/g, " ")
+          .slice(0, 70);
+        fetched.push({
+          id: `wm_${p.pageid}_${Math.random().toString(36).slice(2, 6)}`,
+          type: "mp4",
+          url,
+          title: cleanTitle,
+          category: cat,
+          author: "@CommonsReel"
+        });
       }
       let customSaved = [];
       try {
         customSaved = JSON.parse(localStorage.getItem("silentKeyCustomReels_v11") || "[]");
       } catch {}
-      const basePool = cat === "random"
-        ? BUILTIN_SHORTS_POOL
-        : BUILTIN_SHORTS_POOL.filter((x) => x.category === cat || x.id === "mp4_twincraft");
-      const merged = shuffleArray([...customSaved, ...fetched, ...basePool]);
-      if (merged.length > 0) {
-        setReels(merged);
-        setCurrentIndex(0);
+
+      if (append) {
+        setReels((prev) => [...prev, ...shuffleArray(fetched.length ? fetched : INSTANT_PLAY_REELS)]);
+      } else {
+        const combined = shuffleArray([...customSaved, ...fetched, ...INSTANT_PLAY_REELS]);
+        setReels(combined.length > 0 ? combined : shuffleArray(INSTANT_PLAY_REELS));
+        setActiveIndex(0);
+        if (feedContainerRef.current) {
+          feedContainerRef.current.scrollTop = 0;
+        }
       }
     } catch {
-      const basePool = cat === "random"
-        ? BUILTIN_SHORTS_POOL
-        : BUILTIN_SHORTS_POOL.filter((x) => x.category === cat);
-      setReels(shuffleArray(basePool.length ? basePool : BUILTIN_SHORTS_POOL));
-      setCurrentIndex(0);
+      if (!append) {
+        setReels(shuffleArray(INSTANT_PLAY_REELS));
+        setActiveIndex(0);
+      }
     } finally {
       setLoadingMore(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchLiveRandomReels(category);
-  }, [category, fetchLiveRandomReels]);
+    fetchWikimediaRandomVideos(category, false);
+  }, [category, fetchWikimediaRandomVideos]);
 
-  const currentReel = reels[currentIndex % Math.max(1, reels.length)] || BUILTIN_SHORTS_POOL[0];
-
-  const stepNext = () => {
-    setCurrentIndex((i) => (i + 1) % Math.max(1, reels.length));
+  // Track active reel on vertical scroll and auto-load more when nearing bottom
+  const handleFeedScroll = (e) => {
+    const el = e.currentTarget;
+    if (!el || !el.clientHeight) return;
+    const idx = Math.round(el.scrollTop / el.clientHeight);
+    if (idx !== activeIndex && idx >= 0 && idx < reels.length) {
+      setActiveIndex(idx);
+    }
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < el.clientHeight * 1.5 && !loadingMore) {
+      fetchWikimediaRandomVideos(category, true);
+    }
   };
 
-  const stepPrev = () => {
-    setCurrentIndex((i) => (i - 1 + Math.max(1, reels.length)) % Math.max(1, reels.length));
+  const scrollToIndex = (targetIdx) => {
+    const el = feedContainerRef.current;
+    if (!el) return;
+    const clamped = Math.max(0, Math.min(reels.length - 1, targetIdx));
+    setActiveIndex(clamped);
+    el.scrollTo({ top: clamped * el.clientHeight, behavior: "smooth" });
   };
 
-  const shuffleNow = () => {
-    setReels((prev) => shuffleArray(prev));
-    setCurrentIndex(0);
-    setToast({ type: "info", message: "🎲 Shuffled random Reels & Shorts feed!" });
-  };
+  // Keyboard ArrowUp / ArrowDown navigation
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        scrollToIndex(activeIndex + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        scrollToIndex(activeIndex - 1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeIndex, reels.length]);
 
   const toggleLike = (reelId) => {
     setLikedIds((prev) => {
@@ -158,7 +319,7 @@ export default function ScrollPage() {
         id: `yt_${ytMatch[1]}_${Date.now()}`,
         type: "youtube",
         videoId: ytMatch[1],
-        title: customTitleInput.trim() || "Added YouTube Short",
+        title: customTitleInput.trim() || "YouTube Short",
         category: "random",
         author: "@YouTubeShorts"
       };
@@ -181,7 +342,7 @@ export default function ScrollPage() {
         author: "@CustomReel"
       };
     } else {
-      setToast({ type: "error", message: "Paste a valid YouTube Short, Instagram Reel, or MP4 URL." });
+      setToast({ type: "error", message: "Paste a valid YouTube Short, Instagram Reel, or MP4/WebM URL." });
       return;
     }
 
@@ -191,11 +352,11 @@ export default function ScrollPage() {
       localStorage.setItem("silentKeyCustomReels_v11", JSON.stringify(updated));
     } catch {}
     setReels((prev) => [newEntry, ...prev]);
-    setCurrentIndex(0);
     setCustomUrlInput("");
     setCustomTitleInput("");
     setShowAddModal(false);
-    setToast({ type: "success", message: "🎬 Added to your Scroll feed!" });
+    scrollToIndex(0);
+    setToast({ type: "success", message: "🎬 Reel added to top of Scroll feed!" });
   };
 
   const openShareModal = async (reel) => {
@@ -283,7 +444,7 @@ export default function ScrollPage() {
   return _jsxs("div", {
     className: "scroll-page-shell",
     children: [
-      // Top Category & Randomize Bar
+      // Top Category & Controls Bar
       _jsxs("div", {
         className: "scroll-topbar",
         children: [
@@ -291,11 +452,11 @@ export default function ScrollPage() {
             className: "scroll-categories",
             children: [
               ["random", "🎲 Random Mix"],
-              ["funny", "😂 Memes & Funny"],
-              ["gaming", "🎮 Gaming"],
+              ["funny", "😂 Funny & Anim"],
+              ["gaming", "🎮 3D & Gaming"],
               ["music", "🎵 Music"],
-              ["cars", "🚗 Supercars"],
-              ["tech", "🧠 Tech & Satisfying"]
+              ["cars", "🚗 Speed & Cars"],
+              ["tech", "🌌 Space & Tech"]
             ].map(([key, label]) => (
               _jsx("button", {
                 key,
@@ -312,108 +473,53 @@ export default function ScrollPage() {
               _jsx("button", {
                 type: "button",
                 className: "ghost xs",
-                onClick: shuffleNow,
-                title: "Shuffle random order",
-                children: loadingMore ? "⏳ Loading…" : "🔀 Shuffle"
+                onClick: () => scrollToIndex(activeIndex - 1),
+                disabled: activeIndex <= 0,
+                children: "▲ Prev"
+              }),
+              _jsx("button", {
+                type: "button",
+                className: "ghost xs",
+                onClick: () => scrollToIndex(activeIndex + 1),
+                children: "▼ Next"
+              }),
+              _jsx("button", {
+                type: "button",
+                className: "ghost xs",
+                onClick: () => fetchWikimediaRandomVideos(category, false),
+                children: loadingMore ? "⏳…" : "🔀 Shuffle"
               }),
               _jsx("button", {
                 type: "button",
                 className: "xs",
                 onClick: () => setShowAddModal(true),
-                children: "➕ Add YT/IG Reel"
+                children: "➕ Add Link"
               })
             ]
           })
         ]
       }),
 
-      // Center 9:16 Vertical Stage
-      _jsxs("div", {
-        className: "scroll-stage-wrap",
-        children: [
-          _jsxs("div", {
-            className: "scroll-player-frame",
-            children: [
-              currentReel.type === "youtube" && _jsx("iframe", {
-                key: currentReel.id,
-                src: `https://www.youtube.com/embed/${currentReel.videoId}?autoplay=1&loop=1&playlist=${currentReel.videoId}&rel=0&playsinline=1`,
-                title: currentReel.title,
-                allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
-                allowFullScreen: true,
-                className: "scroll-iframe"
-              }),
-              currentReel.type === "instagram" && _jsx("iframe", {
-                key: currentReel.id,
-                src: `https://www.instagram.com/reel/${currentReel.reelCode}/embed`,
-                title: currentReel.title,
-                allowFullScreen: true,
-                className: "scroll-iframe"
-              }),
-              currentReel.type === "mp4" && _jsx("video", {
-                key: currentReel.id,
-                src: currentReel.url,
-                autoPlay: true,
-                loop: true,
-                controls: true,
-                playsInline: true,
-                className: "scroll-video"
-              }),
-              _jsxs("div", {
-                className: "scroll-caption-overlay",
-                children: [
-                  _jsx("div", { className: "scroll-author-badge", children: currentReel.author || "@Creator" }),
-                  _jsx("div", { className: "scroll-reel-title", children: currentReel.title }),
-                  _jsxs("div", { className: "scroll-counter-tag", children: ["Reel ", (currentIndex % Math.max(1, reels.length)) + 1, " of ", reels.length] })
-                ]
-              })
-            ]
-          }),
-
-          // Right-hand Vertical Action Dock
-          _jsxs("div", {
-            className: "scroll-side-actions",
-            children: [
-              _jsxs("button", {
-                type: "button",
-                className: "scroll-action-btn",
-                onClick: stepPrev,
-                title: "Previous Reel",
-                children: [_jsx("span", { children: "▲" }), _jsx("small", { children: "Prev" })]
-              }),
-              _jsxs("button", {
-                type: "button",
-                className: `scroll-action-btn ${likedIds[currentReel.id] ? "liked" : ""}`,
-                onClick: () => toggleLike(currentReel.id),
-                title: "Like Reel",
-                children: [_jsx("span", { children: likedIds[currentReel.id] ? "❤️" : "🤍" }), _jsx("small", { children: likedIds[currentReel.id] ? "Liked" : "Like" })]
-              }),
-              _jsxs("button", {
-                type: "button",
-                className: "scroll-action-btn",
-                onClick: () => openShareModal(currentReel),
-                title: "Send Reel to a Silent Key Chat",
-                children: [_jsx("span", { children: "📤" }), _jsx("small", { children: "Share" })]
-              }),
-              _jsxs("button", {
-                type: "button",
-                className: "scroll-action-btn",
-                onClick: shuffleNow,
-                title: "Random Reel",
-                children: [_jsx("span", { children: "🎲" }), _jsx("small", { children: "Random" })]
-              }),
-              _jsxs("button", {
-                type: "button",
-                className: "scroll-action-btn primary",
-                onClick: stepNext,
-                title: "Next Reel",
-                children: [_jsx("span", { children: "▼" }), _jsx("small", { children: "Next" })]
-              })
-            ]
-          })
-        ]
+      // True Vertical Scroll-Snap Container (Swipe or mouse-wheel up/down!)
+      _jsx("div", {
+        ref: feedContainerRef,
+        className: "scroll-vertical-feed",
+        onScroll: handleFeedScroll,
+        children: reels.map((reel, idx) => (
+          _jsx(ReelVideoCard, {
+            reel,
+            index: idx,
+            total: reels.length,
+            isActive: idx === activeIndex,
+            isMuted,
+            onToggleMute: () => setIsMuted((m) => !m),
+            isLiked: Boolean(likedIds[reel.id]),
+            onToggleLike: toggleLike,
+            onShare: openShareModal
+          }, reel.id)
+        ))
       }),
 
-      // Add YouTube Short / Instagram Reel Modal
       showAddModal && (_jsx("div", {
         className: "modal-overlay",
         onClick: () => setShowAddModal(false),
@@ -421,14 +527,14 @@ export default function ScrollPage() {
           className: "modal",
           onClick: (e) => e.stopPropagation(),
           children: [
-            _jsx("div", { className: "modal-title", children: "➕ Add YouTube Short or Instagram Reel" }),
+            _jsx("div", { className: "modal-title", children: "➕ Add YouTube Short, Instagram Reel or Video" }),
             _jsxs("div", {
               className: "modal-body",
               style: { display: "flex", flexDirection: "column", gap: "10px" },
               children: [
-                _jsx("p", { className: "settings-note", children: "Paste any YouTube Shorts URL, Instagram Reel URL, or direct MP4 link to add it to your Scroll feed:" }),
+                _jsx("p", { className: "settings-note", children: "Paste any YouTube Shorts URL, Instagram Reel URL, or direct MP4/WebM link:" }),
                 _jsxs("div", { className: "field", children: [
-                  _jsx("label", { children: "Reel / Short Link" }),
+                  _jsx("label", { children: "Video / Reel Link" }),
                   _jsx("input", {
                     value: customUrlInput,
                     onChange: (e) => setCustomUrlInput(e.target.value),
@@ -440,7 +546,7 @@ export default function ScrollPage() {
                   _jsx("input", {
                     value: customTitleInput,
                     onChange: (e) => setCustomTitleInput(e.target.value),
-                    placeholder: "e.g. Crazy drift clip"
+                    placeholder: "e.g. Epic clip"
                   })
                 ] })
               ]
@@ -456,7 +562,6 @@ export default function ScrollPage() {
         })
       })),
 
-      // Share Reel to Chat Modal
       shareTargetReel && (_jsx("div", {
         className: "modal-overlay",
         onClick: () => setShareTargetReel(null),

@@ -3,25 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=11.0.0";
-import withTimeout from "../utils/withtimeout.js?v=11.0.0";
-import { showMessageNotification } from "../utils/notifications.js?v=11.0.0";
-import Avatar from "../components/avatar.js?v=11.0.0";
-import Toast from "../components/toast.js?v=11.0.0";
-import ConfirmModal from "../components/confirmmodal.js?v=11.0.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.0.0";
-import MessageMenu from "../components/messagemenu.js?v=11.0.0";
-import ReportModal from "../components/reportmodal.js?v=11.0.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.0.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=11.0.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=11.0.0";
-import EmojiPicker from "../components/emojipicker.js?v=11.0.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=11.0.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=11.0.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=11.0.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=11.0.0";
-import { playMessageChime } from "../utils/sound.js?v=11.0.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=11.0.0";
+import { auth, db } from "../firebase.js?v=11.2.3";
+import withTimeout from "../utils/withtimeout.js?v=11.2.3";
+import { showMessageNotification } from "../utils/notifications.js?v=11.2.3";
+import Avatar from "../components/avatar.js?v=11.2.3";
+import Toast from "../components/toast.js?v=11.2.3";
+import ConfirmModal from "../components/confirmmodal.js?v=11.2.3";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.2.3";
+import MessageMenu from "../components/messagemenu.js?v=11.2.3";
+import ReportModal from "../components/reportmodal.js?v=11.2.3";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.2.3";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=11.2.3";
+import { compressAvatar } from "../utils/avatarimage.js?v=11.2.3";
+import EmojiPicker from "../components/emojipicker.js?v=11.2.3";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=11.2.3";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=11.2.3";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=11.2.3";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=11.2.3";
+import { playMessageChime } from "../utils/sound.js?v=11.2.3";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=11.2.3";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -395,6 +395,8 @@ export default function Conversation() {
     const cameraStreamRef = useRef(null);
     const [showCallModal, setShowCallModal] = useState(false);
     const [callTypeSelected, setCallTypeSelected] = useState(""); // "" | "voice" | "video"
+    const [messageInfoTarget, setMessageInfoTarget] = useState(null);
+    const [showOlderThan7Days, setShowOlderThan7Days] = useState(false);
 
 
     useEffect(() => {
@@ -867,6 +869,23 @@ export default function Conversation() {
             const mediaExpiry = Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
             const messageRef = doc(collection(db, "messages"));
             const conversationRef = doc(db, "conversations", id);
+            // Insert optimistic message with _pending: true so 1 tick (✓) displays immediately while sending
+            setMessages((prev) => [
+                ...prev,
+                {
+                    id: messageRef.id,
+                    conversationId: id,
+                    senderId: myUid,
+                    text: payloadToSend,
+                    replyTo: replyTarget ? { messageId: replyTarget.id, senderId: replyTarget.senderId } : null,
+                    createdAt: Timestamp.now(),
+                    deletedFor: [],
+                    reactions: {},
+                    editedAt: null,
+                    unsent: false,
+                    _pending: true,
+                }
+            ]);
             const batch = writeBatch(db);
             batch.set(messageRef, {
                 conversationId: id,
@@ -1664,6 +1683,7 @@ ${cleanBody}`;
             });
             batch.update(conversationRef, conversationPatch);
             await withTimeout(batch.commit(), 7000, "message send");
+            patchLocalMessage(messageRef.id, { _pending: false });
             try {
                 if (myTypingRef)
                     await deleteDoc(myTypingRef);
@@ -2212,20 +2232,58 @@ ${cleanBody}`;
             ? `Seen ${formatMessageDateTime(readMs)}`
             : "Sent";
     };
+    const SEVEN_DAYS_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+    const MAX_CHAT_MEDIA_BYTES = 25 * 1024 * 1024; // 25 MB per-chat media cap
+
     const clearedAtMs = toMs(conversation?.clearedAt?.[myUid]);
     const cleanSearch = searchQuery.trim().toLowerCase();
+    const sevenDaysCutoffMs = Date.now() - SEVEN_DAYS_WINDOW_MS;
+
+    // Load the last 7 days of messages in chat (without deleting older messages from Firestore)
     const visibleMessages = allMessages.filter((m) => {
         if (typeof m.text === "string" && (m.text.startsWith("📊VOTE1:") || m.text.startsWith("⚙️GCFG1:"))) return false;
         if (revealedBurns[m.id] === 0) return false;
         const createdMs = toMs(m.createdAt);
         const afterMyClear = !clearedAtMs || !createdMs || createdMs > clearedAtMs;
         const visibleForMe = isDeletedForEveryone(m) || !m.deletedFor?.includes(myUid);
-        if (!(afterMyClear && !isExpiredMessage(m) && visibleForMe)) return false;
+        if (!(afterMyClear && visibleForMe)) return false;
+        if (!showOlderThan7Days && createdMs && createdMs < sevenDaysCutoffMs) return false;
         if (cleanSearch) {
             return formatHumanReplyPreview(m.text || "").toLowerCase().includes(cleanSearch) || String(m.text || "").toLowerCase().includes(cleanSearch);
         }
         return true;
     });
+
+    // Calculate total chat media footprint & automatically remove oldest media when exceeding 25 MB
+    const chatMediaBytes = useMemo(() => {
+        let total = 0;
+        allMessages.forEach((m) => {
+            if (m.unsent || m.deletedFor?.includes(myUid)) return;
+            const t = String(m.text || "");
+            if (t.startsWith("[SK_MEDIA:") || t.startsWith("🎤VOICE1:")) {
+                total += t.length * 0.75; // approximate binary byte size from payload
+            }
+        });
+        return Math.round(total);
+    }, [allMessages, myUid]);
+
+    useEffect(() => {
+        if (!myUid || chatMediaBytes <= MAX_CHAT_MEDIA_BYTES) return;
+        const mediaMsgs = allMessages
+            .filter((m) => !m.unsent && !m.deletedFor?.includes(myUid) && (String(m.text || "").startsWith("[SK_MEDIA:") || String(m.text || "").startsWith("🎤VOICE1:")))
+            .sort((a, b) => (toMs(a.createdAt) || 0) - (toMs(b.createdAt) || 0));
+        let runningBytes = chatMediaBytes;
+        for (const oldMsg of mediaMsgs) {
+            if (runningBytes <= MAX_CHAT_MEDIA_BYTES) break;
+            const msgBytes = Math.round(String(oldMsg.text || "").length * 0.75);
+            runningBytes -= msgBytes;
+            patchLocalMessage(oldMsg.id, { deletedFor: [...(oldMsg.deletedFor || []), myUid] });
+            updateDoc(doc(db, "messages", oldMsg.id), {
+                deletedFor: arrayUnion(myUid)
+            }).catch(() => {});
+        }
+        setToast({ type: "info", message: "🧹 Chat media exceeded 25 MB — oldest media files were automatically removed." });
+    }, [chatMediaBytes, allMessages, myUid]);
     useEffect(() => {
         didInitialScrollRef.current = false;
         lastVisibleCountRef.current = 0;
@@ -2489,15 +2547,20 @@ ${cleanBody}`;
                                                         setToast({ type: "info", message: "The original message is no longer available." });
                                                     }
                                                 }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text, msg) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" }),
-                                            !deletedEverywhere && msg.createdAt && _jsxs("span", {
+                                            !deletedEverywhere && _jsxs("span", {
                                                 className: "wa-bubble-meta",
                                                 children: [
-                                                    formatShortBubbleTime(msg.createdAt),
-                                                    mine && !unsent && _jsx("span", {
-                                                        className: `wa-bubble-ticks ${String(seenText(msg)).startsWith("Seen") ? "seen" : ""}`,
-                                                        title: seenText(msg),
-                                                        children: " ✓✓"
-                                                    })
+                                                    msg.createdAt ? formatShortBubbleTime(msg.createdAt) : "Sending…",
+                                                    mine && !unsent && (() => {
+                                                        const isSendingNow = !msg.createdAt || Boolean(msg._pending);
+                                                        const sTxt = seenText(msg);
+                                                        const isSeenNow = !isSendingNow && String(sTxt).startsWith("Seen");
+                                                        return _jsx("span", {
+                                                            className: `wa-bubble-ticks ${isSeenNow ? "seen" : ""}`,
+                                                            title: isSendingNow ? "Sending…" : sTxt,
+                                                            children: isSendingNow ? " ✓" : (isSeenNow ? " ✓✓ Seen" : " ✓✓")
+                                                        });
+                                                    })()
                                                 ]
                                             })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), !deletedEverywhere && !unsent && _jsx("button", {
                                         type: "button",
@@ -2506,7 +2569,7 @@ ${cleanBody}`;
                                         onClick: (ev) => toggleMessageMenu(ev, msg.id),
                                         children: "😊"
                                     }),
-                                    openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, isPinned: pinnedMessage?.id === msg.id, onReply: () => startReply(msg), onPin: () => handleTogglePin(msg), onForward: () => openForwardModal(msg), onCopy: () => { navigator.clipboard?.writeText(String(msg.text || "").replace(/^🔥BURN1:/, "")); setToast({ type: "success", message: "Message copied." }); }, onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
+                                    openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, isPinned: pinnedMessage?.id === msg.id, onShowMore: () => setMessageInfoTarget(msg), onReply: () => startReply(msg), onPin: () => handleTogglePin(msg), onForward: () => openForwardModal(msg), onCopy: () => { navigator.clipboard?.writeText(String(msg.text || "").replace(/^🔥BURN1:/, "")); setToast({ type: "success", message: "Message copied." }); }, onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
@@ -2961,7 +3024,8 @@ ${cleanBody}`;
                 _jsxs("div", { style: { flex: 1, minWidth: 0 }, children: [
                     _jsx("div", { style: { fontWeight: 800, fontSize: "1.05rem", color: "var(--text)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }),
                     _jsx("div", { style: { fontSize: "0.8rem", color: "var(--text-muted)", fontFamily: "monospace" }, children: headerSub }),
-                    _jsx("div", { style: { fontSize: "0.74rem", color: "#34d399", fontWeight: 600, marginTop: "2px" }, children: "🔒 End-to-End Encrypted (AES-256-GCM)" })
+                    _jsx("div", { style: { fontSize: "0.74rem", color: "#34d399", fontWeight: 600, marginTop: "2px" }, children: "🔒 End-to-End Encrypted (AES-256-GCM)" }),
+                    _jsxs("div", { style: { fontSize: "0.72rem", color: "var(--text-muted)", marginTop: "2px" }, children: ["📦 Media Storage: ", (chatMediaBytes / (1024 * 1024)).toFixed(2), " MB / 25.00 MB (Auto-cleans > 25 MB)"] })
                 ] })
             ] }),
             _jsxs("div", { style: { display: "flex", flexDirection: "column", gap: "8px" }, children: [
@@ -3455,5 +3519,94 @@ ${cleanBody}`;
             })
         })),
 
+        messageInfoTarget && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: () => setMessageInfoTarget(null),
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                style: { maxWidth: "420px" },
+                children: [
+                    _jsx("div", { className: "modal-title", children: "ℹ️ Message Info" }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        style: { display: "flex", flexDirection: "column", gap: "12px" },
+                        children: [
+                            _jsxs("div", {
+                                style: {
+                                    padding: "10px 14px",
+                                    background: "var(--bg2)",
+                                    border: "1px solid var(--border)",
+                                    borderRadius: "8px",
+                                    fontSize: "13.5px",
+                                    color: "var(--text)"
+                                },
+                                children: [
+                                    _jsx("div", { style: { fontSize: "11px", color: "var(--text-muted)", marginBottom: "4px" }, children: `From: ${getSenderName(messageInfoTarget.senderId)}` }),
+                                    _jsx("div", { style: { fontWeight: 600 }, children: formatHumanReplyPreview(messageInfoTarget.text || "") })
+                                ]
+                            }),
+                            _jsxs("div", {
+                                className: "settings-status-row",
+                                children: [
+                                    _jsx("span", { children: "📤 Sent At" }),
+                                    _jsx("strong", {
+                                        children: messageInfoTarget.createdAt
+                                            ? formatMessageDateTime(messageInfoTarget.createdAt)
+                                            : "Sending…"
+                                    })
+                                ]
+                            }),
+                            _jsxs("div", {
+                                className: "settings-status-row",
+                                children: [
+                                    _jsx("span", { children: "✓✓ Delivered" }),
+                                    _jsx("strong", {
+                                        children: messageInfoTarget.createdAt
+                                            ? formatMessageDateTime(messageInfoTarget.createdAt)
+                                            : "Pending delivery"
+                                    })
+                                ]
+                            }),
+                            _jsxs("div", {
+                                className: "settings-status-row",
+                                children: [
+                                    _jsx("span", { children: "👁️ Seen Status" }),
+                                    _jsx("strong", {
+                                        style: { color: "var(--primary)" },
+                                        children: (() => {
+                                            const createdMs = toMs(messageInfoTarget.createdAt);
+                                            if (!createdMs) return "Not seen yet";
+                                            if (isGroup) {
+                                                const seenList = participants
+                                                    .filter((uid) => uid !== messageInfoTarget.senderId)
+                                                    .map((uid) => {
+                                                        const rMs = toMs(conversation?.readAt?.[uid]);
+                                                        if (rMs && rMs >= createdMs) {
+                                                            return `${memberProfiles[uid]?.nickname || "Member"} (${formatMessageDateTime(rMs)})`;
+                                                        }
+                                                        return null;
+                                                    })
+                                                    .filter(Boolean);
+                                                return seenList.length > 0 ? seenList.join(", ") : "Delivered (Not seen yet)";
+                                            }
+                                            const peerUid = messageInfoTarget.senderId === myUid ? otherUid : myUid;
+                                            const readMs = toMs(conversation?.readAt?.[peerUid]);
+                                            return readMs && readMs >= createdMs
+                                                ? `✓✓ Seen on ${formatMessageDateTime(readMs)}`
+                                                : "✓✓ Delivered (Unseen)";
+                                        })()
+                                    })
+                                ]
+                            })
+                        ]
+                    }),
+                    _jsx("div", {
+                        className: "modal-actions",
+                        children: _jsx("button", { type: "button", onClick: () => setMessageInfoTarget(null), children: "Done" })
+                    })
+                ]
+            })
+        })),
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

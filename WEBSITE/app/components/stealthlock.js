@@ -47,6 +47,21 @@ export function triggerImmediateLock(decoy = false) {
     } catch {}
 }
 
+
+function Watermark23Bg() {
+    const rows = Array.from({ length: 18 });
+    return _jsx("div", {
+        className: "stealth-bg-watermark-23",
+        "aria-hidden": "true",
+        children: rows.map((_, i) => (
+            _jsx("div", {
+                className: "stealth-bg-watermark-row",
+                children: "SILENT KEY • v11.2.3   •   SILENT KEY • v11.2.3   •   SILENT KEY • v11.2.3   •   SILENT KEY • v11.2.3"
+            }, i)
+        ))
+    });
+}
+
 export default function StealthLock() {
     const [pin, setPinState] = useState(getStealthPin());
     const [blurOnHide, setBlurState] = useState(getBlurOnHide());
@@ -206,8 +221,8 @@ export default function StealthLock() {
     if (decoyMode) {
         return _jsx("div", {
             className: "stealth-lock-overlay",
-            children: _jsxs("div", {
-                className: "stealth-decoy-shell",
+            children: [_jsx(Watermark23Bg, {}), _jsxs("div", {
+                className: "stealth-decoy-shell", style: { position: "relative", zIndex: 2 },
                 children: [
                     _jsxs("div", {
                         className: "stealth-decoy-header",
@@ -218,7 +233,7 @@ export default function StealthLock() {
                                 className: "ghost xs",
                                 onClick: () => pin ? setDecoyMode(false) : handleUnlock(""),
                                 title: "Switch to PIN screen",
-                                children: "v11.0.0"
+                                children: "v11.2.3"
                             })
                         ]
                     }),
@@ -242,7 +257,7 @@ export default function StealthLock() {
                             _jsxs("div", {
                                 className: "stealth-decoy-card",
                                 children: [
-                                    _jsx("label", { children: pin ? "Calculator (Enter PIN to resume)" : "Calculator (Enter 0000 or click v10.0 to resume)" }),
+                                    _jsx("label", { children: pin ? "Calculator (Enter PIN to resume)" : "Calculator (Enter 0000 or click v11.2.3 to resume)" }),
                                     _jsxs("div", {
                                         className: "stealth-calc-display",
                                         children: [
@@ -266,7 +281,7 @@ export default function StealthLock() {
                         ]
                     })
                 ]
-            })
+            })]
         });
     }
 
@@ -274,22 +289,22 @@ export default function StealthLock() {
         return _jsx("div", {
             className: "stealth-lock-overlay",
             onClick: () => setTabBlurred(false),
-            children: _jsxs("div", {
-                className: "stealth-lock-card",
+            children: [_jsx(Watermark23Bg, {}), _jsxs("div", {
+                className: "stealth-lock-card", style: { position: "relative", zIndex: 2 },
                 children: [
                     _jsx("div", { className: "stealth-lock-badge", children: "🛡️" }),
                     _jsx("h3", { children: "Stealth Privacy Curtain Active" }),
                     _jsx("p", { children: "Chat contents are hidden while this tab is unfocused. Click anywhere to resume." }),
                     _jsx("button", { type: "button", onClick: () => setTabBlurred(false), children: "Resume Session" })
                 ]
-            })
+            })]
         });
     }
 
-    return _jsx("div", {
+    return _jsxs("div", {
         className: "stealth-lock-overlay",
-        children: _jsxs("div", {
-            className: "stealth-lock-card",
+        children: [_jsx(Watermark23Bg, {}), _jsxs("div", {
+            className: "stealth-lock-card", style: { position: "relative", zIndex: 2 },
             children: [
                 _jsx("div", { className: "stealth-lock-badge", children: "🔒" }),
                 _jsx("h3", { children: "Session Locked" }),
@@ -331,6 +346,6 @@ export default function StealthLock() {
                     ]
                 })
             ]
-        })
+        })]
     });
 }

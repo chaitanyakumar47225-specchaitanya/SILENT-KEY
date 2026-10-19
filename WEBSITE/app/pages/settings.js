@@ -1,19 +1,19 @@
-import { getStealthPin, setStealthPin, getBlurOnHide, setBlurOnHide, triggerImmediateLock } from "../components/stealthlock.js?v=11.0.0";
-import { getSoundEnabled, setSoundEnabled, playMessageChime } from "../utils/sound.js?v=11.0.0";
-import { ensureUserCryptoKey, getOrGenerateKeyPair, getKeyFingerprint, exportIdentityKeyBackup, importIdentityKeyBackup } from "../utils/crypto.js?v=11.0.0";
+import { getStealthPin, setStealthPin, getBlurOnHide, setBlurOnHide, triggerImmediateLock } from "../components/stealthlock.js?v=11.2.3";
+import { getSoundEnabled, setSoundEnabled, playMessageChime } from "../utils/sound.js?v=11.2.3";
+import { ensureUserCryptoKey, getOrGenerateKeyPair, getKeyFingerprint, exportIdentityKeyBackup, importIdentityKeyBackup } from "../utils/crypto.js?v=11.2.3";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, updateDoc, collection, getDocs, query, where, addDoc, serverTimestamp, arrayRemove, } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=11.0.0";
-import withTimeout from "../utils/withtimeout.js?v=11.0.0";
-import Avatar from "../components/avatar.js?v=11.0.0";
-import Toast from "../components/toast.js?v=11.0.0";
-import { AVAILABLE_THEMES, getStoredTheme, applyTheme } from "../utils/theme.js?v=11.0.0";
-import WikipediaThemeModal from "../components/wikipediathememodal.js?v=11.0.0";
-import QRCodeModal from "../components/qrcodemodal.js?v=11.0.0";
-import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, } from "../utils/notifications.js?v=11.0.0";
+import { auth, db } from "../firebase.js?v=11.2.3";
+import withTimeout from "../utils/withtimeout.js?v=11.2.3";
+import Avatar from "../components/avatar.js?v=11.2.3";
+import Toast from "../components/toast.js?v=11.2.3";
+import { AVAILABLE_THEMES, getStoredTheme, applyTheme } from "../utils/theme.js?v=11.2.3";
+import WikipediaThemeModal from "../components/wikipediathememodal.js?v=11.2.3";
+import QRCodeModal from "../components/qrcodemodal.js?v=11.2.3";
+import { disableNotifications, enableNotifications, getNotificationsEnabled, notificationStatusText, notificationsSupported, } from "../utils/notifications.js?v=11.2.3";
 const REVIEW_TYPES = ["Feedback", "Bug", "Feature request", "Complaint"];
 export default function Settings() {
     const navigate = useNavigate();
@@ -471,7 +471,7 @@ export default function Settings() {
             _jsxs("div", { className: "settings-status-row", style: { marginTop: "8px" }, children: [
                 _jsx("span", { children: "Audio alerts" }),
                 _jsx("button", { type: "button", className: "ghost xs", onClick: toggleSound, children: soundEnabled ? "🔊 Sound: On" : "🔇 Sound: Off" })
-            ] }), getNotificationsEnabled() ? (_jsx("button", { className: "ghost", onClick: turnOffNotifications, children: "Turn Off Notifications" })) : (_jsx("button", { onClick: turnOnNotifications, disabled: !notificationsSupported(), children: "Enable Message Notifications" }))] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Message Retention" }), _jsx("p", { className: "settings-note", children: "Messages receive a 7-day expiry timestamp. Because Firestore TTL needs billing, admin cleanup removes expired messages from the server in batches." }), _jsxs("div", { className: "settings-status-row", children: [_jsx("span", { children: "Retention" }), _jsx("strong", { children: "7 days" })] })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Account" }), _jsx("p", { className: "settings-note", children: "Silent Key uses Google Sign-In, so there's no separate password to manage here." }), _jsx("button", { className: "danger", onClick: logout, children: "Logout" })] }), showWikiModal && _jsx(WikipediaThemeModal, { onClose: () => setShowWikiModal(false), onApplied: () => setToast({ type: "success", message: "Theme applied!" }) }),
+            ] }), getNotificationsEnabled() ? (_jsx("button", { className: "ghost", onClick: turnOffNotifications, children: "Turn Off Notifications" })) : (_jsx("button", { onClick: turnOnNotifications, disabled: !notificationsSupported(), children: "Enable Message Notifications" }))] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Chat History & 25 MB Media Storage" }), _jsx("p", { className: "settings-note", children: "Messages are kept permanently without 7-day auto-deletion. For fast performance, chats load the last 7 days of message history by default, and oldest media is automatically removed when a chat's media exceeds 25 MB." }), _jsxs("div", { className: "settings-status-row", children: [_jsx("span", { children: "Chat Load Window" }), _jsx("strong", { children: "Last 7 days (No auto-delete)" })] }), _jsxs("div", { className: "settings-status-row", style: { marginTop: "6px" }, children: [_jsx("span", { children: "Per-Chat Media Cap" }), _jsx("strong", { children: "25 MB (Auto-cleans oldest media)" })] })] }), _jsxs("div", { className: "card", children: [_jsx("div", { className: "card-title", children: "Account" }), _jsx("p", { className: "settings-note", children: "Silent Key uses Google Sign-In, so there's no separate password to manage here." }), _jsx("button", { className: "danger", onClick: logout, children: "Logout" })] }), showWikiModal && _jsx(WikipediaThemeModal, { onClose: () => setShowWikiModal(false), onApplied: () => setToast({ type: "success", message: "Theme applied!" }) }),
         showQrModal && profile && _jsx(QRCodeModal, { skid: profile.skid, nickname: profile.nickname, onClose: () => setShowQrModal(false) }),
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }

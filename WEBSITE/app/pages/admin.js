@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=11.0.0";
-import withTimeout from "../utils/withtimeout.js?v=11.0.0";
-import Avatar from "../components/avatar.js?v=11.0.0";
-import Toast from "../components/toast.js?v=11.0.0";
-import ConfirmModal from "../components/confirmmodal.js?v=11.0.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.0.0";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=11.0.0";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=11.0.0";
-import { decryptChatPayload } from "../utils/crypto.js?v=11.0.0";
-import { parseMediaMessage } from "../utils/media.js?v=11.0.0";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=11.0.0";
+import { db, auth } from "../firebase.js?v=11.2.3";
+import withTimeout from "../utils/withtimeout.js?v=11.2.3";
+import Avatar from "../components/avatar.js?v=11.2.3";
+import Toast from "../components/toast.js?v=11.2.3";
+import ConfirmModal from "../components/confirmmodal.js?v=11.2.3";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.2.3";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=11.2.3";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=11.2.3";
+import { decryptChatPayload } from "../utils/crypto.js?v=11.2.3";
+import { parseMediaMessage } from "../utils/media.js?v=11.2.3";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=11.2.3";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -225,9 +225,6 @@ export default function Admin() {
     };
 
     useEffect(() => {
-        runExpiredMessageCleanupBatch().catch((err) => {
-            console.error("Automatic admin-open message cleanup failed:", err);
-        });
         checkPendingApplications();
     }, [tab]);
     return (_jsxs("div", { className: "admin-page", children: [_jsx("div", { className: "admin-page-title", children: "Admin Panel" }), _jsxs("div", { className: "admin-page-sub", children: ["Signed in as ", auth.currentUser?.email] }), _jsx("div", { className: "admin-warning", children: "\u26A0\uFE0F Actions here are server-enforced via Firestore rules and apply immediately." }), pendingAppCount > 0 && _jsxs("div", { className: "admin-app-notification-banner", children: [_jsxs("span", { children: ["🔔 ", _jsx("strong", { children: pendingAppCount }), " new advertisement application(s) received from website forms!"] }), _jsx("button", { type: "button", className: "sm", onClick: () => setTab("advertisements"), children: "Review Inquiries →" })] }), _jsxs("div", { className: "admin-tabs", children: [_jsx("button", { className: `admin-tab-btn ${tab === "users" ? "active" : ""}`, onClick: () => setTab("users"), children: "\uD83D\uDC64 Users" }), _jsx("button", { className: `admin-tab-btn ${tab === "chats" ? "active" : ""}`, onClick: () => setTab("chats"), children: "\uD83D\uDCAC Chats" }), _jsx("button", { className: `admin-tab-btn ${tab === "reports" ? "active" : ""}`, onClick: () => setTab("reports"), children: "\uD83D\uDEA9 Reports" }), _jsx("button", { className: `admin-tab-btn ${tab === "appeals" ? "active" : ""}`, onClick: () => setTab("appeals"), children: "\u2696\uFE0F Appeals" }), _jsx("button", { className: `admin-tab-btn ${tab === "reviews" ? "active" : ""}`, onClick: () => setTab("reviews"), children: "\u2B50 Reviews" }), _jsx("button", { className: `admin-tab-btn ${tab === "announcement" ? "active" : ""}`, onClick: () => setTab("announcement"), children: "\uD83D\uDCE2 Announcement" }), _jsx("button", { className: `admin-tab-btn ${tab === "advertisements" ? "active" : ""}`, onClick: () => setTab("advertisements"), children: "\uD83D\uDCFA Ads" }), _jsx("button", { className: `admin-tab-btn ${tab === "diagnostics" ? "active" : ""}`, onClick: () => setTab("diagnostics"), children: "\uD83E\uDDEA Diagnostics & 2h Test" }), _jsx("button", { className: `admin-tab-btn ${tab === "maintenance" ? "active" : ""}`, onClick: () => setTab("maintenance"), children: "\uD83E\uDDF9 Maintenance" })] }), tab === "users" && _jsx(UsersTab, {}), tab === "chats" && _jsx(ChatsTab, {}), tab === "announcement" && _jsx(AnnouncementTab, {}), tab === "reports" && _jsx(ReportsTab, {}), tab === "reviews" && _jsx(ReviewsTab, {}), tab === "appeals" && _jsx(AppealsTab, {}), tab === "advertisements" && _jsx(AdvertisementsTab, {}), tab === "diagnostics" && _jsx(DiagnosticsTab, {}), tab === "maintenance" && _jsx(MaintenanceTab, {})] }));
@@ -1650,7 +1647,7 @@ function ReviewsTab() {
 const TC_KEY = "twincraft";
 const TC_BRAND = "TwinCraft";
 const TC_DEST = "https://twincraft.netlify.app/";
-const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.0.0";
+const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.3";
 const DEFAULT_POSTER = "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
 function validateAdData(data) {
@@ -2278,7 +2275,7 @@ function AdvertisementsTab() {
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
                         _jsx("label", { htmlFor: "form-ad-video", children: "5-Minute Video File Path / Direct URL *" }),
-                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.0.0", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
+                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.3", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
                         _jsx("span", { className: "admin-field-hint", children: "Place your video inside /assets/advertisements/ in the project root (e.g. /assets/advertisements/your_ad.mp4) or enter any direct HTTPS video link." })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
