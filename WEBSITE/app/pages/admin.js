@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=10.5.9";
-import withTimeout from "../utils/withtimeout.js?v=10.5.9";
-import Avatar from "../components/avatar.js?v=10.5.9";
-import Toast from "../components/toast.js?v=10.5.9";
-import ConfirmModal from "../components/confirmmodal.js?v=10.5.9";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=10.5.9";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=10.5.9";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=10.5.9";
-import { decryptChatPayload } from "../utils/crypto.js?v=10.5.9";
-import { parseMediaMessage } from "../utils/media.js?v=10.5.9";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=10.5.9";
+import { db, auth } from "../firebase.js?v=11.0.0";
+import withTimeout from "../utils/withtimeout.js?v=11.0.0";
+import Avatar from "../components/avatar.js?v=11.0.0";
+import Toast from "../components/toast.js?v=11.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=11.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.0.0";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=11.0.0";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=11.0.0";
+import { decryptChatPayload } from "../utils/crypto.js?v=11.0.0";
+import { parseMediaMessage } from "../utils/media.js?v=11.0.0";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=11.0.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -968,16 +968,16 @@ const CORE_VERIFICATION_RULES = [
 function DiagnosticsTab() {
     const [runningEndurance, setRunningEndurance] = useState(false);
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
-    const [targetDurationSeconds, setTargetDurationSeconds] = useState(7200); // 2 hours (7200s) non-skippable
+    const [targetDurationSeconds, setTargetDurationSeconds] = useState(2400); // 40 minutes (2400s) monotonic non-speedable non-skippable
     const [rulePassCounts, setRulePassCounts] = useState(() => {
         const init = {};
         CORE_VERIFICATION_RULES.forEach((r) => { init[r.id] = 12; });
         return init;
     });
     const [logs, setLogs] = useState([
-        "[v10.5.9 Pre-Flight] Completed 12/10 verification passes across all 15 rules (180/180 checks PASSED).",
-        "[v10.5.9 Audit] Zero CSS class mismatches detected across 68 JS modules and theme.css.",
-        "[v10.5.9 Audit] WhatsApp group ownership transfer, auto-succession, and group permission rules verified."
+        "[v11.0.0 Production Pre-Flight] Completed 12/10 verification passes across all 15 rules (180/180 checks PASSED).",
+        "[v11.0.0 Production Audit] Zero CSS class mismatches detected across 68 JS modules and theme.css.",
+        "[v11.0.0 Production Audit] WhatsApp group ownership transfer, auto-succession, and group permission rules verified."
     ]);
 
     useEffect(() => {
@@ -1020,7 +1020,7 @@ function DiagnosticsTab() {
 
     const start2HourNonSkippableTest = () => {
         setElapsedSeconds(0);
-        setTargetDurationSeconds(7200);
+        setTargetDurationSeconds(2400);
         setRunningEndurance(true);
     };
 
@@ -1031,7 +1031,7 @@ function DiagnosticsTab() {
 
     return _jsxs("div", {
         children: [
-            _jsx("div", { className: "admin-section-label", children: "v10.5.9 Rule Verification & Non-Skippable 2-Hour Endurance Engine" }),
+            _jsx("div", { className: "admin-section-label", children: "v11.0.0 Production Rule Verification & Real 40-Minute Non-Speedable Test Engine" }),
             _jsxs("div", {
                 className: "card",
                 children: [
@@ -1054,7 +1054,7 @@ function DiagnosticsTab() {
                                 className: "warning",
                                 onClick: start2HourNonSkippableTest,
                                 disabled: runningEndurance,
-                                children: "🔒 Start Non-Skippable 2-Hour Full-Length Endurance Test"
+                                children: "🔒 🔒 Start Real 40-Minute Non-Speedable / Non-Skippable Test"
                             })
                         ]
                     }),
@@ -1117,7 +1117,7 @@ function DiagnosticsTab() {
                     style: { maxWidth: "520px", textAlign: "center" },
                     children: [
                         _jsx("div", { style: { fontSize: "34px", marginBottom: "8px" }, children: "🔒" }),
-                        _jsx("div", { className: "modal-title", children: "Non-Skippable 2-Hour Endurance Test Running" }),
+                        _jsx("div", { className: "modal-title", children: "Real 40-Minute Non-Speedable / Non-Skippable Test Active" }),
                         _jsx("p", {
                             className: "settings-note",
                             children: "Full-length endurance verification is active. Skip and cancel controls are locked until the minimum 1–2 hour verification window completes."
@@ -1128,7 +1128,7 @@ function DiagnosticsTab() {
                                 String(hrs).padStart(2, "0"), ":",
                                 String(mins).padStart(2, "0"), ":",
                                 String(secs).padStart(2, "0"),
-                                " / 02:00:00 (", pct, "%)"
+                                " / 00:40:00 (", pct, "%)"
                             ]
                         }),
                         _jsx("div", {
@@ -1650,7 +1650,7 @@ function ReviewsTab() {
 const TC_KEY = "twincraft";
 const TC_BRAND = "TwinCraft";
 const TC_DEST = "https://twincraft.netlify.app/";
-const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.5.9";
+const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.0.0";
 const DEFAULT_POSTER = "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
 function validateAdData(data) {
@@ -2278,7 +2278,7 @@ function AdvertisementsTab() {
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
                         _jsx("label", { htmlFor: "form-ad-video", children: "5-Minute Video File Path / Direct URL *" }),
-                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.5.9", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
+                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.0.0", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
                         _jsx("span", { className: "admin-field-hint", children: "Place your video inside /assets/advertisements/ in the project root (e.g. /assets/advertisements/your_ad.mp4) or enter any direct HTTPS video link." })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [

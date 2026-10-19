@@ -1,13 +1,13 @@
-import { triggerImmediateLock } from "./stealthlock.js?v=10.5.9";
+import { triggerImmediateLock } from "./stealthlock.js?v=11.0.0";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { signOut } from "firebase/auth";
 import { doc, getDoc, collection, getDocs, query, where } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=10.5.9";
-import Avatar from "./avatar.js?v=10.5.9";
-import { cycleNextTheme } from "../utils/theme.js?v=10.5.9";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.5.9";
+import { auth, db } from "../firebase.js?v=11.0.0";
+import Avatar from "./avatar.js?v=11.0.0";
+import { cycleNextTheme } from "../utils/theme.js?v=11.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.0.0";
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -18,6 +18,7 @@ function Icon({ d, d2, circle, viewBox = "0 0 24 24" }) {
 
 const ICONS = {
     chats: (_jsx(Icon, { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" })),
+    scroll: (_jsx(Icon, { d: "M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" })),
     settings: (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [_jsx("circle", { cx: "12", cy: "12", r: "3" }), _jsx("path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06\n               a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09\n               A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06\n               a2 2 0 0 1-2.83-2.83l.06.06A1.65 1.65 0 0 0 4.68 15\n               a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09\n               A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06\n               a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68\n               a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09\n               a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06.06\n               a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9\n               a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09\n               a1.65 1.65 0 0 0-1.51 1z" })] })),
     profile: (_jsxs("svg", { className: "sidebar-nav-icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [_jsx("path", { d: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" }), _jsx("circle", { cx: "12", cy: "7", r: "4" })] })),
     admin: (_jsx(Icon, { d: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" })),
@@ -65,7 +66,7 @@ export function SidebarAdCard({ variant = "sidebar" }) {
     const currentAd = ads[activeIdx % ads.length];
     const totalAds = ads.length;
     const dest = currentAd.destinationUrl || "https://twincraft.netlify.app/";
-    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=10.5.9";
+    const videoSrc = currentAd.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.0.0";
     const posterSrc = currentAd.posterUrl || "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
     const stepPrev = (e) => {
@@ -394,6 +395,7 @@ export default function Sidebar({ profile }) {
             ] })),
             _jsxs("nav", { className: "sidebar-nav", children: [
                 _jsxs("button", { className: `sidebar-nav-item ${at("/chat") ? "active" : ""}`, onClick: () => go("/chat"), children: [ICONS.chats, _jsx("span", { children: "Chats" })] }),
+                _jsxs("button", { className: `sidebar-nav-item ${at("/scroll") ? "active" : ""}`, onClick: () => go("/scroll"), children: [ICONS.scroll, _jsx("span", { children: "Scroll" })] }),
                 _jsxs("button", { className: `sidebar-nav-item ${at("/settings") ? "active" : ""}`, onClick: () => go("/settings"), children: [ICONS.settings, _jsx("span", { children: "Settings" })] }),
                 _jsxs("button", { className: `sidebar-nav-item ${at("/avatar") ? "active" : ""}`, onClick: () => go("/avatar"), children: [ICONS.profile, _jsx("span", { children: "Profile Photo" })] }),
                 isAdmin && (_jsxs("button", { className: `sidebar-nav-item nav-admin ${at("/admin") ? "active" : ""}`, onClick: () => go("/admin"), children: [ICONS.admin, _jsx("span", { children: "Admin" })] })),

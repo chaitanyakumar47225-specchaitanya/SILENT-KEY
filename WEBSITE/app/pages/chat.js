@@ -2,17 +2,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, addDoc, updateDoc, collection, getDocs, query, where, arrayRemove, setDoc, Timestamp, serverTimestamp, } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=10.5.9";
-import withTimeout from "../utils/withtimeout.js?v=10.5.9";
-import Avatar from "../components/avatar.js?v=10.5.9";
-import ChatCard from "../components/chatcard.js?v=10.5.9";
-import Toast from "../components/toast.js?v=10.5.9";
-import ConfirmModal from "../components/confirmmodal.js?v=10.5.9";
-import { SidebarAdCard } from "../components/sidebar.js?v=10.5.9";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=10.5.9";
-import { toMillis } from "../utils/time.js?v=10.5.9";
-import { compressAvatar } from "../utils/avatarimage.js?v=10.5.9";
-import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=10.5.9";
+import { auth, db } from "../firebase.js?v=11.0.0";
+import withTimeout from "../utils/withtimeout.js?v=11.0.0";
+import Avatar from "../components/avatar.js?v=11.0.0";
+import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=11.0.0";
+import Toast from "../components/toast.js?v=11.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=11.0.0";
+import { SidebarAdCard } from "../components/sidebar.js?v=11.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.0.0";
+import { toMillis } from "../utils/time.js?v=11.0.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=11.0.0";
+import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=11.0.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_MEMBERS = 30;
@@ -25,12 +25,7 @@ const PROFILE_LS_KEY = "silentkey_profile_cache_v1";
 const PROFILE_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 function formatPreviewIfMedia(text) {
-    if (!text || typeof text !== "string") return "";
-    if (text.startsWith("[SK_MEDIA:image:")) return "📷 Photo";
-    if (text.startsWith("[SK_MEDIA:audio:")) return "🎤 Voice note";
-    if (text.startsWith("[SK_MEDIA:video:")) return "🎬 Video";
-    if (text.startsWith("[SK_MEDIA:sticker:")) return "🎭 Sticker";
-    return text;
+    return formatCleanPreviewText(text);
 }
 
 async function getCachedProfile(uid) {
@@ -68,6 +63,21 @@ export default function Chat() {
     const location = useLocation();
     const [searchId, setSearchId] = useState("SK-");
     const [chatListQuery, setChatListQuery] = useState("");
+    const [activeFilter, setActiveFilter] = useState("all");
+    const [favChatIds, setFavChatIds] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem("silentKeyFavChats_v11") || "{}");
+        } catch {
+            return {};
+        }
+    });
+    const toggleFavChat = (convId) => {
+        setFavChatIds((prev) => {
+            const next = { ...prev, [convId]: !prev[convId] };
+            try { localStorage.setItem("silentKeyFavChats_v11", JSON.stringify(next)); } catch {}
+            return next;
+        });
+    };
     const [foundUser, setFoundUser] = useState(null);
     const [mySkId, setMySkId] = useState("");
     const [chats, setChats] = useState([]);
@@ -542,16 +552,180 @@ export default function Chat() {
         setGroupMembers([]);
         setGroupPhotoURL("");
     };
-    return (_jsxs("div", { className: "chat-page", children: [_jsxs("div", { className: "chat-page-topbar", children: [_jsx("div", { className: "chat-page-title", children: "Chats" }), _jsx("div", { className: "chat-page-sub", children: "Search by SK-ID, create groups, and manage your saved chats." })] }), _jsxs("div", { className: "search-card", children: [_jsx("div", { className: "search-card-label", children: "Find someone" }), _jsxs("div", { className: "search-row", children: [_jsx("input", { value: searchId, onChange: (e) => handleSearchInput(e.target.value), onKeyDown: (e) => e.key === "Enter" && searchUser(), onBlur: () => setSearchId((v) => normalizeSkId(v) || "SK-"), placeholder: "SK-AAA111", maxLength: 9 }), _jsx("button", { onClick: searchUser, disabled: searching, children: searching ? "Searching…" : "Search" })] }), foundUser && (_jsxs("div", { className: "found-user-card", children: [_jsx(Avatar, { photoURL: foundUser.photoURL, nickname: foundUser.nickname, size: 44 }), _jsxs("div", { className: "found-user-info", children: [_jsx("div", { className: "found-user-name", children: foundUser.nickname }), _jsx("div", { className: "found-user-skid", children: foundUser.skid })] }), _jsx("button", { onClick: startChat, children: "Start Chat" })] }))] }),
-        _jsx("div", { className: "chat-mobile-ad-wrap", children: _jsx(SidebarAdCard, { variant: "banner" }) }), _jsxs("div", { className: "chats-list-area", children: [_jsxs("div", { className: "chats-section-head", children: [_jsxs("div", { children: [_jsx("div", { className: "chats-section-label", children: "Chats" }), _jsx("div", { className: "settings-note", children: "Clear removes your message history while keeping the person or group in this list." })] }), _jsxs("div", { className: "chats-head-actions", children: [_jsx("button", { className: "ghost", onClick: shareMyInviteLink, title: "Share one-click direct chat link", children: "🔗 Share My Link" }), _jsx("button", { className: "ghost", onClick: () => setShowGroupModal(true), children: "Create Group" })] })] }),
-        chats.length > 0 && (_jsxs("div", { className: "search-row", style: { marginBottom: "12px" }, children: [
-            _jsx("input", {
-                value: chatListQuery,
-                onChange: (e) => setChatListQuery(e.target.value),
-                placeholder: "🔍 Search your chats & groups by name, SK-ID, or message…"
+    const unreadTotal = chats.filter((x) => (x.unreadCount || 0) > 0).length;
+    const filteredChats = chats.filter((chat) => {
+        if (activeFilter === "unread" && !(chat.unreadCount > 0)) return false;
+        if (activeFilter === "favourites" && !favChatIds[chat.conversationId]) return false;
+        if (activeFilter === "groups" && chat.type !== "group") return false;
+        const q = chatListQuery.trim().toLowerCase();
+        if (!q) return true;
+        return (
+            (chat.nickname || "").toLowerCase().includes(q) ||
+            (chat.skid || "").toLowerCase().includes(q) ||
+            formatCleanPreviewText(chat.lastMessage || "").toLowerCase().includes(q)
+        );
+    });
+
+    return (_jsxs("div", {
+        className: "chat-page wa-chat-page",
+        children: [
+            _jsxs("div", {
+                className: "wa-chats-header",
+                children: [
+                    _jsx("div", { className: "chat-page-title", children: "Chats" }),
+                    _jsxs("div", {
+                        className: "chats-head-actions",
+                        children: [
+                            _jsx("button", { className: "ghost sm", onClick: shareMyInviteLink, title: "Copy your direct invite link", children: "🔗 Invite Link" }),
+                            _jsx("button", { className: "sm", onClick: () => setShowGroupModal(true), children: "➕ New Group" })
+                        ]
+                    })
+                ]
             }),
-            chatListQuery && _jsx("button", { type: "button", className: "ghost sm", onClick: () => setChatListQuery(""), children: "Clear" })
-        ] })), loadingConnections ? (_jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) })) : loadError ? (_jsxs("div", { className: "load-error-box", children: [_jsx("div", { className: "load-error-icon", children: "\u26A0\uFE0F" }), _jsx("div", { className: "load-error-title", children: "Couldn't load your connections" }), _jsx("div", { className: "load-error-body", children: "Try again after a moment." }), _jsx("div", { className: "load-error-actions", children: _jsx("button", { onClick: loadConnections, children: "Retry" }) })] })) : chats.length === 0 ? (_jsxs("div", { className: "chat-empty", children: [_jsx("div", { className: "chat-empty-icon", children: "\uD83D\uDCAC" }), _jsx("div", { className: "chat-empty-title", children: "No connections yet" }), _jsx("div", { className: "chat-empty-sub", children: "Search for a friend's SK-ID or create a group to start." })] })) : (_jsx("div", { className: "chat-list", children: chats.filter((chat) => { const q = chatListQuery.trim().toLowerCase(); if (!q) return true; return (chat.nickname || "").toLowerCase().includes(q) || (chat.skid || "").toLowerCase().includes(q) || (chat.lastMessage || "").toLowerCase().includes(q); }).map((chat) => (_jsx(ChatCard, { chat: chat, onClick: () => navigate(`/chat/${chat.conversationId}`), onDelete: () => setConfirmDelete(chat.conversationId) }, chat.conversationId))) }))] }), showGroupModal && (_jsx("div", { className: "modal-overlay", onClick: closeGroupModal, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Create Group" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoURL, nickname: groupName || "Group", size: 72 }), _jsxs("div", { className: "group-photo-actions", children: [_jsx("label", { className: "button-like ghost", htmlFor: "new-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose group picture" }), _jsx("input", { id: "new-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
+
+            // Unified Search or Start New Chat by SK-ID Bar
+            _jsxs("div", {
+                className: "wa-unified-search-wrap",
+                children: [
+                    _jsxs("div", {
+                        className: "wa-unified-search-bar",
+                        children: [
+                            _jsx("span", { className: "wa-search-icon", children: "🔍" }),
+                            _jsx("input", {
+                                value: chatListQuery,
+                                onChange: (e) => {
+                                    const val = e.target.value;
+                                    setChatListQuery(val);
+                                    const trimmed = val.trim().toUpperCase();
+                                    if (trimmed.startsWith("SK-") || /^[A-Z]{3}[0-9]{3}$/.test(trimmed)) {
+                                        handleSearchInput(trimmed);
+                                    }
+                                },
+                                onKeyDown: (e) => {
+                                    if (e.key === "Enter") {
+                                        const trimmed = chatListQuery.trim().toUpperCase();
+                                        if (trimmed.startsWith("SK-") || /^[A-Z]{3}[0-9]{3}$/.test(trimmed)) {
+                                            const norm = normalizeSkId(trimmed);
+                                            setSearchId(norm);
+                                            connectWithSkId(norm);
+                                        }
+                                    }
+                                },
+                                placeholder: "Search or start a new chat (type name or SK-AAA111)…"
+                            }),
+                            chatListQuery && _jsx("button", {
+                                type: "button",
+                                className: "icon-btn icon-sm",
+                                onClick: () => { setChatListQuery(""); setFoundUser(null); },
+                                children: "×"
+                            }),
+                            (chatListQuery.trim().toUpperCase().startsWith("SK-") || /^[A-Z]{3}[0-9]{3}$/i.test(chatListQuery.trim())) && _jsx("button", {
+                                type: "button",
+                                className: "xs",
+                                disabled: searching,
+                                onClick: () => {
+                                    const norm = normalizeSkId(chatListQuery.trim());
+                                    setSearchId(norm);
+                                    connectWithSkId(norm);
+                                },
+                                children: searching ? "…" : "Connect SK-ID →"
+                            })
+                        ]
+                    }),
+
+                    // WhatsApp Filter Pills: All | Unread | Favourites | Groups
+                    _jsxs("div", {
+                        className: "wa-filter-pills",
+                        children: [
+                            _jsx("button", {
+                                type: "button",
+                                className: `wa-filter-pill ${activeFilter === "all" ? "active" : ""}`,
+                                onClick: () => setActiveFilter("all"),
+                                children: "All"
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: `wa-filter-pill ${activeFilter === "unread" ? "active" : ""}`,
+                                onClick: () => setActiveFilter("unread"),
+                                children: ["Unread", unreadTotal > 0 ? ` ${unreadTotal}` : ""]
+                            }),
+                            _jsx("button", {
+                                type: "button",
+                                className: `wa-filter-pill ${activeFilter === "favourites" ? "active" : ""}`,
+                                onClick: () => setActiveFilter("favourites"),
+                                children: "Favourites"
+                            }),
+                            _jsx("button", {
+                                type: "button",
+                                className: `wa-filter-pill ${activeFilter === "groups" ? "active" : ""}`,
+                                onClick: () => setActiveFilter("groups"),
+                                children: "Groups"
+                            })
+                        ]
+                    }),
+
+                    foundUser && (_jsxs("div", {
+                        className: "found-user-card",
+                        children: [
+                            _jsx(Avatar, { photoURL: foundUser.photoURL, nickname: foundUser.nickname, size: 42 }),
+                            _jsxs("div", {
+                                className: "found-user-info",
+                                children: [
+                                    _jsx("div", { className: "found-user-name", children: foundUser.nickname }),
+                                    _jsx("div", { className: "found-user-skid", children: foundUser.skid })
+                                ]
+                            }),
+                            _jsx("button", { onClick: startChat, children: "Start Chat" })
+                        ]
+                    }))
+                ]
+            }),
+
+            _jsx("div", { className: "chat-mobile-ad-wrap", children: _jsx(SidebarAdCard, { variant: "banner" }) }),
+
+            _jsx("div", {
+                className: "chats-list-area",
+                children: loadingConnections ? (
+                    _jsx("div", { className: "loading-center", children: _jsx("div", { className: "spinner" }) })
+                ) : loadError ? (
+                    _jsxs("div", {
+                        className: "load-error-box",
+                        children: [
+                            _jsx("div", { className: "load-error-icon", children: "⚠️" }),
+                            _jsx("div", { className: "load-error-title", children: "Couldn't load your connections" }),
+                            _jsx("div", { className: "load-error-body", children: "Try again after a moment." }),
+                            _jsx("div", { className: "load-error-actions", children: _jsx("button", { onClick: loadConnections, children: "Retry" }) })
+                        ]
+                    })
+                ) : filteredChats.length === 0 ? (
+                    _jsxs("div", {
+                        className: "chat-empty",
+                        children: [
+                            _jsx("div", { className: "chat-empty-icon", children: "💬" }),
+                            _jsx("div", { className: "chat-empty-title", children: chatListQuery.trim() ? "No matching chats found" : "No connections in this view" }),
+                            _jsx("div", {
+                                className: "chat-empty-sub",
+                                children: chatListQuery.trim()
+                                    ? "Type a full SK-ID (like SK-ABC123) above and press Enter to connect with a new user."
+                                    : "Enter a friend's SK-ID in the search bar above or create a group to start."
+                            })
+                        ]
+                    })
+                ) : (
+                    _jsx("div", {
+                        className: "chat-list wa-chat-list",
+                        children: filteredChats.map((chat) => (
+                            _jsx(ChatCard, {
+                                chat: chat,
+                                isFavourite: Boolean(favChatIds[chat.conversationId]),
+                                onToggleFavourite: toggleFavChat,
+                                onClick: () => navigate(`/chat/${chat.conversationId}`),
+                                onDelete: () => setConfirmDelete(chat.conversationId)
+                            }, chat.conversationId)
+                        ))
+                    })
+                )
+            }), showGroupModal && (_jsx("div", { className: "modal-overlay", onClick: closeGroupModal, children: _jsxs("div", { className: "modal group-modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Create Group" }), _jsxs("div", { className: "modal-body", children: [_jsxs("div", { className: "group-photo-editor", children: [_jsx(Avatar, { photoURL: groupPhotoURL, nickname: groupName || "Group", size: 72 }), _jsxs("div", { className: "group-photo-actions", children: [_jsx("label", { className: "button-like ghost", htmlFor: "new-group-photo", children: groupPhotoBusy ? "Preparing…" : "Choose group picture" }), _jsx("input", { id: "new-group-photo", className: "visually-hidden-file", type: "file", accept: "image/*", disabled: groupBusy || groupPhotoBusy, onChange: (e) => {
                                                         const file = e.target.files?.[0];
                                                         e.target.value = "";
                                                         chooseGroupPhoto(file);

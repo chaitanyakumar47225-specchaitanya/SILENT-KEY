@@ -3,25 +3,25 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=10.5.9";
-import withTimeout from "../utils/withtimeout.js?v=10.5.9";
-import { showMessageNotification } from "../utils/notifications.js?v=10.5.9";
-import Avatar from "../components/avatar.js?v=10.5.9";
-import Toast from "../components/toast.js?v=10.5.9";
-import ConfirmModal from "../components/confirmmodal.js?v=10.5.9";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=10.5.9";
-import MessageMenu from "../components/messagemenu.js?v=10.5.9";
-import ReportModal from "../components/reportmodal.js?v=10.5.9";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=10.5.9";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=10.5.9";
-import { compressAvatar } from "../utils/avatarimage.js?v=10.5.9";
-import EmojiPicker from "../components/emojipicker.js?v=10.5.9";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=10.5.9";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=10.5.9";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=10.5.9";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=10.5.9";
-import { playMessageChime } from "../utils/sound.js?v=10.5.9";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=10.5.9";
+import { auth, db } from "../firebase.js?v=11.0.0";
+import withTimeout from "../utils/withtimeout.js?v=11.0.0";
+import { showMessageNotification } from "../utils/notifications.js?v=11.0.0";
+import Avatar from "../components/avatar.js?v=11.0.0";
+import Toast from "../components/toast.js?v=11.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=11.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.0.0";
+import MessageMenu from "../components/messagemenu.js?v=11.0.0";
+import ReportModal from "../components/reportmodal.js?v=11.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.0.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=11.0.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=11.0.0";
+import EmojiPicker from "../components/emojipicker.js?v=11.0.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=11.0.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=11.0.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=11.0.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=11.0.0";
+import { playMessageChime } from "../utils/sound.js?v=11.0.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=11.0.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -138,6 +138,160 @@ function ConversationAdStrip() {
     );
 }
 
+
+function formatHumanReplyPreview(raw) {
+    if (!raw || typeof raw !== "string") return "Message unavailable";
+    const t = raw.trim();
+    if (t.startsWith("🔥BURN1:")) return "🔥 1-Time self-destructing message";
+    if (t.startsWith("📍LOC1:")) {
+        try {
+            const loc = JSON.parse(t.slice("📍LOC1:".length));
+            return `📍 Location: ${loc.label || (loc.lat && loc.lng ? `${loc.lat}, ${loc.lng}` : "Shared Map")}`;
+        } catch {
+            return "📍 Shared location";
+        }
+    }
+    if (t.startsWith("📊POLL1:")) {
+        try {
+            const poll = JSON.parse(t.slice("📊POLL1:".length));
+            return `📊 Poll: ${poll.q || "Tap to vote"}`;
+        } catch {
+            return "📊 Encrypted poll";
+        }
+    }
+    if (t.startsWith("🎤VOICE1:")) {
+        try {
+            const v = JSON.parse(t.slice("🎤VOICE1:".length));
+            const s = Number(v.dur || 0);
+            return `🎤 Voice message (${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})`;
+        } catch {
+            return "🎤 Voice message";
+        }
+    }
+    if (t.startsWith("[SK_MEDIA:audio:")) return "🎤 Voice message";
+    if (t.startsWith("[SK_MEDIA:image:")) return "📷 Photo";
+    if (t.startsWith("[SK_MEDIA:video")) return "🎬 Video";
+    if (t.startsWith("[SK_MEDIA:sticker:")) return "🎭 Sticker";
+    return t;
+}
+
+function formatShortBubbleTime(ts) {
+    const ms = toMs(ts);
+    if (!ms) return "";
+    return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function formatDateDividerLabel(ts) {
+    const ms = toMs(ts);
+    if (!ms) return "";
+    const d = new Date(ms);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const targetStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diffDays = Math.round((todayStart - targetStart) / 86400000);
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function VoiceNotePlayer({ src, initialDuration = 0 }) {
+    const audioRef = useRef(null);
+    const [playing, setPlaying] = useState(false);
+    const [currentTime, setCurrentTime] = useState(0);
+    const [duration, setDuration] = useState(initialDuration > 0 ? initialDuration : 0);
+    const [speed, setSpeed] = useState(1);
+
+    useEffect(() => {
+        setPlaying(false);
+        setCurrentTime(0);
+        setDuration(initialDuration > 0 ? initialDuration : 0);
+    }, [src, initialDuration]);
+
+    const togglePlay = (e) => {
+        e.stopPropagation();
+        const el = audioRef.current;
+        if (!el) return;
+        if (playing) {
+            el.pause();
+            setPlaying(false);
+        } else {
+            el.playbackRate = speed;
+            el.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+        }
+    };
+
+    const cycleSpeed = (e) => {
+        e.stopPropagation();
+        const next = speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1;
+        setSpeed(next);
+        if (audioRef.current) {
+            audioRef.current.playbackRate = next;
+        }
+    };
+
+    const fmtSec = (sec) => {
+        const s = Math.max(0, Math.round(Number.isFinite(sec) ? sec : 0));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    const effDur = duration > 0 ? duration : (initialDuration > 0 ? initialDuration : 1);
+    const pct = Math.min(100, Math.max(0, (currentTime / effDur) * 100));
+
+    return _jsxs("div", {
+        className: "wa-voice-player",
+        onClick: (e) => e.stopPropagation(),
+        children: [
+            _jsx("audio", {
+                ref: audioRef,
+                src: src,
+                preload: "metadata",
+                onLoadedMetadata: (e) => {
+                    const d = e.currentTarget.duration;
+                    if (Number.isFinite(d) && d > 0 && d < 3600 && !initialDuration) {
+                        setDuration(Math.round(d));
+                    }
+                },
+                onTimeUpdate: (e) => {
+                    setCurrentTime(e.currentTarget.currentTime || 0);
+                },
+                onEnded: () => {
+                    setPlaying(false);
+                    setCurrentTime(0);
+                }
+            }),
+            _jsx("button", {
+                type: "button",
+                className: "wa-voice-play-btn",
+                onClick: togglePlay,
+                children: playing ? "⏸" : "▶"
+            }),
+            _jsxs("div", {
+                className: "wa-voice-track-col",
+                children: [
+                    _jsx("div", {
+                        className: "wa-voice-waveform",
+                        children: _jsx("div", { className: "wa-voice-waveform-fill", style: { width: `${pct}%` } })
+                    }),
+                    _jsxs("div", {
+                        className: "wa-voice-meta-row",
+                        children: [
+                            _jsx("span", { children: playing ? fmtSec(currentTime) : fmtSec(effDur) }),
+                            _jsx("span", { children: "🎤 Voice Note" })
+                        ]
+                    })
+                ]
+            }),
+            _jsxs("button", {
+                type: "button",
+                className: "wa-voice-speed-pill",
+                onClick: cycleSpeed,
+                title: "Playback speed",
+                children: [speed, "x"]
+            })
+        ]
+    });
+}
+
 export default function Conversation() {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -228,6 +382,20 @@ export default function Conversation() {
     const [manualLocationLabel, setManualLocationLabel] = useState("");
     const [groupDescDraft, setGroupDescDraft] = useState("");
     const [groupRulesSavedOnce, setGroupRulesSavedOnce] = useState(false);
+    const [recordingSeconds, setRecordingSeconds] = useState(0);
+    const voiceStartTimeRef = useRef(0);
+    const voiceTimerIntervalRef = useRef(null);
+    const voiceCancelledRef = useRef(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
+    const [uploadStageText, setUploadStageText] = useState("");
+    const [mediaDraft, setMediaDraft] = useState(null); // { file, blob, dataUrl, mediaType, caption, rotation, filter, overlayText, videoMuted }
+    const [showCameraModal, setShowCameraModal] = useState(false);
+    const [cameraFacing, setCameraFacing] = useState("user");
+    const cameraVideoRef = useRef(null);
+    const cameraStreamRef = useRef(null);
+    const [showCallModal, setShowCallModal] = useState(false);
+    const [callTypeSelected, setCallTypeSelected] = useState(""); // "" | "voice" | "video"
+
 
     useEffect(() => {
         try {
@@ -296,6 +464,21 @@ export default function Conversation() {
     const theyBlocked = Boolean(!isGroup && otherUid && blockedBy.includes(otherUid));
     const chatBlocked = iBlocked || theyBlocked;
     const allMessages = useMemo(() => uniqueMessages(messages), [messages]);
+    const pollVotesByPollId = useMemo(() => {
+        const map = {};
+        allMessages.forEach((m) => {
+            if (typeof m.text === "string" && m.text.startsWith("📊VOTE1:")) {
+                try {
+                    const v = JSON.parse(m.text.slice("📊VOTE1:".length));
+                    if (v?.pollId !== undefined && typeof v.optIdx === "number") {
+                        if (!map[v.pollId]) map[v.pollId] = {};
+                        map[v.pollId][m.senderId] = v.optIdx;
+                    }
+                } catch {}
+            }
+        });
+        return map;
+    }, [allMessages]);
     const closeMessageMenu = useCallback(() => {
         setOpenMenuId(null);
         setMenuAnchorRect(null);
@@ -650,12 +833,23 @@ export default function Conversation() {
             deleteDoc(myTypingRef).catch(() => { });
         }, TYPING_IDLE_CLEAR_MS);
     };
-    const sendMediaAttachment = async (mediaType, mediaUrl, captionText = "") => {
+    const sendMediaAttachment = async (mediaType, mediaUrl, captionText = "", extraMeta = {}) => {
         if (!myUid || !conversationReady || chatBlocked) return;
         setSending(true);
+        setUploadingMedia(true);
+        setUploadProgress(65);
+        setUploadStageText("Encrypting media (AES-256-GCM)…");
         try {
-            const rawPayload = formatMediaMessage(mediaType, mediaUrl, captionText);
-            const previewLabel = mediaType === "sticker" ? "🎭 Sticker" : mediaType === "image" ? "📷 Photo" : mediaType === "audio" ? "🎤 Voice note" : "🎬 Video";
+            const rawPayload = mediaType === "voice_v11"
+                ? ("🎤VOICE1:" + JSON.stringify({ url: mediaUrl, dur: extraMeta.dur || 1, id: `v_${Date.now()}` }))
+                : formatMediaMessage(extraMeta.videoMuted ? "video_muted" : mediaType, mediaUrl, captionText);
+            const previewLabel = mediaType === "sticker"
+                ? "🎭 Sticker"
+                : mediaType === "image"
+                    ? "📷 Photo"
+                    : (mediaType === "audio" || mediaType === "voice_v11")
+                        ? "🎤 Voice message"
+                        : "🎬 Video";
             const participantsList = conversationStateRef.current?.participants || [myUid, otherUser?.uid].filter(Boolean);
             const peerKey = isGroup ? null : (otherUser?.publicKey || otherUserRef.current?.publicKey || null);
             const encryptedOutgoing = await encryptChatPayload(rawPayload, {
@@ -663,12 +857,13 @@ export default function Conversation() {
                 participants: participantsList,
                 peerPublicKeyJwk: peerKey,
             });
+            setUploadProgress(85);
+            setUploadStageText("Posting to encrypted chat…");
             const encryptedPreview = await encryptChatPayload(previewLabel, {
                 conversationId: id,
                 participants: participantsList,
                 peerPublicKeyJwk: peerKey,
             });
-            // Media messages use a 24-hour expiry window to keep storage lightweight at 10k-user scale
             const mediaExpiry = Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000));
             const messageRef = doc(collection(db, "messages"));
             const conversationRef = doc(db, "conversations", id);
@@ -697,40 +892,184 @@ export default function Conversation() {
             });
             batch.update(conversationRef, conversationPatch);
             await withTimeout(batch.commit(), 10000, "media message send");
+            setUploadProgress(100);
+            setUploadStageText("Sent!");
             setReplyTarget(null);
         } catch (err) {
             console.error("Media send error:", err);
-            setToast({ type: "error", message: "Could not send media. Ensure updated Firestore rules are published." });
+            setToast({ type: "error", message: "Could not send media." });
         } finally {
+            setTimeout(() => {
+                setUploadingMedia(false);
+                setUploadProgress(0);
+                setUploadStageText("");
+            }, 350);
             setSending(false);
         }
     };
 
-    const handleMediaFileSelect = async (e) => {
-        const file = e.target.files?.[0];
-        e.target.value = "";
+    const openMediaEditorForFile = (file) => {
         if (!file) return;
         if (chatBlocked) {
             setToast({ type: "info", message: "Unblock this chat before sending media." });
             return;
         }
         const isVideo = file.type.startsWith("video/");
-        setUploadingMedia(true);
-        setToast({ type: "info", message: isVideo ? "Uploading video…" : "Compressing & encrypting photo…" });
+        const reader = new FileReader();
+        reader.onload = () => {
+            setMediaDraft({
+                file,
+                dataUrl: String(reader.result || ""),
+                mediaType: isVideo ? "video" : "image",
+                caption: text.trim(),
+                rotation: 0,
+                filter: "none",
+                overlayText: "",
+                videoMuted: false
+            });
+        };
+        reader.readAsDataURL(file);
+    };
+
+    const handleMediaFileSelect = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = "";
+        if (!file) return;
+        openMediaEditorForFile(file);
+    };
+
+    const startLiveCameraCapture = async (facing = cameraFacing) => {
+        setShowToolsMenu(false);
+        setShowCameraModal(true);
         try {
-            const uploaded = await uploadChatMedia(file, isVideo ? "video" : "image");
-            await sendMediaAttachment(uploaded.mediaType, uploaded.url, text.trim());
+            if (cameraStreamRef.current) {
+                cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+            }
+            const stream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: facing },
+                audio: false
+            });
+            cameraStreamRef.current = stream;
+            if (cameraVideoRef.current) {
+                cameraVideoRef.current.srcObject = stream;
+            }
+        } catch {
+            setShowCameraModal(false);
+            setToast({ type: "error", message: "Camera access unavailable. Choose from Gallery instead." });
+        }
+    };
+
+    const closeLiveCamera = () => {
+        if (cameraStreamRef.current) {
+            cameraStreamRef.current.getTracks().forEach((t) => t.stop());
+            cameraStreamRef.current = null;
+        }
+        setShowCameraModal(false);
+    };
+
+    const snapPhotoFromCamera = () => {
+        const videoEl = cameraVideoRef.current;
+        if (!videoEl) return;
+        const canvas = document.createElement("canvas");
+        canvas.width = videoEl.videoWidth || 640;
+        canvas.height = videoEl.videoHeight || 480;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((blob) => {
+            closeLiveCamera();
+            if (!blob) return;
+            const file = new File([blob], `camera_${Date.now()}.webp`, { type: "image/webp" });
+            openMediaEditorForFile(file);
+        }, "image/webp", 0.85);
+    };
+
+    const confirmAndSendMediaDraft = async () => {
+        if (!mediaDraft) return;
+        setUploadingMedia(true);
+        setUploadProgress(15);
+        setUploadStageText("Preparing & optimizing media…");
+        try {
+            let finalFileOrBlob = mediaDraft.file;
+            if (mediaDraft.mediaType === "image") {
+                // Render rotation, filter, and overlay text onto canvas before compressing
+                const img = await new Promise((res, rej) => {
+                    const im = new Image();
+                    im.onload = () => res(im);
+                    im.onerror = rej;
+                    im.src = mediaDraft.dataUrl;
+                });
+                const rot = (mediaDraft.rotation || 0) % 360;
+                const swapDims = rot === 90 || rot === 270;
+                const maxDim = 960;
+                let w = img.naturalWidth || img.width || 640;
+                let h = img.naturalHeight || img.height || 480;
+                if (w > maxDim || h > maxDim) {
+                    const r = Math.min(maxDim / w, maxDim / h);
+                    w = Math.round(w * r);
+                    h = Math.round(h * r);
+                }
+                const canvas = document.createElement("canvas");
+                canvas.width = swapDims ? h : w;
+                canvas.height = swapDims ? w : h;
+                const ctx = canvas.getContext("2d");
+                if (mediaDraft.filter && mediaDraft.filter !== "none") {
+                    ctx.filter = mediaDraft.filter;
+                }
+                ctx.save();
+                ctx.translate(canvas.width / 2, canvas.height / 2);
+                ctx.rotate((rot * Math.PI) / 180);
+                ctx.drawImage(img, -w / 2, -h / 2, w, h);
+                ctx.restore();
+                ctx.filter = "none";
+                if (mediaDraft.overlayText?.trim()) {
+                    const txt = mediaDraft.overlayText.trim();
+                    ctx.font = "bold 24px system-ui, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = "rgba(0,0,0,0.65)";
+                    ctx.fillRect(0, canvas.height - 54, canvas.width, 44);
+                    ctx.fillStyle = "#ffffff";
+                    ctx.fillText(txt, canvas.width / 2, canvas.height - 24);
+                }
+                finalFileOrBlob = await new Promise((res) => canvas.toBlob(res, "image/webp", 0.78));
+            }
+            setUploadProgress(40);
+            setUploadStageText("Uploading media payload…");
+            const uploaded = await uploadChatMedia(finalFileOrBlob, mediaDraft.mediaType);
+            const draftCaption = mediaDraft.caption || "";
+            const isMutedVideo = Boolean(mediaDraft.videoMuted);
+            setMediaDraft(null);
             setText("");
+            await sendMediaAttachment(uploaded.mediaType, uploaded.url, draftCaption, { videoMuted: isMutedVideo });
         } catch (err) {
-            setToast({ type: "error", message: err.message || "Could not prepare media file." });
-        } finally {
+            setToast({ type: "error", message: err.message || "Could not send media." });
             setUploadingMedia(false);
+            setUploadProgress(0);
+            setUploadStageText("");
+        }
+    };
+
+    const stopVoiceTimer = () => {
+        if (voiceTimerIntervalRef.current) {
+            clearInterval(voiceTimerIntervalRef.current);
+            voiceTimerIntervalRef.current = null;
+        }
+    };
+
+    const cancelVoiceRecording = () => {
+        voiceCancelledRef.current = true;
+        stopVoiceTimer();
+        setRecordingVoice(false);
+        setRecordingSeconds(0);
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+            try { mediaRecorderRef.current.stop(); } catch {}
         }
     };
 
     const toggleVoiceRecording = async () => {
         if (chatBlocked) return;
         if (recordingVoice && mediaRecorderRef.current) {
+            voiceCancelledRef.current = false;
+            stopVoiceTimer();
             try {
                 mediaRecorderRef.current.stop();
             } catch {}
@@ -743,7 +1082,16 @@ export default function Conversation() {
         }
         try {
             const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            voiceChunksRef.current = [];
+            const sessionChunks = [];
+            voiceCancelledRef.current = false;
+            voiceStartTimeRef.current = Date.now();
+            setRecordingSeconds(0);
+            stopVoiceTimer();
+            voiceTimerIntervalRef.current = setInterval(() => {
+                const elapsed = Math.max(0, Math.floor((Date.now() - voiceStartTimeRef.current) / 1000));
+                setRecordingSeconds(elapsed);
+            }, 250);
+
             const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
                 ? "audio/webm;codecs=opus"
                 : MediaRecorder.isTypeSupported("audio/webm")
@@ -751,28 +1099,37 @@ export default function Conversation() {
                     : "";
             const recorder = mimeType ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
             recorder.ondataavailable = (ev) => {
-                if (ev.data && ev.data.size > 0) voiceChunksRef.current.push(ev.data);
+                if (ev.data && ev.data.size > 0) sessionChunks.push(ev.data);
             };
             recorder.onstop = async () => {
+                stopVoiceTimer();
                 stream.getTracks().forEach((t) => t.stop());
-                const blob = new Blob(voiceChunksRef.current, { type: recorder.mimeType || "audio/webm" });
-                if (blob.size < 400) return;
+                if (voiceCancelledRef.current) {
+                    setRecordingSeconds(0);
+                    return;
+                }
+                const exactDurationSec = Math.max(1, Math.round((Date.now() - voiceStartTimeRef.current) / 1000));
+                setRecordingSeconds(0);
+                const blob = new Blob(sessionChunks, { type: recorder.mimeType || "audio/webm" });
+                if (blob.size < 300) return;
                 setUploadingMedia(true);
+                setUploadProgress(30);
+                setUploadStageText("Encoding voice note…");
                 try {
                     const uploaded = await uploadChatMedia(blob, "audio");
-                    await sendMediaAttachment("audio", uploaded.url, "");
+                    await sendMediaAttachment("voice_v11", uploaded.url, "", { dur: exactDurationSec });
                 } catch (err) {
                     setToast({ type: "error", message: err.message || "Could not send voice note." });
-                } finally {
                     setUploadingMedia(false);
+                    setUploadProgress(0);
                 }
             };
             mediaRecorderRef.current = recorder;
             recorder.start();
             setRecordingVoice(true);
-            setToast({ type: "info", message: "🎤 Recording voice note (max 20s)… Tap mic again to send." });
             setTimeout(() => {
                 if (recorder.state === "recording") {
+                    voiceCancelledRef.current = false;
                     recorder.stop();
                     setRecordingVoice(false);
                 }
@@ -792,6 +1149,8 @@ export default function Conversation() {
                 clearInterval(timer);
                 setRevealedBurns((prev) => ({ ...prev, [msgId]: 0 }));
                 if (myUid) {
+                    // Immediately hide in local state so it disappears from screen right away
+                    patchLocalMessage(msgId, { deletedFor: [...(allMessages.find((x) => x.id === msgId)?.deletedFor || []), myUid] });
                     updateDoc(doc(db, "messages", msgId), {
                         deletedFor: arrayUnion(myUid)
                     }).catch(() => {});
@@ -878,7 +1237,7 @@ export default function Conversation() {
 
     const handleTogglePin = (msg) => {
         if (!msg) return;
-        const cleanText = String(msg.text || "").replace(/^🔥BURN1:/, "🔥 [1-Time Message]").replace(/^📊POLL1:.*/, "📊 [Encrypted Poll]");
+        const cleanText = formatHumanReplyPreview(msg.text || "");
         if (pinnedMessage?.id === msg.id) {
             setPinnedMessage(null);
             try { localStorage.removeItem(`silentKeyPinned_${id}`); } catch {}
@@ -968,68 +1327,101 @@ ${cleanBody}`;
         }
     };
 
-    const shareStaticLocation = () => {
+    // Automatic 1-Tap Current Location Share (GPS + IP Geolocation + OpenStreetMap Reverse Geocoding fallback — zero manual typing!)
+    const shareStaticLocation = async () => {
         if (chatBlocked || sharingLocation) return;
         setShowToolsMenu(false);
+        setSharingLocation(true);
+        setToast({ type: "info", message: "📍 Automatically detecting your current location…" });
+
+        const resolvePlaceLabel = async (lat, lng, fallbackCity = "") => {
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    const addr = data?.address || {};
+                    const area = addr.suburb || addr.neighbourhood || addr.road || addr.village || "";
+                    const city = addr.city || addr.town || addr.state_district || addr.state || fallbackCity;
+                    const label = [area, city, addr.country].filter(Boolean).join(", ");
+                    if (label) return label;
+                }
+            } catch {}
+            return fallbackCity || `${lat}, ${lng}`;
+        };
+
+        const sendAutoLocationCard = async (lat, lng, acc, fallbackLabel = "") => {
+            const cleanLat = Number(lat).toFixed(6);
+            const cleanLng = Number(lng).toFixed(6);
+            const label = await resolvePlaceLabel(cleanLat, cleanLng, fallbackLabel);
+            const locPacket = "📍LOC1:" + JSON.stringify({
+                lat: cleanLat,
+                lng: cleanLng,
+                acc: acc ? Math.round(Number(acc)) : null,
+                label,
+                ts: Date.now()
+            });
+            await sendEncryptedPacket(locPacket);
+            setToast({ type: "success", message: `📍 Current location shared (${label})!` });
+        };
+
+        const fallbackIpLocation = async () => {
+            try {
+                const r = await fetch("https://get.geojs.io/v1/ip/geo.json");
+                if (r.ok) {
+                    const j = await r.json();
+                    if (j?.latitude && j?.longitude) {
+                        const cityStr = [j.city, j.region, j.country].filter(Boolean).join(", ");
+                        await sendAutoLocationCard(j.latitude, j.longitude, null, cityStr);
+                        setSharingLocation(false);
+                        return;
+                    }
+                }
+            } catch {}
+            try {
+                const r2 = await fetch("https://ipapi.co/json/");
+                if (r2.ok) {
+                    const j2 = await r2.json();
+                    if (j2?.latitude && j2?.longitude) {
+                        const cityStr = [j2.city, j2.region, j2.country_name].filter(Boolean).join(", ");
+                        await sendAutoLocationCard(j2.latitude, j2.longitude, null, cityStr);
+                        setSharingLocation(false);
+                        return;
+                    }
+                }
+            } catch {}
+            setSharingLocation(false);
+            setToast({ type: "error", message: "Could not detect location automatically. Check location permissions." });
+        };
+
         if (!navigator.geolocation?.getCurrentPosition) {
-            setShowManualLocationModal(true);
+            await fallbackIpLocation();
             return;
         }
-        setSharingLocation(true);
-        setToast({ type: "info", message: "📍 Acquiring one-time static location…" });
+
         navigator.geolocation.getCurrentPosition(
             async (pos) => {
                 try {
-                    const lat = Number(pos.coords.latitude).toFixed(6);
-                    const lng = Number(pos.coords.longitude).toFixed(6);
-                    const acc = Math.round(Number(pos.coords.accuracy || 0));
-                    const locPacket = "📍LOC1:" + JSON.stringify({
-                        lat,
-                        lng,
-                        acc,
-                        label: `${lat}, ${lng}`,
-                        ts: Date.now()
-                    });
-                    await sendEncryptedPacket(locPacket);
-                    setToast({ type: "success", message: "📍 Static location shared!" });
+                    await sendAutoLocationCard(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
                 } catch {
-                    setToast({ type: "error", message: "Could not send location." });
+                    await fallbackIpLocation();
                 } finally {
                     setSharingLocation(false);
                 }
             },
-            () => {
-                setSharingLocation(false);
-                setShowManualLocationModal(true);
+            async () => {
+                await fallbackIpLocation();
             },
-            { enableHighAccuracy: true, timeout: 9000, maximumAge: 60000 }
+            { enableHighAccuracy: true, timeout: 7000, maximumAge: 30000 }
         );
     };
 
-    const sendManualStaticLocation = async () => {
-        const clean = manualLocationLabel.trim();
-        if (!clean) return;
-        try {
-            setSharingLocation(true);
-            const locPacket = "📍LOC1:" + JSON.stringify({
-                lat: null,
-                lng: null,
-                acc: null,
-                label: clean.slice(0, 140),
-                ts: Date.now()
-            });
-            await sendEncryptedPacket(locPacket);
-            setShowManualLocationModal(false);
-            setManualLocationLabel("");
-            setToast({ type: "success", message: "📍 Static location card shared!" });
-        } catch {
-            setToast({ type: "error", message: "Could not share location." });
-        } finally {
-            setSharingLocation(false);
-        }
-    };
-
     const renderMessageContent = (rawText, msgObj = null) => {
+        if (typeof rawText === "string" && rawText.startsWith("🎤VOICE1:")) {
+            try {
+                const v = JSON.parse(rawText.slice("🎤VOICE1:".length));
+                return _jsx(VoiceNotePlayer, { src: v.url, initialDuration: Number(v.dur || 0) }, v.id || msgObj?.id);
+            } catch {}
+        }
         if (typeof rawText === "string" && rawText.startsWith("📍LOC1:")) {
             try {
                 const loc = JSON.parse(rawText.slice("📍LOC1:".length));
@@ -1199,15 +1591,14 @@ ${cleanBody}`;
                         border: "1px solid rgba(255,255,255,0.12)"
                     }
                 }),
-                parsed.mediaType === "audio" && _jsx("audio", {
-                    controls: true,
+                parsed.mediaType === "audio" && _jsx(VoiceNotePlayer, {
                     src: parsed.mediaUrl,
-                    onClick: (ev) => ev.stopPropagation(),
-                    style: { maxWidth: "min(240px, 66vw)", height: "36px" }
+                    initialDuration: 0
                 }),
-                parsed.mediaType === "video" && _jsx("video", {
+                (parsed.mediaType === "video" || parsed.mediaType === "video_muted") && _jsx("video", {
                     controls: true,
                     playsInline: true,
+                    muted: parsed.mediaType === "video_muted",
                     src: parsed.mediaUrl,
                     onClick: (ev) => ev.stopPropagation(),
                     style: { maxWidth: "min(260px, 70vw)", maxHeight: "260px", borderRadius: "10px" }
@@ -1822,11 +2213,18 @@ ${cleanBody}`;
             : "Sent";
     };
     const clearedAtMs = toMs(conversation?.clearedAt?.[myUid]);
+    const cleanSearch = searchQuery.trim().toLowerCase();
     const visibleMessages = allMessages.filter((m) => {
+        if (typeof m.text === "string" && (m.text.startsWith("📊VOTE1:") || m.text.startsWith("⚙️GCFG1:"))) return false;
+        if (revealedBurns[m.id] === 0) return false;
         const createdMs = toMs(m.createdAt);
         const afterMyClear = !clearedAtMs || !createdMs || createdMs > clearedAtMs;
         const visibleForMe = isDeletedForEveryone(m) || !m.deletedFor?.includes(myUid);
-        return afterMyClear && !isExpiredMessage(m) && visibleForMe;
+        if (!(afterMyClear && !isExpiredMessage(m) && visibleForMe)) return false;
+        if (cleanSearch) {
+            return formatHumanReplyPreview(m.text || "").toLowerCase().includes(cleanSearch) || String(m.text || "").toLowerCase().includes(cleanSearch);
+        }
+        return true;
     });
     useEffect(() => {
         didInitialScrollRef.current = false;
@@ -1956,6 +2354,13 @@ ${cleanBody}`;
             }
         }),
         _jsxs("div", { className: "conv-header", style: { position: "relative", zIndex: 1 }, children: [_jsx("button", { className: "icon-btn conv-back", onClick: () => navigate("/chat"), title: "Back", children: "\u2190" }), isGroup ? (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: conversation?.photoURL || "", nickname: headerTitle, size: 40 }), _jsxs("div", { className: "conv-header-info", onClick: openGroupInfo, children: [_jsx("div", { className: "conv-header-name", children: headerTitle }), _jsx("div", { className: "conv-header-sub", children: headerSub })] })] })) : otherUser && (_jsxs(_Fragment, { children: [_jsx(Avatar, { photoURL: otherUser.photoURL, nickname: otherUser.nickname, size: 40, online: isActiveNow(otherUser) }), _jsxs("div", { className: "conv-header-info", onClick: () => setShowChatInfoMenu(true), style: { cursor: "pointer", minWidth: 0, flex: 1 }, children: [_jsx("div", { className: "conv-header-name", style: { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: headerTitle }), _jsxs("div", { className: "conv-header-sub", style: { display: "flex", alignItems: "center", gap: "6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }, children: [_jsx("span", { children: headerSub }), _jsx("span", { style: { color: "#34d399", fontSize: "11px", fontWeight: 600 }, children: "• 🔒 E2EE" })] })] })] })), _jsxs("div", { className: "conv-header-actions", children: [
+                    _jsx("button", {
+                        type: "button",
+                        className: "conv-call-trigger-btn",
+                        onClick: () => { setCallTypeSelected(""); setShowCallModal(true); },
+                        title: "Voice or Video Call",
+                        children: "📞"
+                    }),
                     _jsxs("button", {
                         type: "button",
                         className: "conv-info-trigger-btn",
@@ -2027,7 +2432,14 @@ ${cleanBody}`;
                     children: "×"
                 })
             ]
-        })), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsx("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg) => {
+        })), chatBlocked && (_jsx("div", { className: `conv-block-banner ${iBlocked ? "mine" : "theirs"}`, children: iBlocked ? "You blocked this user. Unblock to send messages again." : "This chat is blocked by the other user. You cannot send messages here." })), _jsxs("div", { className: "conv-messages", ref: scrollRef, onScroll: closeMessageMenu, children: [
+                _jsx("button", {
+                    type: "button",
+                    className: "wa-e2ee-top-pill",
+                    onClick: openE2eeModal,
+                    children: "🔒 Messages are end-to-end encrypted. Only people in this chat can read or listen to them. Tap to verify."
+                }),
+                visibleMessages.length === 0 ? (_jsx("div", { className: "conv-empty", children: "No messages yet. Say hello \uD83D\uDC4B" })) : (visibleMessages.map((msg, msgIndex) => {
                     const mine = msg.senderId === myUid;
                     const deletedEverywhere = isDeletedForEveryone(msg);
                     const unsent = msg.unsent === true;
@@ -2060,8 +2472,15 @@ ${cleanBody}`;
                         ? "Original message unavailable"
                         : replyMessage.unsent
                             ? "Message unsent"
-                            : (replyMessage.text || "Message unavailable");
-                    return (_jsxs("div", { id: `message-${msg.id}`, className: `msg-row ${mine ? "mine" : "other"} ${highlightedMessageId === msg.id ? "msg-highlighted" : ""}`, children: [isGroup && !mine && senderProfile && _jsx("div", { className: "msg-sender-name", children: senderProfile.nickname }), _jsxs("div", { className: "msg-bubble-wrap", children: [_jsxs("div", { className: `msg-bubble ${(deletedEverywhere || unsent) ? "deleted-msg" : ""}`, style: (!deletedEverywhere && !unsent && !msg.replyTo && (isJumboEmojiMessage(msg.text) || parseMediaMessage(msg.text)?.mediaType === "sticker")) ? { background: "transparent", border: "none", boxShadow: "none", padding: "2px 0" } : undefined, onClick: (event) => !(deletedEverywhere || unsent) && toggleMessageMenu(event, msg.id), children: [!deletedEverywhere && !unsent && msg.replyTo && (_jsxs("button", { type: "button", className: `msg-reply-preview ${replyAvailable ? "" : "unavailable"}`, onClick: (event) => {
+                            : formatHumanReplyPreview(replyMessage.text || "Message unavailable");
+                    const prevMsg = msgIndex > 0 ? visibleMessages[msgIndex - 1] : null;
+                    const curDateLabel = formatDateDividerLabel(msg.createdAt);
+                    const prevDateLabel = prevMsg ? formatDateDividerLabel(prevMsg.createdAt) : "";
+                    const showDateDivider = Boolean(curDateLabel && curDateLabel !== prevDateLabel);
+                    return (_jsxs("div", { id: `message-${msg.id}`, className: `msg-row ${mine ? "mine" : "other"} ${highlightedMessageId === msg.id ? "msg-highlighted" : ""}`, children: [
+                        showDateDivider && _jsx("div", { className: "wa-date-divider-wrap", children: _jsx("span", { className: "wa-date-divider-pill", children: curDateLabel }) }),
+                        isGroup && !mine && senderProfile && _jsx("div", { className: "msg-sender-name", children: senderProfile.nickname }),
+                        _jsxs("div", { className: "msg-bubble-wrap", children: [_jsxs("div", { className: `msg-bubble ${(deletedEverywhere || unsent) ? "deleted-msg" : ""}`, style: (!deletedEverywhere && !unsent && !msg.replyTo && (isJumboEmojiMessage(msg.text) || parseMediaMessage(msg.text)?.mediaType === "sticker")) ? { background: "transparent", border: "none", boxShadow: "none", padding: "2px 0" } : undefined, onClick: (event) => !(deletedEverywhere || unsent) && toggleMessageMenu(event, msg.id), children: [!deletedEverywhere && !unsent && msg.replyTo && (_jsxs("button", { type: "button", className: `msg-reply-preview ${replyAvailable ? "" : "unavailable"}`, onClick: (event) => {
                                                     event.stopPropagation();
                                                     if (replyAvailable) {
                                                         scrollToMessage(msg.replyTo.messageId);
@@ -2069,11 +2488,29 @@ ${cleanBody}`;
                                                     else {
                                                         setToast({ type: "info", message: "The original message is no longer available." });
                                                     }
-                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text, msg) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, isPinned: pinnedMessage?.id === msg.id, onReply: () => startReply(msg), onPin: () => handleTogglePin(msg), onForward: () => openForwardModal(msg), onCopy: () => { navigator.clipboard?.writeText(String(msg.text || "").replace(/^🔥BURN1:/, "")); setToast({ type: "success", message: "Message copied." }); }, onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
+                                                }, "aria-disabled": !replyAvailable, title: replyAvailable ? "Jump to original message" : "Original message unavailable", children: [_jsxs("span", { className: "msg-reply-name", children: ["\u21A9 ", replyLabel] }), _jsx("span", { className: "msg-reply-text", children: replyText })] })), _jsx("span", { className: "msg-main-text", children: deletedEverywhere ? "This message was deleted" : unsent ? "This message was unsent" : renderMessageContent(msg.text, msg) }), !deletedEverywhere && !unsent && msg.editedAt && _jsx("span", { className: "msg-edited", children: " edited" }),
+                                            !deletedEverywhere && msg.createdAt && _jsxs("span", {
+                                                className: "wa-bubble-meta",
+                                                children: [
+                                                    formatShortBubbleTime(msg.createdAt),
+                                                    mine && !unsent && _jsx("span", {
+                                                        className: `wa-bubble-ticks ${String(seenText(msg)).startsWith("Seen") ? "seen" : ""}`,
+                                                        title: seenText(msg),
+                                                        children: " ✓✓"
+                                                    })
+                                                ]
+                                            })] }), reactions.length > 0 && !deletedEverywhere && !unsent && (isGroup ? (_jsxs("div", { className: "msg-reactions-display msg-reactions-with-avatars", "aria-label": `${reactionEntries.length} reaction${reactionEntries.length === 1 ? "" : "s"}`, children: [reactionEntries.slice(0, 8).map(({ uid, emoji, profile }) => (_jsxs("span", { className: "msg-reaction-person", title: `${profile?.nickname || "Group member"} reacted ${emoji}`, children: [_jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 22 }), _jsx("span", { className: "msg-reaction-emoji", children: emoji })] }, uid))), reactionEntries.length > 8 && _jsxs("span", { className: "msg-reaction-extra", title: `${reactionEntries.length - 8} more reactions`, children: ["+", reactionEntries.length - 8] })] })) : (_jsx("div", { className: "msg-reactions-display", children: reactions.slice(0, 6).map((emoji, idx) => _jsx("span", { children: emoji }, `${emoji}-${idx}`)) }))), !deletedEverywhere && !unsent && _jsx("button", {
+                                        type: "button",
+                                        className: "wa-hover-react-btn",
+                                        title: "React or reply",
+                                        onClick: (ev) => toggleMessageMenu(ev, msg.id),
+                                        children: "😊"
+                                    }),
+                                    openMenuId === msg.id && !deletedEverywhere && !unsent && (_jsx(MessageMenu, { isMine: mine, canEdit: canModify, canUnsend: canModify, isPinned: pinnedMessage?.id === msg.id, onReply: () => startReply(msg), onPin: () => handleTogglePin(msg), onForward: () => openForwardModal(msg), onCopy: () => { navigator.clipboard?.writeText(String(msg.text || "").replace(/^🔥BURN1:/, "")); setToast({ type: "success", message: "Message copied." }); }, onEdit: () => startEdit(msg), onUnsend: () => requestDelete(msg.id, "unsend"), onDeleteForMe: () => requestDelete(msg.id, "me"), onReact: (emoji) => reactToMessage(msg.id, emoji), anchorRect: menuAnchorRect, onReport: () => { closeMessageMenu(); setReportTarget({ messageId: msg.id }); }, onClose: closeMessageMenu }))] }), !deletedEverywhere && msg.createdAt && (_jsxs("div", { className: `msg-time ${isGroup && mine ? "msg-time-group" : ""}`, children: [formatMessageDateTime(msg.createdAt), mine && !unsent && !isGroup && _jsxs("span", { className: "msg-seen-marker", children: [" \u00B7 ", seenText(msg)] }), mine && !unsent && isGroup && (seenMemberUids.length > 0 ? (_jsxs("span", { className: "msg-group-seen-avatars", "aria-label": `Seen by ${seenMemberUids.length} group member${seenMemberUids.length === 1 ? "" : "s"}`, children: [seenMemberUids.slice(0, 6).map((uid) => {
                                                 const profile = memberProfiles[uid];
                                                 return _jsx("span", { className: "msg-group-seen-avatar", title: `Seen by ${profile?.nickname || "Group member"}`, children: _jsx(Avatar, { photoURL: profile?.photoURL || "", nickname: profile?.nickname || "?", size: 18 }) }, uid);
                                             }), seenMemberUids.length > 6 && _jsxs("span", { className: "msg-group-seen-extra", title: `${seenMemberUids.length - 6} more members saw this message`, children: ["+", seenMemberUids.length - 6] })] })) : (_jsx("span", { className: "msg-group-sent-marker", children: " · Sent" })))] }))] }, msg.id));
-                })) }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : replyTarget.text })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), groupSendRestricted ? (
+                }))] }), _jsx("div", { className: "conv-typing", children: typingUser && !chatBlocked ? `${isGroup ? "Someone" : (otherUser?.nickname || "Someone")} is typing…` : "" }), replyTarget && (_jsxs("div", { className: "composer-reply-bar", children: [_jsxs("div", { className: "composer-reply-copy", children: [_jsxs("div", { className: "composer-reply-name", children: ["Replying to ", getSenderName(replyTarget.senderId)] }), _jsx("div", { className: "composer-reply-text", children: replyTarget.unsent ? "Message unsent" : formatHumanReplyPreview(replyTarget.text) })] }), _jsx("button", { className: "icon-btn icon-sm", type: "button", onClick: () => setReplyTarget(null), title: "Cancel reply", children: "\u00D7" })] })), groupSendRestricted ? (
             _jsx("div", {
                 className: "conv-admin-only-bar",
                 children: "🔒 Only group admins can send messages in this group."
@@ -2083,6 +2520,22 @@ ${cleanBody}`;
                 className: "conv-composer-wrap",
                 style: { position: "sticky", bottom: 0, zIndex: 20 },
                 children: [
+                    uploadingMedia && (_jsxs("div", {
+                        className: "conv-upload-progress-wrap",
+                        children: [
+                            _jsxs("div", {
+                                className: "conv-upload-progress-head",
+                                children: [
+                                    _jsx("span", { children: uploadStageText || "Uploading & encrypting media…" }),
+                                    _jsxs("strong", { children: [uploadProgress, "%"] })
+                                ]
+                            }),
+                            _jsx("div", {
+                                className: "conv-upload-progress-track",
+                                children: _jsx("div", { className: "conv-upload-progress-fill", style: { width: `${uploadProgress}%` } })
+                            })
+                        ]
+                    })),
                     burnMode && (_jsxs("div", {
                         className: "conv-burn-active-bar",
                         children: [
@@ -2100,18 +2553,18 @@ ${cleanBody}`;
                                 onClick: () => { setShowToolsMenu(false); mediaInputRef.current?.click(); },
                                 disabled: chatBlocked || uploadingMedia,
                                 children: [
-                                    _jsx("span", { className: "conv-tool-icon", children: uploadingMedia ? "⏳" : "📷" }),
-                                    _jsx("span", { className: "conv-tool-label", children: "Photo / Video" })
+                                    _jsx("span", { className: "conv-tool-icon", children: "🖼️" }),
+                                    _jsx("span", { className: "conv-tool-label", children: "Pick Gallery" })
                                 ]
                             }),
                             _jsxs("button", {
                                 type: "button",
-                                className: `conv-tool-item ${recordingVoice ? "active-danger" : ""}`,
-                                onClick: () => { setShowToolsMenu(false); toggleVoiceRecording(); },
+                                className: "conv-tool-item",
+                                onClick: () => startLiveCameraCapture("user"),
                                 disabled: chatBlocked || uploadingMedia,
                                 children: [
-                                    _jsx("span", { className: "conv-tool-icon", children: recordingVoice ? "⏹️" : "🎤" }),
-                                    _jsx("span", { className: "conv-tool-label", children: recordingVoice ? "Stop Audio" : "Voice Note" })
+                                    _jsx("span", { className: "conv-tool-icon", children: "📸" }),
+                                    _jsx("span", { className: "conv-tool-label", children: "Capture Now" })
                                 ]
                             }),
                             _jsxs("button", {
@@ -2121,7 +2574,7 @@ ${cleanBody}`;
                                 disabled: chatBlocked || sharingLocation,
                                 children: [
                                     _jsx("span", { className: "conv-tool-icon", children: "📍" }),
-                                    _jsx("span", { className: "conv-tool-label", children: "Location" })
+                                    _jsx("span", { className: "conv-tool-label", children: sharingLocation ? "Locating…" : "Auto Location" })
                                 ]
                             }),
                             _jsxs("button", {
@@ -2155,56 +2608,106 @@ ${cleanBody}`;
                             })
                         ]
                     })),
-                    _jsxs("div", {
-                        className: "conv-input-row",
-                        children: [
-                            _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
-                            _jsx("button", {
-                                type: "button",
-                                className: `icon-btn conv-tools-toggle-btn ${showToolsMenu ? "active" : ""}`,
-                                onClick: () => { setShowEmojiPicker(false); setShowToolsMenu((v) => !v); },
-                                title: "Open attachment & chat tools (Location, Photo, Poll, Burn-on-Read, Voice)",
-                                disabled: chatBlocked,
-                                children: showToolsMenu ? "✕" : "＋"
-                            }),
-                            _jsx("button", {
-                                type: "button",
-                                className: `icon-btn emoji-toggle-btn ${showEmojiPicker ? "active" : ""}`,
-                                onClick: () => { setShowToolsMenu(false); setShowEmojiPicker((v) => !v); },
-                                title: "Emojis & Stickers",
-                                disabled: chatBlocked,
-                                children: "😊"
-                            }),
-                            recordingVoice && (_jsx("button", {
-                                type: "button",
-                                className: "danger xs",
-                                onClick: toggleVoiceRecording,
-                                children: "⏹ Stop & Send Audio"
-                            })),
-                            _jsx("input", {
-                                ref: inputRef,
-                                value: text,
-                                onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); },
-                                onFocus: () => { setShowToolsMenu(false); },
-                                onKeyDown: (e) => {
-                                    if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
-                                        e.preventDefault();
-                                        sendMessage();
-                                    }
-                                },
-                                placeholder: chatBlocked ? "Blocked chat" : (burnMode ? "🔥 Type a 1-time self-destructing message…" : "Type a message…"),
-                                maxLength: 4000,
-                                disabled: chatBlocked
-                            }),
-                            _jsx("button", {
-                                className: "conv-send-btn",
-                                onClick: sendMessage,
-                                title: "Send message",
-                                disabled: chatBlocked || !text.trim(),
-                                children: sending ? "…" : "➤"
-                            })
-                        ]
-                    })
+                    recordingVoice ? (
+                        _jsxs("div", {
+                            className: "wa-recording-bar",
+                            children: [
+                                _jsxs("div", {
+                                    className: "wa-recording-indicator",
+                                    children: [
+                                        _jsx("span", { className: "wa-rec-dot" }),
+                                        _jsxs("strong", {
+                                            children: [
+                                                "Recording Voice Note • 0:",
+                                                String(recordingSeconds).padStart(2, "0"),
+                                                " / 0:20"
+                                            ]
+                                        })
+                                    ]
+                                }),
+                                _jsxs("div", {
+                                    className: "wa-recording-actions",
+                                    children: [
+                                        _jsx("button", {
+                                            type: "button",
+                                            className: "ghost danger sm",
+                                            onClick: cancelVoiceRecording,
+                                            children: "🗑 Cancel"
+                                        }),
+                                        _jsx("button", {
+                                            type: "button",
+                                            className: "sm",
+                                            onClick: toggleVoiceRecording,
+                                            children: "➤ Send Voice"
+                                        })
+                                    ]
+                                })
+                            ]
+                        })
+                    ) : (
+                        _jsxs("div", {
+                            className: "conv-input-row",
+                            children: [
+                                _jsx("input", { ref: mediaInputRef, type: "file", accept: "image/*,video/*", className: "visually-hidden-file", onChange: handleMediaFileSelect, disabled: chatBlocked || uploadingMedia }),
+                                _jsx("button", {
+                                    type: "button",
+                                    className: `icon-btn conv-tools-toggle-btn ${showToolsMenu ? "active" : ""}`,
+                                    onClick: () => { setShowEmojiPicker(false); setShowToolsMenu((v) => !v); },
+                                    title: "Attach Photo, Camera, Auto Location, Poll, or Burn-on-Read",
+                                    disabled: chatBlocked,
+                                    children: showToolsMenu ? "✕" : "📎"
+                                }),
+                                _jsx("button", {
+                                    type: "button",
+                                    className: `icon-btn emoji-toggle-btn ${showEmojiPicker ? "active" : ""}`,
+                                    onClick: () => { setShowToolsMenu(false); setShowEmojiPicker((v) => !v); },
+                                    title: "Emojis, GIFs & Stickers",
+                                    disabled: chatBlocked,
+                                    children: "😊"
+                                }),
+                                _jsx("input", {
+                                    ref: inputRef,
+                                    value: text,
+                                    onChange: (e) => { setText(e.target.value); updateTyping(e.target.value); },
+                                    onFocus: () => { setShowToolsMenu(false); },
+                                    onPaste: (e) => {
+                                        const files = e.clipboardData?.files;
+                                        if (files && files.length > 0 && (files[0].type.startsWith("image/") || files[0].type.startsWith("video/"))) {
+                                            e.preventDefault();
+                                            openMediaEditorForFile(files[0]);
+                                        }
+                                    },
+                                    onKeyDown: (e) => {
+                                        if (e.key === "Enter" && !e.nativeEvent?.isComposing) {
+                                            e.preventDefault();
+                                            sendMessage();
+                                        }
+                                    },
+                                    placeholder: chatBlocked ? "Blocked chat" : (burnMode ? "🔥 Type a 1-time self-destructing message…" : "Type a message"),
+                                    maxLength: 4000,
+                                    disabled: chatBlocked
+                                }),
+                                text.trim() ? (
+                                    _jsx("button", {
+                                        className: "conv-send-btn",
+                                        onClick: sendMessage,
+                                        title: "Send message",
+                                        disabled: chatBlocked || sending,
+                                        children: sending ? "…" : "➤"
+                                    })
+                                ) : (
+                                    _jsx("button", {
+                                        type: "button",
+                                        className: "conv-send-btn wa-mic-btn",
+                                        onClick: toggleVoiceRecording,
+                                        title: "Record voice message",
+                                        disabled: chatBlocked || uploadingMedia,
+                                        children: "🎤"
+                                    })
+                                )
+                            ]
+                        })
+                    )
                 ]
             })
         ), pendingDelete && (_jsx(ConfirmModal, { title: pendingDelete.mode === "unsend" ? "Unsend this message?" : "Delete for you?", body: pendingDelete.mode === "unsend"
@@ -2709,5 +3212,248 @@ ${cleanBody}`;
                 ]
             })
         })),
+        mediaDraft && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: () => !uploadingMedia && setMediaDraft(null),
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                style: { maxWidth: "520px", width: "94vw" },
+                children: [
+                    _jsxs("div", {
+                        className: "modal-title",
+                        children: [mediaDraft.mediaType === "video" ? "🎬 Video Preview & Editor" : "📷 Photo Preview & Editor"]
+                    }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        style: { display: "flex", flexDirection: "column", gap: "12px" },
+                        children: [
+                            _jsx("div", {
+                                style: {
+                                    background: "#000",
+                                    borderRadius: "10px",
+                                    overflow: "hidden",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    maxHeight: "300px",
+                                    border: "1px solid var(--border)"
+                                },
+                                children: mediaDraft.mediaType === "video" ? (
+                                    _jsx("video", {
+                                        src: mediaDraft.dataUrl,
+                                        controls: true,
+                                        muted: mediaDraft.videoMuted,
+                                        style: { maxWidth: "100%", maxHeight: "280px" }
+                                    })
+                                ) : (
+                                    _jsx("img", {
+                                        src: mediaDraft.dataUrl,
+                                        alt: "Preview",
+                                        style: {
+                                            maxWidth: "100%",
+                                            maxHeight: "280px",
+                                            objectFit: "contain",
+                                            transform: `rotate(${mediaDraft.rotation || 0}deg)`,
+                                            filter: mediaDraft.filter || "none",
+                                            transition: "transform 0.2s ease, filter 0.2s ease"
+                                        }
+                                    })
+                                )
+                            }),
+
+                            // Built-in Editing Controls
+                            mediaDraft.mediaType === "video" ? (
+                                _jsxs("div", {
+                                    className: "settings-status-row",
+                                    children: [
+                                        _jsx("span", { children: "Audio Track" }),
+                                        _jsx("button", {
+                                            type: "button",
+                                            className: mediaDraft.videoMuted ? "warning xs" : "ghost xs",
+                                            onClick: () => setMediaDraft((d) => ({ ...d, videoMuted: !d.videoMuted })),
+                                            children: mediaDraft.videoMuted ? "🔇 Video Muted (Silent)" : "🔊 Keep Video Audio"
+                                        })
+                                    ]
+                                })
+                            ) : (
+                                _jsxs("div", {
+                                    style: { display: "flex", flexDirection: "column", gap: "8px" },
+                                    children: [
+                                        _jsxs("div", {
+                                            style: { display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" },
+                                            children: [
+                                                _jsx("button", {
+                                                    type: "button",
+                                                    className: "ghost xs",
+                                                    onClick: () => setMediaDraft((d) => ({ ...d, rotation: ((d.rotation || 0) + 90) % 360 })),
+                                                    children: "🔄 Rotate 90°"
+                                                }),
+                                                [
+                                                    ["none", "Original"],
+                                                    ["contrast(1.18) saturate(1.3)", "Vivid"],
+                                                    ["grayscale(1)", "B&W"],
+                                                    ["sepia(0.35) contrast(1.08)", "Warm"]
+                                                ].map(([flt, lbl]) => (
+                                                    _jsx("button", {
+                                                        key: lbl,
+                                                        type: "button",
+                                                        className: mediaDraft.filter === flt ? "xs" : "ghost xs",
+                                                        onClick: () => setMediaDraft((d) => ({ ...d, filter: flt })),
+                                                        children: `✨ ${lbl}`
+                                                    })
+                                                ))
+                                            ]
+                                        }),
+                                        _jsx("input", {
+                                            value: mediaDraft.overlayText || "",
+                                            onChange: (e) => setMediaDraft((d) => ({ ...d, overlayText: e.target.value })),
+                                            maxLength: 60,
+                                            placeholder: "📝 Optional text overlay on photo…"
+                                        })
+                                    ]
+                                })
+                            ),
+
+                            _jsx("input", {
+                                value: mediaDraft.caption || "",
+                                onChange: (e) => setMediaDraft((d) => ({ ...d, caption: e.target.value })),
+                                maxLength: 300,
+                                placeholder: "Add a caption…"
+                            }),
+
+                            uploadingMedia && (_jsxs("div", {
+                                className: "conv-upload-progress-wrap",
+                                children: [
+                                    _jsxs("div", {
+                                        className: "conv-upload-progress-head",
+                                        children: [
+                                            _jsx("span", { children: uploadStageText || "Uploading…" }),
+                                            _jsxs("strong", { children: [uploadProgress, "%"] })
+                                        ]
+                                    }),
+                                    _jsx("div", {
+                                        className: "conv-upload-progress-track",
+                                        children: _jsx("div", { className: "conv-upload-progress-fill", style: { width: `${uploadProgress}%` } })
+                                    })
+                                ]
+                            }))
+                        ]
+                    }),
+                    _jsxs("div", {
+                        className: "modal-actions",
+                        children: [
+                            _jsx("button", { type: "button", className: "ghost", disabled: uploadingMedia, onClick: () => setMediaDraft(null), children: "Cancel" }),
+                            _jsx("button", { type: "button", disabled: uploadingMedia, onClick: confirmAndSendMediaDraft, children: uploadingMedia ? `Sending (${uploadProgress}%)…` : "➤ Send to Chat" })
+                        ]
+                    })
+                ]
+            })
+        })),
+
+        showCameraModal && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: closeLiveCamera,
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                style: { maxWidth: "480px", textAlign: "center" },
+                children: [
+                    _jsx("div", { className: "modal-title", children: "📸 Capture Photo Now" }),
+                    _jsxs("div", {
+                        className: "modal-body",
+                        children: [
+                            _jsx("video", {
+                                ref: cameraVideoRef,
+                                autoPlay: true,
+                                playsInline: true,
+                                muted: true,
+                                style: { width: "100%", borderRadius: "10px", background: "#000", maxHeight: "320px", objectFit: "cover" }
+                            })
+                        ]
+                    }),
+                    _jsxs("div", {
+                        className: "modal-actions",
+                        style: { justifyContent: "space-between" },
+                        children: [
+                            _jsx("button", {
+                                type: "button",
+                                className: "ghost sm",
+                                onClick: () => {
+                                    const nextFacing = cameraFacing === "user" ? "environment" : "user";
+                                    setCameraFacing(nextFacing);
+                                    startLiveCameraCapture(nextFacing);
+                                },
+                                children: "🔄 Flip Camera"
+                            }),
+                            _jsxs("div", {
+                                style: { display: "flex", gap: "8px" },
+                                children: [
+                                    _jsx("button", { type: "button", className: "ghost", onClick: closeLiveCamera, children: "Cancel" }),
+                                    _jsx("button", { type: "button", onClick: snapPhotoFromCamera, children: "📸 Snap Photo" })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            })
+        })),
+
+        showCallModal && (_jsx("div", {
+            className: "modal-overlay",
+            onClick: () => setShowCallModal(false),
+            children: _jsxs("div", {
+                className: "modal",
+                onClick: (e) => e.stopPropagation(),
+                style: { maxWidth: "400px", textAlign: "center" },
+                children: !callTypeSelected ? [
+                    _jsx("div", { className: "modal-title", children: `Call ${headerTitle}` }),
+                    _jsx("p", { className: "settings-note", children: "Choose how you would like to call:" }),
+                    _jsxs("div", {
+                        style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", margin: "16px 0" },
+                        children: [
+                            _jsxs("button", {
+                                type: "button",
+                                className: "ghost",
+                                style: { padding: "18px 12px", display: "flex", flexDirection: "column", gap: "6px", alignItems: "center" },
+                                onClick: () => setCallTypeSelected("voice"),
+                                children: [
+                                    _jsx("span", { style: { fontSize: "26px" }, children: "📞" }),
+                                    _jsx("strong", { style: { color: "var(--text)" }, children: "Voice Call" })
+                                ]
+                            }),
+                            _jsxs("button", {
+                                type: "button",
+                                className: "ghost",
+                                style: { padding: "18px 12px", display: "flex", flexDirection: "column", gap: "6px", alignItems: "center" },
+                                onClick: () => setCallTypeSelected("video"),
+                                children: [
+                                    _jsx("span", { style: { fontSize: "26px" }, children: "📹" }),
+                                    _jsx("strong", { style: { color: "var(--text)" }, children: "Video Call" })
+                                ]
+                            })
+                        ]
+                    }),
+                    _jsx("div", { className: "modal-actions", children: _jsx("button", { type: "button", className: "ghost", onClick: () => setShowCallModal(false), children: "Cancel" }) })
+                ] : [
+                    _jsx("div", { style: { fontSize: "40px", marginBottom: "8px" }, children: callTypeSelected === "voice" ? "📞" : "📹" }),
+                    _jsx("div", { className: "modal-title", children: `${callTypeSelected === "voice" ? "Voice" : "Video"} Calls — Coming Soon!` }),
+                    _jsx("p", {
+                        className: "settings-note",
+                        style: { marginTop: "8px" },
+                        children: "End-to-end encrypted peer-to-peer Voice and Video calling is coming soon to Silent Key."
+                    }),
+                    _jsxs("div", {
+                        className: "modal-actions",
+                        style: { justifyContent: "center", marginTop: "16px" },
+                        children: [
+                            _jsx("button", { type: "button", className: "ghost", onClick: () => setCallTypeSelected(""), children: "← Back" }),
+                            _jsx("button", { type: "button", onClick: () => setShowCallModal(false), children: "Got It" })
+                        ]
+                    })
+                ]
+            })
+        })),
+
         toast && _jsx(Toast, { type: toast.type, message: toast.message, onClose: () => setToast(null) })] }));
 }
