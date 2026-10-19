@@ -68,3 +68,7 @@ const retentionModule = {
 };
 
 export default retentionModule;
+
+export function getMessageExpiry(customMs = DEFAULT_RETENTION_MS) {
+  return new Date(Date.now() + (typeof customMs === "number" && customMs > 0 ? customMs : DEFAULT_RETENTION_MS));
+}

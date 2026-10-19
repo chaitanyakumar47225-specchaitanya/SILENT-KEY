@@ -22,6 +22,38 @@ const INSTANT_PLAY_REELS = [
     author: "@TwinCraftStudio"
   },
   {
+    id: "yt_short_1",
+    type: "youtube",
+    videoId: "aqz-KE-bpKQ",
+    title: "YouTube Short — Blender 60fps Showcase",
+    category: "funny",
+    author: "@YouTubeShorts"
+  },
+  {
+    id: "yt_short_2",
+    type: "youtube",
+    videoId: "LXb3EKWsInQ",
+    title: "YouTube Short — 4K Tropical Wildlife & Nature",
+    category: "tech",
+    author: "@YouTubeShorts"
+  },
+  {
+    id: "yt_short_3",
+    type: "youtube",
+    videoId: "tO01J-M3g0U",
+    title: "YouTube Short — High Speed Track Run",
+    category: "cars",
+    author: "@YouTubeShorts"
+  },
+  {
+    id: "yt_short_4",
+    type: "youtube",
+    videoId: "ysz5S6PUM-U",
+    title: "YouTube Short — Unreal Engine Next-Gen Demo",
+    category: "gaming",
+    author: "@YouTubeShorts"
+  },
+  {
     id: "reel_cosmos",
     type: "mp4",
     url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c0/Big_Buck_Bunny_4K.webm/Big_Buck_Bunny_4K.webm.480p.vp9.webm",
@@ -36,22 +68,6 @@ const INSTANT_PLAY_REELS = [
     title: "Orbital Night Pass Over Earth — ISS Timelapse",
     category: "tech",
     author: "@NASA_Earth"
-  },
-  {
-    id: "reel_aurora",
-    type: "mp4",
-    url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a7/Aurora_Borealis_Time_Lapse.webm/Aurora_Borealis_Time_Lapse.webm.480p.vp9.webm",
-    title: "Arctic Aurora Borealis — Polar Sky Timelapse",
-    category: "nature",
-    author: "@ArcticSky"
-  },
-  {
-    id: "reel_ocean",
-    type: "mp4",
-    url: "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/1a/Crystal_clear_waves_crashing_on_shore.webm/Crystal_clear_waves_crashing_on_shore.webm.480p.vp9.webm",
-    title: "Crystal Ocean Waves — Slow Motion Coastal Reel",
-    category: "nature",
-    author: "@OceanVibes"
   }
 ];
 
