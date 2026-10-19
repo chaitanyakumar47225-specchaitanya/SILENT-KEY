@@ -7,28 +7,60 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 const STORAGE_PIN_KEY = "silentKeyStealthPin_v10";
+const STORAGE_BLUR_KEY = "silentKeyBlurOnHide_v10";
 const STORAGE_IDLE_KEY = "silentKeyIdleMinutes_v10";
 const STORAGE_DECOY_KEY = "silentKeyDecoyMode_v10";
 const STORAGE_LOCKED_STATE = "silentKeyIsLocked_v10";
 
-export function getStealthSettings() {
+export function getStealthPin() {
   try {
-    return {
-      pin: localStorage.getItem(STORAGE_PIN_KEY) || "",
-      idleMinutes: Number(localStorage.getItem(STORAGE_IDLE_KEY) || "0"),
-      decoyMode: localStorage.getItem(STORAGE_DECOY_KEY) || "lock", // "lock" | "notes"
-    };
+    return localStorage.getItem(STORAGE_PIN_KEY) || "";
   } catch {
-    return { pin: "", idleMinutes: 0, decoyMode: "lock" };
+    return "";
   }
 }
 
-export function saveStealthSettings({ pin, idleMinutes, decoyMode }) {
+export function setStealthPin(pin) {
   try {
-    if (pin !== undefined) {
-      if (pin) localStorage.setItem(STORAGE_PIN_KEY, String(pin).trim());
-      else localStorage.removeItem(STORAGE_PIN_KEY);
-    }
+    const clean = String(pin || "").replace(/[^0-9]/g, "").slice(0, 6);
+    if (clean) localStorage.setItem(STORAGE_PIN_KEY, clean);
+    else localStorage.removeItem(STORAGE_PIN_KEY);
+    window.dispatchEvent(new CustomEvent("silentkey:stealth-updated"));
+  } catch {}
+}
+
+export function getBlurOnHide() {
+  try {
+    return localStorage.getItem(STORAGE_BLUR_KEY) !== "false";
+  } catch {
+    return true;
+  }
+}
+
+export function setBlurOnHide(enabled) {
+  try {
+    localStorage.setItem(STORAGE_BLUR_KEY, enabled ? "true" : "false");
+    window.dispatchEvent(new CustomEvent("silentkey:stealth-updated"));
+  } catch {}
+}
+
+export function getStealthSettings() {
+  try {
+    return {
+      pin: getStealthPin(),
+      blurOnHide: getBlurOnHide(),
+      idleMinutes: Number(localStorage.getItem(STORAGE_IDLE_KEY) || "0"),
+      decoyMode: localStorage.getItem(STORAGE_DECOY_KEY) || "lock",
+    };
+  } catch {
+    return { pin: "", blurOnHide: true, idleMinutes: 0, decoyMode: "lock" };
+  }
+}
+
+export function saveStealthSettings({ pin, blurOnHide, idleMinutes, decoyMode }) {
+  try {
+    if (pin !== undefined) setStealthPin(pin);
+    if (blurOnHide !== undefined) setBlurOnHide(blurOnHide);
     if (idleMinutes !== undefined) {
       localStorage.setItem(STORAGE_IDLE_KEY, String(Number(idleMinutes) || 0));
     }
@@ -83,6 +115,7 @@ export default function StealthLock() {
       return null;
     }
   });
+  const [tabHiddenShield, setTabHiddenShield] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
   const [decoyNotes, setDecoyNotes] = useState(
@@ -108,6 +141,7 @@ export default function StealthLock() {
       sessionStorage.removeItem(STORAGE_LOCKED_STATE);
     } catch {}
     setLockMode(null);
+    setTabHiddenShield(false);
     setPinInput("");
     setPinError("");
   }, []);
@@ -121,6 +155,23 @@ export default function StealthLock() {
       window.removeEventListener("silentkey:stealth-updated", onUpdate);
       window.removeEventListener("silentkey:lock-now", onLockEvent);
     };
+  }, [lockNow]);
+
+  // Auto-Shield on Tab Switch if enabled
+  useEffect(() => {
+    const onVisChange = () => {
+      if (document.hidden && getBlurOnHide()) {
+        if (getStealthPin()) {
+          lockNow(false);
+        } else {
+          setTabHiddenShield(true);
+        }
+      } else if (!document.hidden) {
+        setTabHiddenShield(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisChange);
+    return () => document.removeEventListener("visibilitychange", onVisChange);
   }, [lockNow]);
 
   // Double-Esc Panic Key Listener
@@ -163,7 +214,7 @@ export default function StealthLock() {
     };
   }, [settings.idleMinutes, lockMode, lockNow]);
 
-  if (!lockMode) return null;
+  if (!lockMode && !tabHiddenShield) return null;
 
   const expectedPin = settings.pin || "";
 

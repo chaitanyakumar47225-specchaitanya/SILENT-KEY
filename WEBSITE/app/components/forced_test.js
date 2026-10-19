@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
-import { fetchAdsForPlacement } from "../utils/advertisements.js?v=11.2.5";
+import { fetchAdsForPlacement } from "../utils/advertisements.js?v=11.2.5.1";
 
 export default function ForcedAdOverlay() {
     const [ad, setAd] = useState(null);
