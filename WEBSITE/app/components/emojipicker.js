@@ -9,8 +9,8 @@
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo, useRef, useEffect } from "react";
-import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=11.2.7";
-import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=11.2.7";
+import { EMOJI_CATEGORIES } from "../utils/emojis.js?v=12.0.0";
+import { createCustomStickerFromFile, getSavedStickers, saveStickerToTray, removeStickerFromTray } from "../utils/media.js?v=12.0.0";
 
 const STICKERS_PER_PAGE = 50;
 
