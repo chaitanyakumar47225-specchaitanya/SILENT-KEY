@@ -1,21 +1,21 @@
 /**
- * Silent Key — Scroll Tab (v11.2.5)
+ * Silent Key — Scroll Tab (v11.2.7)
  * True Vertical Scroll-Snap Reels & Shorts Feed (Mouse Wheel, Touch Swipe, Keyboard Arrows & Auto-Play)
  * Zero external utility dependencies so /scroll loads 100% reliably on every browser & CDN cache state.
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { collection, getDocs, query, where, doc, getDoc, writeBatch, serverTimestamp, increment } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=11.2.5.1";
-import { encryptChatPayload } from "../utils/crypto.js?v=11.2.5.1";
-import Toast from "../components/toast.js?v=11.2.5.1";
+import { auth, db } from "../firebase.js?v=11.2.7";
+import { encryptChatPayload } from "../utils/crypto.js?v=11.2.7";
+import Toast from "../components/toast.js?v=11.2.7";
 
 // Instant-play direct HTML5 MP4/WebM video streams + YouTube Shorts
 const INSTANT_PLAY_REELS = [
   {
     id: "reel_twincraft_45s",
     type: "mp4",
-    url: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.5.1",
+    url: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.7",
     title: "TwinCraft Studio — Precision Artisan Showcase",
     category: "tech",
     author: "@TwinCraftStudio"
@@ -23,7 +23,7 @@ const INSTANT_PLAY_REELS = [
   {
     id: "reel_twincraft_vid",
     type: "mp4",
-    url: "/assets/advertisements/twincraft/twincraft_video.mp4?v=11.2.5.1",
+    url: "/assets/advertisements/twincraft/twincraft_video.mp4?v=11.2.7",
     title: "TwinCraft — Custom Workspace Essentials",
     category: "tech",
     author: "@TwinCraftStudio"
@@ -31,7 +31,7 @@ const INSTANT_PLAY_REELS = [
   {
     id: "reel_sk_media",
     type: "mp4",
-    url: "/assets/advertisements/media.mp4?v=11.2.5.1",
+    url: "/assets/advertisements/media.mp4?v=11.2.7",
     title: "Silent Key — Featured Partner Reel",
     category: "random",
     author: "@SilentKeyOfficial"

@@ -3,23 +3,23 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=11.2.5.1";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=11.2.5.1";
-import withTimeout from "./utils/withtimeout.js?v=11.2.5.1";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=11.2.5.1";
-import Login from "./pages/login.js?v=11.2.5.1";
-import { fetchAdsForPlacement } from "./utils/campaigns.js?v=11.2.5.1";
+import { auth, db } from "./firebase.js?v=11.2.7";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=11.2.7";
+import withTimeout from "./utils/withtimeout.js?v=11.2.7";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=11.2.7";
+import Login from "./pages/login.js?v=11.2.7";
+import { fetchAdsForPlacement } from "./utils/campaigns.js?v=11.2.7";
 
-import Layout from "./components/layout.js?v=11.2.5.1";
-const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=11.2.5.1"));
-const Setup = lazy(() => import("./pages/setup.js?v=11.2.5.1"));
-const Success = lazy(() => import("./pages/success.js?v=11.2.5.1"));
-import ScrollPage from "./pages/scroll.js?v=11.2.5.1";
-import Chat from "./pages/chat.js?v=11.2.5.1";
-import Conversation from "./pages/conversation.js?v=11.2.5.1";
-import Settings from "./pages/settings.js?v=11.2.5.1";
-import AvatarPage from "./pages/avatarpage.js?v=11.2.5.1";
-const Admin = lazy(() => import("./pages/admin.js?v=11.2.5.1"));
+import Layout from "./components/layout.js?v=11.2.7";
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=11.2.7"));
+const Setup = lazy(() => import("./pages/setup.js?v=11.2.7"));
+const Success = lazy(() => import("./pages/success.js?v=11.2.7"));
+import ScrollPage from "./pages/scroll.js?v=11.2.7";
+import Chat from "./pages/chat.js?v=11.2.7";
+import Conversation from "./pages/conversation.js?v=11.2.7";
+import Settings from "./pages/settings.js?v=11.2.7";
+import AvatarPage from "./pages/avatarpage.js?v=11.2.7";
+const Admin = lazy(() => import("./pages/admin.js?v=11.2.7"));
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -129,7 +129,7 @@ function ForcedAdOverlay() {
 
     if (!visible || !ad) return null;
 
-    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.5.1";
+    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.7";
     const destUrl = ad.destinationUrl || "https://twincraft.netlify.app/";
 
     return (

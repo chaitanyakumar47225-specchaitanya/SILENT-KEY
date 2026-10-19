@@ -85,3 +85,6 @@
 
 /googled1266d8586be6793.html
   X-Robots-Tag: noindex, nofollow, noarchive
+
+/ads.txt
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0

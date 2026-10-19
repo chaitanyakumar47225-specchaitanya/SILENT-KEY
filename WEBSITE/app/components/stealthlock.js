@@ -1,6 +1,6 @@
 /**
- * Silent Key — Stealth Lock, Panic Esc-Esc & Decoy Screen (v11.2.5)
- * Includes exclusive 23-degree angled background logo + version watermark ("SILENT KEY • v11.2.5")
+ * Silent Key — Stealth Lock, Panic Esc-Esc & Decoy Screen (v11.2.7)
+ * Includes exclusive 23-degree angled background logo + version watermark ("SILENT KEY • v11.2.7")
  * with zero blur and crystal-clear foreground text.
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
@@ -93,13 +93,13 @@ export function AngledBrandWatermark({ opacity = 0.085 }) {
         className: "stealth-bg-watermark-row",
         children: [
           _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
-          _jsx("span", { children: "SILENT KEY • v11.2.5" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.7" }),
           _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
-          _jsx("span", { children: "SILENT KEY • v11.2.5" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.7" }),
           _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
-          _jsx("span", { children: "SILENT KEY • v11.2.5" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.7" }),
           _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
-          _jsx("span", { children: "SILENT KEY • v11.2.5" })
+          _jsx("span", { children: "SILENT KEY • v11.2.7" })
         ]
       })
     )
@@ -237,7 +237,7 @@ export default function StealthLock() {
           className: "stealth-decoy-header",
           style: { position: "relative", zIndex: 2 },
           children: [
-            _jsx("strong", { children: "📝 QuickScratch — Workspace Notes (SILENT KEY • v11.2.5)" }),
+            _jsx("strong", { children: "📝 QuickScratch — Workspace Notes (SILENT KEY • v11.2.7)" }),
             _jsx("button", {
               type: "button",
               className: "ghost sm",
@@ -287,7 +287,7 @@ export default function StealthLock() {
           }),
           _jsx("h3", {
             style: { margin: "0 0 6px", fontSize: "19px", fontWeight: 800, color: "#ffffff" },
-            children: "Silent Key Locked • v11.2.5"
+            children: "Silent Key Locked • v11.2.7"
           }),
           _jsx("p", {
             style: { margin: "0 0 18px", fontSize: "13px", color: "#e2e8f0" },
