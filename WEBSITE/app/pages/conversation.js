@@ -1,27 +1,28 @@
+import { AngledBrandWatermark } from "../components/stealthlock.js?v=11.2.5";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=11.2.3";
-import withTimeout from "../utils/withtimeout.js?v=11.2.3";
-import { showMessageNotification } from "../utils/notifications.js?v=11.2.3";
-import Avatar from "../components/avatar.js?v=11.2.3";
-import Toast from "../components/toast.js?v=11.2.3";
-import ConfirmModal from "../components/confirmmodal.js?v=11.2.3";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.2.3";
-import MessageMenu from "../components/messagemenu.js?v=11.2.3";
-import ReportModal from "../components/reportmodal.js?v=11.2.3";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.2.3";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=11.2.3";
-import { compressAvatar } from "../utils/avatarimage.js?v=11.2.3";
-import EmojiPicker from "../components/emojipicker.js?v=11.2.3";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=11.2.3";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=11.2.3";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=11.2.3";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=11.2.3";
-import { playMessageChime } from "../utils/sound.js?v=11.2.3";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=11.2.3";
+import { auth, db } from "../firebase.js?v=11.2.5";
+import withTimeout from "../utils/withtimeout.js?v=11.2.5";
+import { showMessageNotification } from "../utils/notifications.js?v=11.2.5";
+import Avatar from "../components/avatar.js?v=11.2.5";
+import Toast from "../components/toast.js?v=11.2.5";
+import ConfirmModal from "../components/confirmmodal.js?v=11.2.5";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.2.5";
+import MessageMenu from "../components/messagemenu.js?v=11.2.5";
+import ReportModal from "../components/reportmodal.js?v=11.2.5";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=11.2.5";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=11.2.5";
+import { compressAvatar } from "../utils/avatarimage.js?v=11.2.5";
+import EmojiPicker from "../components/emojipicker.js?v=11.2.5";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=11.2.5";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=11.2.5";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=11.2.5";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=11.2.5";
+import { playMessageChime } from "../utils/sound.js?v=11.2.5";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=11.2.5";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -2396,6 +2397,7 @@ ${cleanBody}`;
         ? (typingUser && !chatBlocked ? "someone is typing…" : `${participants.length} members`)
         : (typingUser && !chatBlocked ? "typing…" : otherUser?.skid);
     return (_jsxs("div", { className: "conv-shell", style: { position: "relative" }, children: [
+        _jsx(AngledBrandWatermark, { opacity: 0.09 }),
         chatWallpaper?.url && _jsx("div", {
             className: "conv-custom-bg",
             style: {

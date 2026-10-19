@@ -1,351 +1,290 @@
+/**
+ * Silent Key — Stealth Lock, Panic Esc-Esc & Decoy Screen (v11.2.5)
+ * Includes exclusive 23-degree angled background logo + version watermark ("SILENT KEY • v11.2.5")
+ * with zero blur and crystal-clear foreground text.
+ */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
-const PIN_STORAGE_KEY = "silentKeyPin_v10";
-const BLUR_ON_HIDE_KEY = "silentKeyBlurOnHide_v10";
-const LOCKED_SESSION_KEY = "silentKeyLockedSession_v10";
+const STORAGE_PIN_KEY = "silentKeyStealthPin_v10";
+const STORAGE_IDLE_KEY = "silentKeyIdleMinutes_v10";
+const STORAGE_DECOY_KEY = "silentKeyDecoyMode_v10";
+const STORAGE_LOCKED_STATE = "silentKeyIsLocked_v10";
 
-export function getStealthPin() {
-    try {
-        return localStorage.getItem(PIN_STORAGE_KEY) || "";
-    } catch {
-        return "";
+export function getStealthSettings() {
+  try {
+    return {
+      pin: localStorage.getItem(STORAGE_PIN_KEY) || "",
+      idleMinutes: Number(localStorage.getItem(STORAGE_IDLE_KEY) || "0"),
+      decoyMode: localStorage.getItem(STORAGE_DECOY_KEY) || "lock", // "lock" | "notes"
+    };
+  } catch {
+    return { pin: "", idleMinutes: 0, decoyMode: "lock" };
+  }
+}
+
+export function saveStealthSettings({ pin, idleMinutes, decoyMode }) {
+  try {
+    if (pin !== undefined) {
+      if (pin) localStorage.setItem(STORAGE_PIN_KEY, String(pin).trim());
+      else localStorage.removeItem(STORAGE_PIN_KEY);
     }
-}
-
-export function setStealthPin(pin) {
-    try {
-        if (!pin) {
-            localStorage.removeItem(PIN_STORAGE_KEY);
-            sessionStorage.removeItem(LOCKED_SESSION_KEY);
-        } else {
-            localStorage.setItem(PIN_STORAGE_KEY, String(pin).trim());
-        }
-        window.dispatchEvent(new CustomEvent("silentkey:stealth-updated"));
-    } catch {}
-}
-
-export function getBlurOnHide() {
-    try {
-        return localStorage.getItem(BLUR_ON_HIDE_KEY) === "true";
-    } catch {
-        return false;
+    if (idleMinutes !== undefined) {
+      localStorage.setItem(STORAGE_IDLE_KEY, String(Number(idleMinutes) || 0));
     }
+    if (decoyMode !== undefined) {
+      localStorage.setItem(STORAGE_DECOY_KEY, decoyMode);
+    }
+    window.dispatchEvent(new CustomEvent("silentkey:stealth-updated"));
+  } catch {}
 }
 
-export function setBlurOnHide(enabled) {
-    try {
-        localStorage.setItem(BLUR_ON_HIDE_KEY, enabled ? "true" : "false");
-        window.dispatchEvent(new CustomEvent("silentkey:stealth-updated"));
-    } catch {}
+export function triggerImmediateLock(forceDecoy = false) {
+  try {
+    sessionStorage.setItem(STORAGE_LOCKED_STATE, forceDecoy ? "decoy" : "locked");
+    window.dispatchEvent(new CustomEvent("silentkey:lock-now", { detail: { decoy: forceDecoy } }));
+  } catch {}
 }
 
-export function triggerImmediateLock(decoy = false) {
-    try {
-        sessionStorage.setItem(LOCKED_SESSION_KEY, "true");
-        window.dispatchEvent(new CustomEvent("silentkey:lock-now", { detail: { decoy } }));
-    } catch {}
-}
-
-
-function Watermark23Bg() {
-    const rows = Array.from({ length: 18 });
-    return _jsx("div", {
-        className: "stealth-bg-watermark-23",
-        "aria-hidden": "true",
-        children: rows.map((_, i) => (
-            _jsx("div", {
-                className: "stealth-bg-watermark-row",
-                children: "SILENT KEY • v11.2.3   •   SILENT KEY • v11.2.3   •   SILENT KEY • v11.2.3   •   SILENT KEY • v11.2.3"
-            }, i)
-        ))
-    });
+/**
+ * Reusable 23-degree angled Silent Key Logo + Version Watermark Background Layer (No Blur)
+ */
+export function AngledBrandWatermark({ opacity = 0.085 }) {
+  const rows = Array.from({ length: 14 });
+  return _jsx("div", {
+    className: "stealth-bg-watermark-23",
+    "aria-hidden": "true",
+    style: { opacity },
+    children: rows.map((_, i) =>
+      _jsxs("div", {
+        key: i,
+        className: "stealth-bg-watermark-row",
+        children: [
+          _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.5" }),
+          _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.5" }),
+          _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.5" }),
+          _jsx("img", { src: "/assets/brand/silent-key-mark-160.png", alt: "", className: "sk-watermark-inline-logo" }),
+          _jsx("span", { children: "SILENT KEY • v11.2.5" })
+        ]
+      })
+    )
+  });
 }
 
 export default function StealthLock() {
-    const [pin, setPinState] = useState(getStealthPin());
-    const [blurOnHide, setBlurState] = useState(getBlurOnHide());
-    const [isLocked, setIsLocked] = useState(() => {
-        try {
-            const savedPin = getStealthPin();
-            if (!savedPin) return false;
-            return sessionStorage.getItem(LOCKED_SESSION_KEY) === "true";
-        } catch {
-            return false;
-        }
-    });
-    const [tabBlurred, setTabBlurred] = useState(false);
-    const [decoyMode, setDecoyMode] = useState(false);
-    const [enteredPin, setEnteredPin] = useState("");
-    const [error, setError] = useState("");
-    const [scratchNotes, setScratchNotes] = useState(() => {
-        try {
-            return localStorage.getItem("silentKeyDecoyNotes") || "Meeting agenda:\n- Review Q4 server latency metrics\n- Update documentation endpoints\n- Check weekly sprint backlog";
-        } catch {
-            return "";
-        }
-    });
-    const [calcInput, setCalcInput] = useState("");
-    const [calcResult, setCalcResult] = useState("0");
+  const [settings, setSettings] = useState(getStealthSettings);
+  const [lockMode, setLockMode] = useState(() => {
+    try {
+      return sessionStorage.getItem(STORAGE_LOCKED_STATE) || null;
+    } catch {
+      return null;
+    }
+  });
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [decoyNotes, setDecoyNotes] = useState(
+    "Meeting Notes — Q4 Sprint Planning\n\n• Finalize API schema documentation by Thursday\n• Review server latency metrics for region us-east\n• Update onboarding checklist for new engineering hires\n\n(Tip: Type your PIN or 'unlock' anywhere on a new line to return)"
+  );
 
-    const syncConfig = useCallback(() => {
-        setPinState(getStealthPin());
-        setBlurState(getBlurOnHide());
-    }, []);
+  const lastEscRef = useRef(0);
+  const idleTimerRef = useRef(null);
 
-    useEffect(() => {
-        window.addEventListener("silentkey:stealth-updated", syncConfig);
-        const onLockNow = (e) => {
-            setIsLocked(true);
-            setEnteredPin("");
-            setError("");
-            if (e?.detail?.decoy) {
-                setDecoyMode(true);
-            }
-        };
-        window.addEventListener("silentkey:lock-now", onLockNow);
-        return () => {
-            window.removeEventListener("silentkey:stealth-updated", syncConfig);
-            window.removeEventListener("silentkey:lock-now", onLockNow);
-        };
-    }, [syncConfig]);
+  const lockNow = useCallback((asDecoy = false) => {
+    const current = getStealthSettings();
+    const targetMode = asDecoy || current.decoyMode === "notes" ? "decoy" : "locked";
+    try {
+      sessionStorage.setItem(STORAGE_LOCKED_STATE, targetMode);
+    } catch {}
+    setLockMode(targetMode);
+    setPinInput("");
+    setPinError("");
+  }, []);
 
-    // Double-Escape panic hotkey listener
-    useEffect(() => {
-        let lastEsc = 0;
-        const onKeyDown = (e) => {
-            if (e.key === "Escape") {
-                const now = Date.now();
-                if (now - lastEsc < 420) {
-                    e.preventDefault();
-                    sessionStorage.setItem(LOCKED_SESSION_KEY, "true");
-                    setIsLocked(true);
-                    setDecoyMode(true);
-                    setEnteredPin("");
-                    setError("");
-                }
-                lastEsc = now;
-            }
-        };
-        window.addEventListener("keydown", onKeyDown);
-        return () => window.removeEventListener("keydown", onKeyDown);
-    }, []);
+  const unlockNow = useCallback(() => {
+    try {
+      sessionStorage.removeItem(STORAGE_LOCKED_STATE);
+    } catch {}
+    setLockMode(null);
+    setPinInput("");
+    setPinError("");
+  }, []);
 
-    // Tab visibility / window blur shield
-    useEffect(() => {
-        if (!blurOnHide) {
-            setTabBlurred(false);
-            return;
-        }
-        const onVisibility = () => {
-            if (document.hidden) {
-                setTabBlurred(true);
-                if (pin) {
-                    sessionStorage.setItem(LOCKED_SESSION_KEY, "true");
-                    setIsLocked(true);
-                }
-            }
-        };
-        const onWindowBlur = () => {
-            if (blurOnHide) setTabBlurred(true);
-        };
-        const onWindowFocus = () => {
-            if (!document.hidden && !isLocked) {
-                setTabBlurred(false);
-            }
-        };
-        document.addEventListener("visibilitychange", onVisibility);
-        window.addEventListener("blur", onWindowBlur);
-        window.addEventListener("focus", onWindowFocus);
-        return () => {
-            document.removeEventListener("visibilitychange", onVisibility);
-            window.removeEventListener("blur", onWindowBlur);
-            window.removeEventListener("focus", onWindowFocus);
-        };
-    }, [blurOnHide, pin, isLocked]);
+  useEffect(() => {
+    const onUpdate = () => setSettings(getStealthSettings());
+    const onLockEvent = (e) => lockNow(Boolean(e?.detail?.decoy));
+    window.addEventListener("silentkey:stealth-updated", onUpdate);
+    window.addEventListener("silentkey:lock-now", onLockEvent);
+    return () => {
+      window.removeEventListener("silentkey:stealth-updated", onUpdate);
+      window.removeEventListener("silentkey:lock-now", onLockEvent);
+    };
+  }, [lockNow]);
 
-    const handleUnlock = (candidatePin) => {
-        const check = (candidatePin !== undefined ? candidatePin : enteredPin).trim();
-        if (!pin || check === pin) {
-            sessionStorage.removeItem(LOCKED_SESSION_KEY);
-            setIsLocked(false);
-            setDecoyMode(false);
-            setTabBlurred(false);
-            setEnteredPin("");
-            setError("");
+  // Double-Esc Panic Key Listener
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        const now = Date.now();
+        if (now - lastEscRef.current < 480) {
+          e.preventDefault();
+          lockNow(true);
+          lastEscRef.current = 0;
         } else {
-            setError("Incorrect PIN code.");
-            setEnteredPin("");
+          lastEscRef.current = now;
         }
+      }
     };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lockNow]);
 
-    const handleCalcPress = (val) => {
-        if (val === "C") {
-            setCalcInput("");
-            setCalcResult("0");
-            return;
-        }
-        if (val === "=") {
-            const clean = calcInput.trim();
-            // Secret unlock: typing the PIN into the decoy calculator and pressing = unlocks!
-            if (pin && clean === pin) {
-                handleUnlock(clean);
-                setCalcInput("");
-                return;
-            }
-            if (!pin && clean === "0000") {
-                handleUnlock("0000");
-                setCalcInput("");
-                return;
-            }
-            try {
-                const safeExpr = clean.replace(/[^0-9+\-*/.()]/g, "");
-                // eslint-disable-next-line no-new-func
-                const evaluated = safeExpr ? Function(`"use strict"; return (${safeExpr})`)() : 0;
-                setCalcResult(String(Number.isFinite(evaluated) ? Number(evaluated.toFixed(6)) : "Error"));
-            } catch {
-                setCalcResult("Error");
-            }
-            return;
-        }
-        const next = calcInput + val;
-        setCalcInput(next);
-        if (pin && next === pin) {
-            handleUnlock(next);
-            setCalcInput("");
-        }
+  // Idle Auto-Lock Timer
+  useEffect(() => {
+    if (!settings.idleMinutes || settings.idleMinutes <= 0 || lockMode) {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      return;
+    }
+    const ms = settings.idleMinutes * 60 * 1000;
+    const resetTimer = () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = setTimeout(() => {
+        lockNow(false);
+      }, ms);
     };
+    resetTimer();
+    const events = ["mousemove", "keydown", "mousedown", "touchstart"];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [settings.idleMinutes, lockMode, lockNow]);
 
-    if (!isLocked && !tabBlurred) return null;
+  if (!lockMode) return null;
 
-    if (decoyMode) {
-        return _jsx("div", {
-            className: "stealth-lock-overlay",
-            children: [_jsx(Watermark23Bg, {}), _jsxs("div", {
-                className: "stealth-decoy-shell", style: { position: "relative", zIndex: 2 },
-                children: [
-                    _jsxs("div", {
-                        className: "stealth-decoy-header",
-                        children: [
-                            _jsx("strong", { children: "📝 QuickScratch & Utility Pad" }),
-                            _jsx("button", {
-                                type: "button",
-                                className: "ghost xs",
-                                onClick: () => pin ? setDecoyMode(false) : handleUnlock(""),
-                                title: "Switch to PIN screen",
-                                children: "v11.2.3"
-                            })
-                        ]
-                    }),
-                    _jsxs("div", {
-                        className: "stealth-decoy-grid",
-                        children: [
-                            _jsxs("div", {
-                                className: "stealth-decoy-card",
-                                children: [
-                                    _jsx("label", { children: "Scratchpad Notes" }),
-                                    _jsx("textarea", {
-                                        value: scratchNotes,
-                                        onChange: (e) => {
-                                            setScratchNotes(e.target.value);
-                                            try { localStorage.setItem("silentKeyDecoyNotes", e.target.value); } catch {}
-                                        },
-                                        rows: 8
-                                    })
-                                ]
-                            }),
-                            _jsxs("div", {
-                                className: "stealth-decoy-card",
-                                children: [
-                                    _jsx("label", { children: pin ? "Calculator (Enter PIN to resume)" : "Calculator (Enter 0000 or click v11.2.3 to resume)" }),
-                                    _jsxs("div", {
-                                        className: "stealth-calc-display",
-                                        children: [
-                                            _jsx("div", { className: "stealth-calc-expr", children: calcInput || "0" }),
-                                            _jsx("div", { className: "stealth-calc-res", children: calcResult })
-                                        ]
-                                    }),
-                                    _jsx("div", {
-                                        className: "stealth-calc-keys",
-                                        children: ["7", "8", "9", "/", "4", "5", "6", "*", "1", "2", "3", "-", "C", "0", "=", "+"].map((k) => (
-                                            _jsx("button", {
-                                                type: "button",
-                                                className: k === "=" ? "primary" : "ghost",
-                                                onClick: () => handleCalcPress(k),
-                                                children: k
-                                            }, k)
-                                        ))
-                                    })
-                                ]
-                            })
-                        ]
-                    })
-                ]
-            })]
-        });
+  const expectedPin = settings.pin || "";
+
+  const handleUnlockSubmit = (e) => {
+    e?.preventDefault?.();
+    if (!expectedPin || pinInput.trim() === expectedPin) {
+      unlockNow();
+    } else {
+      setPinError("Incorrect PIN code.");
+      setPinInput("");
     }
+  };
 
-    if (!isLocked && tabBlurred) {
-        return _jsx("div", {
-            className: "stealth-lock-overlay",
-            onClick: () => setTabBlurred(false),
-            children: [_jsx(Watermark23Bg, {}), _jsxs("div", {
-                className: "stealth-lock-card", style: { position: "relative", zIndex: 2 },
-                children: [
-                    _jsx("div", { className: "stealth-lock-badge", children: "🛡️" }),
-                    _jsx("h3", { children: "Stealth Privacy Curtain Active" }),
-                    _jsx("p", { children: "Chat contents are hidden while this tab is unfocused. Click anywhere to resume." }),
-                    _jsx("button", { type: "button", onClick: () => setTabBlurred(false), children: "Resume Session" })
-                ]
-            })]
-        });
-    }
-
+  if (lockMode === "decoy") {
     return _jsxs("div", {
-        className: "stealth-lock-overlay",
-        children: [_jsx(Watermark23Bg, {}), _jsxs("div", {
-            className: "stealth-lock-card", style: { position: "relative", zIndex: 2 },
-            children: [
-                _jsx("div", { className: "stealth-lock-badge", children: "🔒" }),
-                _jsx("h3", { children: "Session Locked" }),
-                _jsx("p", { children: pin ? "Enter your 4-digit Stealth PIN to unlock Silent Key." : "Session locked via Panic Shortcut. Click below to unlock." }),
-                pin ? _jsxs("div", {
-                    className: "stealth-pin-box",
-                    children: [
-                        _jsx("input", {
-                            type: "password",
-                            inputMode: "numeric",
-                            maxLength: 6,
-                            autoFocus: true,
-                            value: enteredPin,
-                            placeholder: "••••",
-                            onChange: (e) => {
-                                const val = e.target.value.replace(/[^0-9]/g, "");
-                                setEnteredPin(val);
-                                setError("");
-                                if (val === pin) {
-                                    handleUnlock(val);
-                                }
-                            },
-                            onKeyDown: (e) => e.key === "Enter" && handleUnlock(enteredPin)
-                        }),
-                        error && _jsx("div", { className: "stealth-pin-error", children: error }),
-                        _jsxs("div", {
-                            className: "stealth-lock-actions",
-                            children: [
-                                _jsx("button", { type: "button", onClick: () => handleUnlock(enteredPin), children: "Unlock" }),
-                                _jsx("button", { type: "button", className: "ghost", onClick: () => setDecoyMode(true), children: "📝 Decoy Pad" })
-                            ]
-                        })
-                    ]
-                }) : _jsxs("div", {
-                    className: "stealth-lock-actions",
-                    children: [
-                        _jsx("button", { type: "button", onClick: () => handleUnlock(""), children: "Unlock Session" }),
-                        _jsx("button", { type: "button", className: "ghost", onClick: () => setDecoyMode(true), children: "📝 Decoy Pad" })
-                    ]
-                })
-            ]
-        })]
+      className: "stealth-decoy-overlay",
+      children: [
+        _jsx(AngledBrandWatermark, { opacity: 0.12 }),
+        _jsxs("div", {
+          className: "stealth-decoy-header",
+          style: { position: "relative", zIndex: 2 },
+          children: [
+            _jsx("strong", { children: "📝 QuickScratch — Workspace Notes (SILENT KEY • v11.2.5)" }),
+            _jsx("button", {
+              type: "button",
+              className: "ghost sm",
+              onClick: () => {
+                if (!expectedPin) unlockNow();
+                else setLockMode("locked");
+              },
+              children: expectedPin ? "🔒 Unlock Session" : "↩ Return"
+            })
+          ]
+        }),
+        _jsx("textarea", {
+          className: "stealth-decoy-textarea",
+          style: { position: "relative", zIndex: 2, background: "transparent" },
+          value: decoyNotes,
+          onChange: (e) => {
+            const val = e.target.value;
+            setDecoyNotes(val);
+            const checkToken = expectedPin || "unlock";
+            if (val.endsWith(`\n${checkToken}`) || val.endsWith(` ${checkToken}`)) {
+              unlockNow();
+            }
+          }
+        })
+      ]
     });
+  }
+
+  return _jsxs("div", {
+    className: "stealth-lock-overlay",
+    children: [
+      _jsx(AngledBrandWatermark, { opacity: 0.14 }),
+      _jsxs("form", {
+        className: "stealth-lock-card",
+        style: { position: "relative", zIndex: 2 },
+        onSubmit: handleUnlockSubmit,
+        children: [
+          _jsx("div", {
+            style: { display: "flex", justifyContent: "center", marginBottom: "10px" },
+            children: _jsx("img", {
+              src: "/assets/brand/silent-key-mark-160.png",
+              alt: "Silent Key",
+              width: "56",
+              height: "56",
+              style: { transform: "rotate(-23deg)", filter: "none" }
+            })
+          }),
+          _jsx("h3", {
+            style: { margin: "0 0 6px", fontSize: "19px", fontWeight: 800, color: "#ffffff" },
+            children: "Silent Key Locked • v11.2.5"
+          }),
+          _jsx("p", {
+            style: { margin: "0 0 18px", fontSize: "13px", color: "#e2e8f0" },
+            children: expectedPin
+              ? "Enter your Stealth PIN to resume your encrypted session."
+              : "Session is hidden for privacy. Click below to resume."
+          }),
+          expectedPin && _jsx("input", {
+            type: "password",
+            inputMode: "numeric",
+            maxLength: 8,
+            autoFocus: true,
+            value: pinInput,
+            onChange: (e) => { setPinInput(e.target.value); setPinError(""); },
+            placeholder: "••••",
+            style: {
+              textAlign: "center",
+              fontSize: "22px",
+              letterSpacing: "0.35em",
+              marginBottom: "12px",
+              fontWeight: 700,
+              color: "#ffffff",
+              background: "#111615"
+            }
+          }),
+          pinError && _jsx("div", {
+            style: { color: "var(--danger)", fontSize: "12.5px", marginBottom: "10px", fontWeight: 600 },
+            children: pinError
+          }),
+          _jsxs("div", {
+            style: { display: "flex", gap: "10px", width: "100%" },
+            children: [
+              _jsx("button", {
+                type: "button",
+                className: "ghost",
+                style: { flex: 1 },
+                onClick: () => setLockMode("decoy"),
+                children: "📝 Decoy Notes"
+              }),
+              _jsx("button", {
+                type: "submit",
+                style: { flex: 1 },
+                children: "🔓 Unlock"
+              })
+            ]
+          })
+        ]
+      })
+    ]
+  });
 }

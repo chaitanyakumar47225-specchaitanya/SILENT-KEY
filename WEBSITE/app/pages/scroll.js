@@ -1,25 +1,40 @@
 /**
- * Silent Key — Scroll Tab (v11.2.3)
+ * Silent Key — Scroll Tab (v11.2.5)
  * True Vertical Scroll-Snap Reels & Shorts Feed (Mouse Wheel, Touch Swipe, Keyboard Arrows & Auto-Play)
- * 100% Brave Browser & Ad-Shield Compatible (Direct HTML5 Video Streams + Live Wikimedia Commons Video API)
+ * Zero external utility dependencies so /scroll loads 100% reliably on every browser & CDN cache state.
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { collection, getDocs, query, where, doc, getDoc, writeBatch, serverTimestamp, increment } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=11.2.3";
-import { encryptChatPayload } from "../utils/crypto.js?v=11.2.3";
-import { getMessageExpiry } from "../utils/retention.js?v=11.2.3";
-import Toast from "../components/toast.js?v=11.2.3";
+import { auth, db } from "../firebase.js?v=11.2.5";
+import { encryptChatPayload } from "../utils/crypto.js?v=11.2.5";
+import Toast from "../components/toast.js?v=11.2.5";
 
-// Instant-play direct HTML5 MP4/WebM video streams that never get blocked by Brave Shields or Referer headers
+// Instant-play direct HTML5 MP4/WebM video streams + YouTube Shorts
 const INSTANT_PLAY_REELS = [
   {
-    id: "reel_twincraft",
+    id: "reel_twincraft_45s",
     type: "mp4",
-    url: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.3",
+    url: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.5",
     title: "TwinCraft Studio — Precision Artisan Showcase",
     category: "tech",
     author: "@TwinCraftStudio"
+  },
+  {
+    id: "reel_twincraft_vid",
+    type: "mp4",
+    url: "/assets/advertisements/twincraft/twincraft_video.mp4?v=11.2.5",
+    title: "TwinCraft — Custom Workspace Essentials",
+    category: "tech",
+    author: "@TwinCraftStudio"
+  },
+  {
+    id: "reel_sk_media",
+    type: "mp4",
+    url: "/assets/advertisements/media.mp4?v=11.2.5",
+    title: "Silent Key — Featured Partner Reel",
+    category: "random",
+    author: "@SilentKeyOfficial"
   },
   {
     id: "yt_short_1",
@@ -433,7 +448,10 @@ export default function ScrollPage() {
         text: enc,
         replyTo: null,
         createdAt: serverTimestamp(),
-        expiresAt: getMessageExpiry(),
+        expiresAt: null,
+        status: "sent",
+        deliveredTo: [myUid],
+        seenBy: [myUid],
         deletedFor: [],
         reactions: {},
         editedAt: null,

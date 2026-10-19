@@ -3,23 +3,23 @@ import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc, updateDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "./firebase.js?v=11.2.3";
-import { getStoredTheme, applyTheme } from "./utils/theme.js?v=11.2.3";
-import withTimeout from "./utils/withtimeout.js?v=11.2.3";
-import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=11.2.3";
-import Login from "./pages/login.js?v=11.2.3";
-import { fetchAdsForPlacement } from "./utils/campaigns.js?v=11.2.3";
+import { auth, db } from "./firebase.js?v=11.2.5";
+import { getStoredTheme, applyTheme } from "./utils/theme.js?v=11.2.5";
+import withTimeout from "./utils/withtimeout.js?v=11.2.5";
+import { getGoogleProfilePhoto } from "./utils/googleprofilephoto.js?v=11.2.5";
+import Login from "./pages/login.js?v=11.2.5";
+import { fetchAdsForPlacement } from "./utils/campaigns.js?v=11.2.5";
 
-const Layout = lazy(() => import("./components/layout.js?v=11.2.3"));
-const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=11.2.3"));
-const Setup = lazy(() => import("./pages/setup.js?v=11.2.3"));
-const Success = lazy(() => import("./pages/success.js?v=11.2.3"));
-const ScrollPage = lazy(() => import("./pages/scroll.js?v=11.2.3"));
-const Chat = lazy(() => import("./pages/chat.js?v=11.2.3"));
-const Conversation = lazy(() => import("./pages/conversation.js?v=11.2.3"));
-const Settings = lazy(() => import("./pages/settings.js?v=11.2.3"));
-const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=11.2.3"));
-const Admin = lazy(() => import("./pages/admin.js?v=11.2.3"));
+const Layout = lazy(() => import("./components/layout.js?v=11.2.5"));
+const ModerationScreen = lazy(() => import("./components/moderationscreen.js?v=11.2.5"));
+const Setup = lazy(() => import("./pages/setup.js?v=11.2.5"));
+const Success = lazy(() => import("./pages/success.js?v=11.2.5"));
+import ScrollPage from "./pages/scroll.js?v=11.2.5";
+const Chat = lazy(() => import("./pages/chat.js?v=11.2.5"));
+const Conversation = lazy(() => import("./pages/conversation.js?v=11.2.5"));
+const Settings = lazy(() => import("./pages/settings.js?v=11.2.5"));
+const AvatarPage = lazy(() => import("./pages/avatarpage.js?v=11.2.5"));
+const Admin = lazy(() => import("./pages/admin.js?v=11.2.5"));
 
 const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
 const ADMIN_EMAIL = "silent.key.msg@gmail.com";
@@ -129,7 +129,7 @@ function ForcedAdOverlay() {
 
     if (!visible || !ad) return null;
 
-    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.3";
+    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=11.2.5";
     const destUrl = ad.destinationUrl || "https://twincraft.netlify.app/";
 
     return (
@@ -599,6 +599,7 @@ export default function App() {
                 _jsx(Route, { path: "/chat", element: _jsx(Chat, {}) }),
                 _jsx(Route, { path: "/chat/:id", element: _jsx(Conversation, {}) }),
                 _jsx(Route, { path: "/scroll", element: _jsx(ScrollPage, {}) }),
+                _jsx(Route, { path: "/scroll.html", element: _jsx(ScrollPage, {}) }),
                 _jsx(Route, { path: "/settings", element: _jsx(Settings, {}) }),
                 _jsx(Route, { path: "/avatar", element: _jsx(AvatarPage, {}) }),
                 _jsx(Route, { path: "/admin", element: _jsx(AdminOnly, { user, children: _jsx(Admin, {}) }) }),

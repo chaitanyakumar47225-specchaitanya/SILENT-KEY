@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.2.3";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=11.2.5";
 
 export default function ConversationAdStrip() {
     const [ad, setAd] = useState(null);

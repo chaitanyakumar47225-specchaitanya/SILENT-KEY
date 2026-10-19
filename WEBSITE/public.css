@@ -833,7 +833,7 @@ h1 {
 }
 
 
-/* v11.2.3 Exclusive 23-Degree Background Watermark (No Blur, Clear Foreground Text) */
+/* v11.2.5 Exclusive 23-Degree Angled Logo & Version Background Watermark (No Blur, Clear Foreground Text) */
 body {
   position: relative;
 }
@@ -843,9 +843,9 @@ body::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27380%27%20height%3D%27190%27%20viewBox%3D%270%200%20380%20190%27%3E%0A%20%20%3Cg%20transform%3D%27rotate%28-23%20190%2095%29%27%3E%0A%20%20%20%20%3Ctext%20x%3D%27190%27%20y%3D%2788%27%20fill%3D%27rgba%2816%2C%20185%2C%20129%2C%200.085%29%27%20font-family%3D%27Inter%2C%20system-ui%2C%20-apple-system%2C%20sans-serif%27%20font-size%3D%2721%27%20font-weight%3D%27900%27%20letter-spacing%3D%273%27%20text-anchor%3D%27middle%27%3ESILENT%20KEY%20%E2%80%A2%20v11.2.3%3C/text%3E%0A%20%20%20%20%3Ctext%20x%3D%27190%27%20y%3D%27118%27%20fill%3D%27rgba%28255%2C%20255%2C%20255%2C%200.045%29%27%20font-family%3D%27ui-monospace%2C%20SFMono-Regular%2C%20Menlo%2C%20Consolas%2C%20monospace%27%20font-size%3D%2711%27%20font-weight%3D%27700%27%20letter-spacing%3D%272%27%20text-anchor%3D%27middle%27%3EENCRYPTED%20%E2%80%A2%20v11.2.3%20%E2%80%A2%20VERIFIED%3C/text%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E");
+  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22420%22%20height%3D%22210%22%20viewBox%3D%220%200%20420%20210%22%3E%0A%20%20%3Cg%20transform%3D%22rotate%28-23%20210%20105%29%22%3E%0A%20%20%20%20%3Cg%20transform%3D%22translate%2826%2C%2062%29%20scale%280.95%29%22%3E%0A%20%20%20%20%20%20%3Cpolygon%20points%3D%2224%2C2%2044%2C13%2044%2C37%2024%2C48%204%2C37%204%2C13%22%20fill%3D%22rgba%2816%2C%20185%2C%20129%2C%200.08%29%22%20stroke%3D%22rgba%2852%2C%20211%2C%20153%2C%200.22%29%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M24%2C9%20L37%2C15%20L37%2C26%20C37%2C34%2031%2C40%2024%2C43%20C17%2C40%2011%2C34%2011%2C26%20L11%2C15%20Z%22%20fill%3D%22none%22%20stroke%3D%22rgba%2856%2C%20189%2C%20248%2C%200.25%29%22%20stroke-width%3D%221.6%22/%3E%0A%20%20%20%20%20%20%3Ccircle%20cx%3D%2224%22%20cy%3D%2221%22%20r%3D%224.5%22%20fill%3D%22none%22%20stroke%3D%22rgba%2852%2C%20211%2C%20153%2C%200.30%29%22%20stroke-width%3D%222%22/%3E%0A%20%20%20%20%20%20%3Cpath%20d%3D%22M24%2C25.5%20L24%2C36%20M24%2C31%20L28%2C31%20M24%2C34.5%20L28%2C34.5%22%20stroke%3D%22rgba%2852%2C%20211%2C%20153%2C%200.30%29%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22/%3E%0A%20%20%20%20%3C/g%3E%0A%20%20%20%20%3Ctext%20x%3D%22225%22%20y%3D%2292%22%20fill%3D%22rgba%2816%2C%20185%2C%20129%2C%200.095%29%22%20font-family%3D%22Inter%2C%20system-ui%2C%20-apple-system%2C%20sans-serif%22%20font-size%3D%2220%22%20font-weight%3D%22900%22%20letter-spacing%3D%223%22%20text-anchor%3D%22middle%22%3ESILENT%20KEY%20%E2%80%A2%20v11.2.5%3C/text%3E%0A%20%20%20%20%3Ctext%20x%3D%22225%22%20y%3D%22120%22%20fill%3D%22rgba%28255%2C%20255%2C%20255%2C%200.05%29%22%20font-family%3D%22ui-monospace%2C%20SFMono-Regular%2C%20Menlo%2C%20Consolas%2C%20monospace%22%20font-size%3D%2211%22%20font-weight%3D%22700%22%20letter-spacing%3D%222%22%20text-anchor%3D%22middle%22%3EENCRYPTED%20%E2%80%A2%20v11.2.5%20%E2%80%A2%20VERIFIED%3C/text%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E");
   background-repeat: repeat;
-  background-size: 380px 190px;
+  background-size: 420px 210px;
   backdrop-filter: none !important;
   filter: none !important;
 }
