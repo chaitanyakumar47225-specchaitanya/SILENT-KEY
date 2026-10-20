@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /app.html
+Disallow: /login
+Disallow: /setup
+Disallow: /success
+Disallow: /chat
+Disallow: /chat/
+Disallow: /settings
+Disallow: /avatar
+Disallow: /admin
+
+Sitemap: https://silent-key.in/sitemap.xml
