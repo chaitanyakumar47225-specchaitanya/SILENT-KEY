@@ -791,26 +791,6 @@
   status = 200
 
 [[redirects]]
-  from = "/ai"
-  to = "/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/ai/*"
-  to = "/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/scroll"
-  to = "/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/scroll/*"
-  to = "/app.html"
-  status = 200
-
-[[redirects]]
   from = "/settings"
   to = "/app.html"
   status = 200

@@ -19,7 +19,7 @@
 <meta content="Silent Key" property="og:site_name"/>
 <meta content="summary_large_image" name="twitter:card"/>
 <link href="/site.webmanifest" rel="manifest"/>
-<link href="/public-v5.10.12.min.css?v=12.0.0" rel="stylesheet"/>
+<link href="/public-v5.10.12.min.css?v=13.0.0" rel="stylesheet"/>
 <meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" property="og:image"/>
 <meta content="1200" property="og:image:width"/>
 <meta content="630" property="og:image:height"/>
@@ -99,6 +99,7 @@
   <div style="display:flex;gap:10px;">
     <button class="copy-btn" id="adCopyOwnerSkidBtn" type="button" onclick="copyAdOwnerSkid()">Copy ADM999</button>
     <a class="button" href="/login">Open App</a>
+    <a class="button secondary" href="mailto:advertisement@silent-key.in">advertisement@silent-key.in</a>
   </div>
 </div>
 
@@ -317,7 +318,7 @@ if (adForm) {
     };
 
     Promise.allSettled([
-      fetch('https://formsubmit.co/ajax/silent.key.msg@gmail.com', {
+      fetch('https://formsubmit.co/ajax/advertisement@silent-key.in', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

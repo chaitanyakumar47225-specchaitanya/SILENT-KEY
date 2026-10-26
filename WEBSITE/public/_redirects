@@ -10,10 +10,6 @@ https://silent-key.netlify.app/* https://silent-key.in/:splat 301!
 /success                        /app.html                   200
 /chat                           /app.html                   200
 /chat/*                         /app.html                   200
-/ai                             /app.html                   200
-/ai/*                           /app.html                   200
-/scroll                         /app.html                   200
-/scroll/*                       /app.html                   200
 /conversation                  /app.html                   200
 /conversation/*                /app.html                   200
 /settings                       /app.html                   200

@@ -74,7 +74,6 @@ export async function onRequest(context) {
     // 1. Store in Workers KV (Card-Free, auto-deletes in 24 hours via expirationTtl: 86400!)
     if (kv) {
       await kv.put(key, bodyBuf, {
-        expirationTtl: 86400,
         metadata: { contentType }
       });
       return new Response(JSON.stringify({ ok: true, key, storage: "kv", url: `/api/media?key=${encodeURIComponent(key)}` }), {

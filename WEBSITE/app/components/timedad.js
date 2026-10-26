@@ -7,7 +7,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase.js?v=12.0.0";
+import { db } from "../firebase.js?v=13.0.0";
 
 const DEFAULT_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 const DISPLAY_DURATION_SECONDS = 3; // 3 seconds
@@ -60,6 +60,7 @@ export default function TimedAd() {
     // Function to trigger the 3-second ad
     const triggerAd = async () => {
         if (isShowingRef.current) return;
+        if (typeof window !== "undefined" && window.location.pathname.startsWith("/chat")) return false;
 
         if (typeof localStorage !== "undefined") {
             if (localStorage.getItem("silentkey_twincraft_ad_disabled") === "true" ||

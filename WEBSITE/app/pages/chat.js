@@ -1,19 +1,18 @@
-import { AngledBrandWatermark } from "../components/stealthlock.js?v=12.0.0";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, addDoc, updateDoc, collection, getDocs, query, where, arrayRemove, setDoc, Timestamp, serverTimestamp, } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=12.0.0";
-import withTimeout from "../utils/withtimeout.js?v=12.0.0";
-import Avatar from "../components/avatar.js?v=12.0.0";
-import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=12.0.0";
-import Toast from "../components/toast.js?v=12.0.0";
-import ConfirmModal from "../components/confirmmodal.js?v=12.0.0";
-import { SidebarAdCard } from "../components/sidebar.js?v=12.0.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=12.0.0";
-import { toMillis } from "../utils/time.js?v=12.0.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=12.0.0";
-import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=12.0.0";
+import { auth, db } from "../firebase.js?v=13.0.0";
+import withTimeout from "../utils/withtimeout.js?v=13.0.0";
+import Avatar from "../components/avatar.js?v=13.0.0";
+import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=13.0.0";
+import Toast from "../components/toast.js?v=13.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=13.0.0";
+import { SidebarAdCard } from "../components/sidebar.js?v=13.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.0.0";
+import { toMillis } from "../utils/time.js?v=13.0.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=13.0.0";
+import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=13.0.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_MEMBERS = 30;
@@ -571,7 +570,6 @@ export default function Chat() {
         className: "chat-page wa-chat-page",
         style: { position: "relative" },
         children: [
-            _jsx(AngledBrandWatermark, { opacity: 0.09 }),
             _jsxs("div", {
                 className: "wa-chats-header",
                 children: [
@@ -684,7 +682,7 @@ export default function Chat() {
                 ]
             }),
 
-            _jsx("div", { className: "chat-mobile-ad-wrap", children: _jsx(SidebarAdCard, { variant: "banner" }) }),
+            null,
 
             _jsx("div", {
                 className: "chats-list-area",

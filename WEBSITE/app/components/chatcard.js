@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import Avatar from "./avatar.js?v=12.0.0";
-import UnreadBadge from "./unreadbadge.js?v=12.0.0";
-import { toMillis } from "../utils/time.js?v=12.0.0";
+import Avatar from "./avatar.js?v=13.0.0";
+import UnreadBadge from "./unreadbadge.js?v=13.0.0";
+import { toMillis } from "../utils/time.js?v=13.0.0";
 
 export function formatCleanPreviewText(raw) {
     if (!raw || typeof raw !== "string") return "";

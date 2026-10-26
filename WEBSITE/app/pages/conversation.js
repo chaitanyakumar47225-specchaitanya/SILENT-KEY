@@ -1,28 +1,28 @@
-import { AngledBrandWatermark } from "../components/stealthlock.js?v=12.0.0";
+import { useVoiceCall, VoiceCallBanner } from "../utils/voicecall.js?v=13.0.0";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=12.0.0";
-import withTimeout from "../utils/withtimeout.js?v=12.0.0";
-import { showMessageNotification } from "../utils/notifications.js?v=12.0.0";
-import Avatar from "../components/avatar.js?v=12.0.0";
-import Toast from "../components/toast.js?v=12.0.0";
-import ConfirmModal from "../components/confirmmodal.js?v=12.0.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=12.0.0";
-import MessageMenu from "../components/messagemenu.js?v=12.0.0";
-import ReportModal from "../components/reportmodal.js?v=12.0.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=12.0.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=12.0.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=12.0.0";
-import EmojiPicker from "../components/emojipicker.js?v=12.0.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=12.0.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=12.0.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=12.0.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=12.0.0";
-import { playMessageChime } from "../utils/sound.js?v=12.0.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=12.0.0";
+import { auth, db } from "../firebase.js?v=13.0.0";
+import withTimeout from "../utils/withtimeout.js?v=13.0.0";
+import { showMessageNotification } from "../utils/notifications.js?v=13.0.0";
+import Avatar from "../components/avatar.js?v=13.0.0";
+import Toast from "../components/toast.js?v=13.0.0";
+import ConfirmModal from "../components/confirmmodal.js?v=13.0.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=13.0.0";
+import MessageMenu from "../components/messagemenu.js?v=13.0.0";
+import ReportModal from "../components/reportmodal.js?v=13.0.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.0.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=13.0.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=13.0.0";
+import EmojiPicker from "../components/emojipicker.js?v=13.0.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=13.0.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=13.0.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=13.0.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage } from "../utils/media.js?v=13.0.0";
+import { playMessageChime } from "../utils/sound.js?v=13.0.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=13.0.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -193,6 +193,52 @@ function formatDateDividerLabel(ts) {
     if (diffDays === 0) return "Today";
     if (diffDays === 1) return "Yesterday";
     return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+
+function ChatVideoPlayer({ src, muted = false }) {
+    const [videoError, setVideoError] = useState(false);
+    if (videoError) {
+        return _jsxs("div", {
+            style: {
+                padding: "12px 14px",
+                borderRadius: "10px",
+                background: "rgba(0,0,0,0.35)",
+                border: "1px solid rgba(255,255,255,0.14)",
+                maxWidth: "260px",
+                fontSize: "12.5px",
+                color: "rgba(255,255,255,0.85)"
+            },
+            onClick: (ev) => ev.stopPropagation(),
+            children: [
+                _jsx("div", { style: { fontWeight: 700, marginBottom: "4px" }, children: "🎬 Video Unavailable" }),
+                _jsx("div", { style: { fontSize: "11.5px", opacity: 0.8 }, children: "This older video expired under the previous 24-hour media timer." })
+            ]
+        });
+    }
+    return _jsxs("div", {
+        style: { display: "flex", flexDirection: "column", gap: "4px" },
+        onClick: (ev) => ev.stopPropagation(),
+        children: [
+            _jsx("video", {
+                controls: true,
+                playsInline: true,
+                preload: "metadata",
+                muted: muted,
+                src: src,
+                onError: () => setVideoError(true),
+                style: { maxWidth: "min(260px, 70vw)", maxHeight: "260px", borderRadius: "10px", background: "#000" }
+            }),
+            _jsx("a", {
+                href: src,
+                download: `silentkey_video_${Date.now()}.mp4`,
+                target: "_blank",
+                rel: "noopener noreferrer",
+                style: { fontSize: "11px", color: "inherit", opacity: 0.85, textDecoration: "underline", alignSelf: "flex-end" },
+                children: "⬇ Open / Download Video"
+            })
+        ]
+    });
 }
 
 function VoiceNotePlayer({ src, initialDuration = 0 }) {
@@ -466,6 +512,26 @@ export default function Conversation() {
     const iBlocked = !isGroup && blockedBy.includes(myUid);
     const theyBlocked = Boolean(!isGroup && otherUid && blockedBy.includes(otherUid));
     const chatBlocked = iBlocked || theyBlocked;
+    const {
+        callState,
+        incomingCallerName,
+        isMuted: isCallMuted,
+        callSeconds,
+        remoteAudioRef,
+        startVoiceCall,
+        acceptVoiceCall,
+        declineVoiceCall,
+        endVoiceCall,
+        toggleMute: toggleCallMute
+    } = useVoiceCall({
+        conversationId: id,
+        myUid,
+        myName: myProfile?.nickname || "Silent Key User",
+        otherUid,
+        otherName: otherUser ? getEffectiveNickname(otherUser, otherUser.nickname) : "Contact",
+        isGroup,
+        onToast: setToast
+    });
     const allMessages = useMemo(() => uniqueMessages(messages), [messages]);
     const pollVotesByPollId = useMemo(() => {
         const map = {};
@@ -877,7 +943,7 @@ export default function Conversation() {
                     id: messageRef.id,
                     conversationId: id,
                     senderId: myUid,
-                    text: payloadToSend,
+                    text: rawPayload,
                     replyTo: replyTarget ? { messageId: replyTarget.id, senderId: replyTarget.senderId } : null,
                     createdAt: Timestamp.now(),
                     deletedFor: [],
@@ -894,7 +960,7 @@ export default function Conversation() {
                 text: encryptedOutgoing,
                 replyTo: replyTarget ? { messageId: replyTarget.id, senderId: replyTarget.senderId } : null,
                 createdAt: serverTimestamp(),
-                expiresAt: mediaExpiry,
+                expiresAt: null,
                 deletedFor: [],
                 reactions: {},
                 editedAt: null,
@@ -1615,13 +1681,9 @@ ${cleanBody}`;
                     src: parsed.mediaUrl,
                     initialDuration: 0
                 }),
-                (parsed.mediaType === "video" || parsed.mediaType === "video_muted") && _jsx("video", {
-                    controls: true,
-                    playsInline: true,
-                    muted: parsed.mediaType === "video_muted",
+                (parsed.mediaType === "video" || parsed.mediaType === "video_muted") && _jsx(ChatVideoPlayer, {
                     src: parsed.mediaUrl,
-                    onClick: (ev) => ev.stopPropagation(),
-                    style: { maxWidth: "min(260px, 70vw)", maxHeight: "260px", borderRadius: "10px" }
+                    muted: parsed.mediaType === "video_muted"
                 }),
                 parsed.caption && _jsx("span", { children: parsed.caption })
             ]
@@ -2397,7 +2459,6 @@ ${cleanBody}`;
         ? (typingUser && !chatBlocked ? "someone is typing…" : `${participants.length} members`)
         : (typingUser && !chatBlocked ? "typing…" : otherUser?.skid);
     return (_jsxs("div", { className: "conv-shell", style: { position: "relative" }, children: [
-        _jsx(AngledBrandWatermark, { opacity: 0.09 }),
         chatWallpaper?.url && _jsx("div", {
             className: "conv-custom-bg",
             style: {
@@ -2449,7 +2510,19 @@ ${cleanBody}`;
                             _jsx("span", { children: "Info" })
                         ]
                     })
-                ] })] }), _jsx(ConversationAdStrip, {}),
+                ] })] }),
+        _jsx(VoiceCallBanner, {
+            callState,
+            peerName: headerTitle,
+            incomingCallerName,
+            isMuted: isCallMuted,
+            callSeconds,
+            remoteAudioRef,
+            onAccept: acceptVoiceCall,
+            onDecline: declineVoiceCall,
+            onEnd: endVoiceCall,
+            onToggleMute: toggleCallMute
+        }),
         showSearchBar && (_jsxs("div", {
             className: "conv-search-bar",
             children: [
@@ -3482,7 +3555,7 @@ ${cleanBody}`;
                                 type: "button",
                                 className: "ghost",
                                 style: { padding: "18px 12px", display: "flex", flexDirection: "column", gap: "6px", alignItems: "center" },
-                                onClick: () => setCallTypeSelected("voice"),
+                                onClick: () => { setShowCallModal(false); setCallTypeSelected(""); startVoiceCall(); },
                                 children: [
                                     _jsx("span", { style: { fontSize: "26px" }, children: "📞" }),
                                     _jsx("strong", { style: { color: "var(--text)" }, children: "Voice Call" })
