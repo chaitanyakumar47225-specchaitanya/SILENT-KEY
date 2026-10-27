@@ -1,0 +1,907 @@
+/**
+ * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v13.5.44)
+ * Features:
+ * 1. Supports both 1-to-1 Private Voice Calls AND Group Voice Calls (strictly capped at MAX_GROUP_CALL_PARTICIPANTS = 8).
+ * 2. Full-Screen Call Overlay when calling or connected.
+ * 3. Receiver gets repetitive ringtone + notification and a Full-Screen Incoming Call screen with:
+ *    - [🔇 Mute Ring] (silences repetitive ringing AND exits full-screen to a quiet top bar)
+ *    - [🟢 Answer]    (joins call if < 8 participants and opens Full-Screen active call)
+ *    - [🔴 Hang Up]   (declines/dismisses call)
+ * 4. Video Calls remain marked "Coming Soon" for a future update.
+ */
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { doc, getDoc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
+import { db } from "../firebase.js?v=13.5.44";
+import { toMillis } from "./time.js?v=13.5.44";
+import { showMessageNotification } from "./notifications.js?v=13.5.44";
+
+export const MAX_GROUP_CALL_PARTICIPANTS = 8;
+
+const RTC_ICE_SERVERS = {
+  iceServers: [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun2.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" }
+  ]
+};
+
+function playSynthesizedRingTone(isIncoming = true) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = "sine";
+    osc1.frequency.setValueAtTime(isIncoming ? 523.25 : 440, now);
+    if (isIncoming) {
+      osc1.frequency.setValueAtTime(659.25, now + 0.18);
+      osc1.frequency.setValueAtTime(783.99, now + 0.36);
+    }
+    gain1.gain.setValueAtTime(0.07, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.65);
+  } catch {}
+}
+
+export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherName, isGroup, onToast }) {
+  const [callState, setCallState] = useState("idle"); // "idle" | "calling" | "incoming" | "connected"
+  const [incomingCallerName, setIncomingCallerName] = useState("");
+  const [isMuted, setIsMuted] = useState(false);
+  const [ringMuted, setRingMuted] = useState(false); // When receiver presses Mute on incoming call, stops ringing & exits full screen
+  const [isFullScreen, setIsFullScreen] = useState(true);
+  const [callSeconds, setCallSeconds] = useState(0);
+  const [activeParticipants, setActiveParticipants] = useState([]);
+  const [participantNames, setParticipantNames] = useState({});
+
+  const pcRef = useRef(null);
+  const meshPeersRef = useRef(new Map()); // peerUid -> RTCPeerConnection for group calls
+  const localStreamRef = useRef(null);
+  const remoteAudioRef = useRef(null);
+  const processedCandidatesRef = useRef(new Set());
+  const declinedCallIdsRef = useRef(new Set());
+  const callTimerRef = useRef(null);
+  const ringIntervalRef = useRef(null);
+  const ringTimeoutRef = useRef(null);
+
+  const stopRingingLoop = useCallback(() => {
+    if (ringIntervalRef.current) {
+      clearInterval(ringIntervalRef.current);
+      ringIntervalRef.current = null;
+    }
+  }, []);
+
+  const cleanupCallResources = useCallback(() => {
+    if (callTimerRef.current) {
+      clearInterval(callTimerRef.current);
+      callTimerRef.current = null;
+    }
+    stopRingingLoop();
+    if (ringTimeoutRef.current) {
+      clearTimeout(ringTimeoutRef.current);
+      ringTimeoutRef.current = null;
+    }
+    if (localStreamRef.current) {
+      localStreamRef.current.getTracks().forEach((t) => {
+        try { t.stop(); } catch {}
+      });
+      localStreamRef.current = null;
+    }
+    if (pcRef.current) {
+      try { pcRef.current.close(); } catch {}
+      pcRef.current = null;
+    }
+    meshPeersRef.current.forEach((peerPc) => {
+      try { peerPc.close(); } catch {}
+    });
+    meshPeersRef.current.clear();
+    if (remoteAudioRef.current) {
+      try { remoteAudioRef.current.srcObject = null; } catch {}
+    }
+    processedCandidatesRef.current.clear();
+    setIsMuted(false);
+    setRingMuted(false);
+    setIsFullScreen(true);
+    setCallSeconds(0);
+    setCallState("idle");
+  }, [stopRingingLoop]);
+
+  useEffect(() => {
+    return () => {
+      cleanupCallResources();
+    };
+  }, [conversationId, cleanupCallResources]);
+
+  const startCallDurationTimer = useCallback(() => {
+    if (callTimerRef.current) clearInterval(callTimerRef.current);
+    const startedAt = Date.now();
+    setCallSeconds(0);
+    callTimerRef.current = setInterval(() => {
+      setCallSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    }, 1000);
+  }, []);
+
+  const createPeerConnection = useCallback((role) => {
+    const pc = new RTCPeerConnection(RTC_ICE_SERVERS);
+    const callDocRef = doc(db, "calls", conversationId);
+
+    pc.onicecandidate = (event) => {
+      if (event.candidate) {
+        const serialized = {
+          candidate: event.candidate.candidate,
+          sdpMid: event.candidate.sdpMid,
+          sdpMLineIndex: event.candidate.sdpMLineIndex
+        };
+        const field = role === "caller" ? "callerCandidates" : "calleeCandidates";
+        updateDoc(callDocRef, {
+          [field]: arrayUnion(serialized),
+          updatedAt: serverTimestamp()
+        }).catch(() => {});
+      }
+    };
+
+    pc.ontrack = (event) => {
+      const [remoteStream] = event.streams;
+      if (remoteStream && remoteAudioRef.current) {
+        remoteAudioRef.current.srcObject = remoteStream;
+        remoteAudioRef.current.play().catch(() => {});
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "connected") {
+        stopRingingLoop();
+        if (ringTimeoutRef.current) {
+          clearTimeout(ringTimeoutRef.current);
+          ringTimeoutRef.current = null;
+        }
+        setCallState("connected");
+        setIsFullScreen(true);
+        startCallDurationTimer();
+      } else if (["disconnected", "failed", "closed"].includes(pc.connectionState) && !isGroup) {
+        cleanupCallResources();
+      }
+    };
+
+    pcRef.current = pc;
+    return pc;
+  }, [conversationId, isGroup, cleanupCallResources, startCallDurationTimer, stopRingingLoop]);
+
+  // Listen to calls/{conversationId} for 1-to-1 and Group Voice Calls
+  useEffect(() => {
+    if (!conversationId || !myUid) return undefined;
+    const callDocRef = doc(db, "calls", conversationId);
+
+    const unsub = onSnapshot(callDocRef, async (snap) => {
+      if (!snap.exists()) {
+        if (callState !== "idle") cleanupCallResources();
+        return;
+      }
+      const data = snap.data() || {};
+      const updatedMs = toMillis(data.updatedAt || data.createdAt) || Date.now();
+      const isFresh = Date.now() - updatedMs < 90000;
+      const callSessionKey = `${conversationId}_${toMillis(data.createdAt) || ""}`;
+
+      const currentActive = Array.isArray(data.activeParticipants) ? data.activeParticipants : [];
+      setActiveParticipants(currentActive);
+      if (data.participantNames && typeof data.participantNames === "object") {
+        setParticipantNames(data.participantNames);
+      }
+
+      // 1. Incoming ringing call for receiver (1-to-1 or Group)
+      const isActiveCall = data.status === "ringing" || (isGroup && data.status === "connected" && currentActive.length > 0);
+      const iAlreadyDeclined = declinedCallIdsRef.current.has(callSessionKey) || (Array.isArray(data.declinedBy) && data.declinedBy.includes(myUid));
+      const iAmInCall = currentActive.includes(myUid) || callState === "connected" || callState === "calling";
+
+      if (isActiveCall && data.callerId && data.callerId !== myUid && isFresh && !iAlreadyDeclined && !iAmInCall) {
+        if (callState === "idle") {
+          const callerLabel = data.callerName || otherName || "Contact";
+          setIncomingCallerName(callerLabel);
+          setRingMuted(false);
+          setIsFullScreen(true);
+          setCallState("incoming");
+
+          // Start repetitive ringtone & notification every 2.4 seconds until receiver Mutes, Answers, or Hangs Up
+          playSynthesizedRingTone(true);
+          showMessageNotification({
+            title: isGroup ? `📞 Incoming Group Call (${otherName})` : `📞 Incoming Voice Call`,
+            body: `${callerLabel} is calling you on Silent Key…`,
+            url: `/chat/${conversationId}`,
+            tag: `sk-call-${conversationId}`
+          });
+          stopRingingLoop();
+          ringIntervalRef.current = setInterval(() => {
+            playSynthesizedRingTone(true);
+            showMessageNotification({
+              title: isGroup ? `📞 Incoming Group Call (${otherName})` : `📞 Incoming Voice Call`,
+              body: `${callerLabel} is calling… Tap to Answer, Mute, or Hang Up.`,
+              url: `/chat/${conversationId}`,
+              tag: `sk-call-${conversationId}`
+            });
+          }, 2400);
+        }
+        return;
+      }
+
+      // 2. Caller receives answer from callee
+      if (data.status === "connected" && data.callerId === myUid && data.answer && pcRef.current) {
+        if (!pcRef.current.currentRemoteDescription) {
+          try {
+            await pcRef.current.setRemoteDescription(new RTCSessionDescription(data.answer));
+            stopRingingLoop();
+            setCallState("connected");
+            setIsFullScreen(true);
+            startCallDurationTimer();
+          } catch {}
+        }
+      }
+
+      // 3. Exchange ICE candidates
+      if (pcRef.current && pcRef.current.remoteDescription) {
+        const remoteList = data.callerId === myUid ? (data.calleeCandidates || []) : (data.callerCandidates || []);
+        for (const cand of remoteList) {
+          const key = cand?.candidate;
+          if (key && !processedCandidatesRef.current.has(key)) {
+            processedCandidatesRef.current.add(key);
+            try {
+              await pcRef.current.addIceCandidate(new RTCIceCandidate(cand));
+            } catch {}
+          }
+        }
+      }
+
+      // 4. Call ended or declined
+      if (data.status === "ended" || (!isGroup && data.status === "declined") || (isGroup && data.status === "connected" && currentActive.length === 0)) {
+        if (callState !== "idle") {
+          if (data.status === "declined" && data.callerId === myUid && !isGroup) {
+            onToast?.({ type: "info", message: "📞 Voice call was declined." });
+          }
+          cleanupCallResources();
+        }
+      }
+    }, () => {});
+
+    return () => unsub();
+  }, [conversationId, myUid, isGroup, callState, otherName, cleanupCallResources, startCallDurationTimer, stopRingingLoop, onToast]);
+
+  // Receiver presses "Mute Ring": silences repetitive notification & exits Full-Screen while keeping call bar visible
+  const muteIncomingRing = useCallback(() => {
+    stopRingingLoop();
+    setRingMuted(true);
+    setIsFullScreen(false);
+    onToast?.({ type: "info", message: "🔇 Ringtone muted. You can still Answer or Hang Up from the top bar." });
+  }, [stopRingingLoop, onToast]);
+
+  // Start an outgoing 1-to-1 or Group Voice Call (Enforces max 8 participants in Group Calls)
+  const startVoiceCall = async () => {
+    if (!conversationId || !myUid) return;
+
+    try {
+      const callDocRef = doc(db, "calls", conversationId);
+      if (isGroup) {
+        const existingSnap = await getDoc(callDocRef).catch(() => null);
+        if (existingSnap?.exists()) {
+          const existingData = existingSnap.data() || {};
+          const activeList = Array.isArray(existingData.activeParticipants) ? existingData.activeParticipants : [];
+          if ((existingData.status === "ringing" || existingData.status === "connected") && activeList.length >= MAX_GROUP_CALL_PARTICIPANTS && !activeList.includes(myUid)) {
+            onToast?.({ type: "error", message: `⚠️ Group call is full (maximum ${MAX_GROUP_CALL_PARTICIPANTS} people at a time).` });
+            return;
+          }
+        }
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
+      });
+      localStreamRef.current = stream;
+      setIsFullScreen(true);
+      setCallState("calling");
+
+      const pc = createPeerConnection("caller");
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+      await pc.setLocalDescription(offer);
+
+      const initialParticipants = [myUid];
+      const namesMap = { [myUid]: myName || "Silent Key User" };
+
+      await setDoc(callDocRef, {
+        conversationId,
+        type: isGroup ? "group" : "private",
+        callerId: myUid,
+        callerName: myName || "Silent Key User",
+        calleeId: isGroup ? "GROUP" : (otherUid || ""),
+        status: "ringing",
+        activeParticipants: initialParticipants,
+        participantNames: namesMap,
+        declinedBy: [],
+        offer: { type: offer.type, sdp: offer.sdp },
+        answer: null,
+        callerCandidates: [],
+        calleeCandidates: [],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+      setActiveParticipants(initialParticipants);
+      setParticipantNames(namesMap);
+
+      playSynthesizedRingTone(false);
+      stopRingingLoop();
+      ringIntervalRef.current = setInterval(() => playSynthesizedRingTone(false), 3000);
+      ringTimeoutRef.current = setTimeout(() => {
+        if (pcRef.current && pcRef.current.connectionState !== "connected") {
+          endVoiceCall("unanswered");
+        }
+      }, 40000);
+    } catch {
+      cleanupCallResources();
+      onToast?.({ type: "error", message: "Microphone permission is required for Voice Calls." });
+    }
+  };
+
+  // Accept an incoming 1-to-1 or Group Voice Call (Enforces max 8 participants in Group Calls)
+  const acceptVoiceCall = async () => {
+    if (!conversationId || !myUid) return;
+    try {
+      stopRingingLoop();
+      const callDocRef = doc(db, "calls", conversationId);
+      const snap = await getDoc(callDocRef);
+      const data = snap.data();
+      if (!data?.offer) {
+        cleanupCallResources();
+        return;
+      }
+
+      const currentActive = Array.isArray(data.activeParticipants) ? data.activeParticipants : [data.callerId].filter(Boolean);
+      if (!currentActive.includes(myUid) && currentActive.length >= MAX_GROUP_CALL_PARTICIPANTS) {
+        onToast?.({ type: "error", message: `⚠️ Cannot join: Group voice call is limited to ${MAX_GROUP_CALL_PARTICIPANTS} people at a time.` });
+        cleanupCallResources();
+        return;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false
+      });
+      localStreamRef.current = stream;
+
+      const pc = createPeerConnection("callee");
+      stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+
+      for (const cand of data.callerCandidates || []) {
+        if (cand?.candidate && !processedCandidatesRef.current.has(cand.candidate)) {
+          processedCandidatesRef.current.add(cand.candidate);
+          try {
+            await pc.addIceCandidate(new RTCIceCandidate(cand));
+          } catch {}
+        }
+      }
+
+      const updatedParticipants = currentActive.includes(myUid)
+        ? currentActive
+        : [...currentActive, myUid].slice(0, MAX_GROUP_CALL_PARTICIPANTS);
+      const updatedNames = {
+        ...(data.participantNames || {}),
+        [myUid]: myName || "Silent Key User"
+      };
+
+      await updateDoc(callDocRef, {
+        status: "connected",
+        activeParticipants: updatedParticipants,
+        participantNames: updatedNames,
+        answer: { type: answer.type, sdp: answer.sdp },
+        updatedAt: serverTimestamp()
+      });
+
+      setActiveParticipants(updatedParticipants);
+      setParticipantNames(updatedNames);
+      setIsFullScreen(true);
+      setCallState("connected");
+      startCallDurationTimer();
+    } catch {
+      cleanupCallResources();
+      onToast?.({ type: "error", message: "Could not connect voice call. Check microphone permissions." });
+    }
+  };
+
+  // Decline / Hang Up incoming call
+  const declineVoiceCall = async () => {
+    stopRingingLoop();
+    try {
+      const callDocRef = doc(db, "calls", conversationId);
+      const snap = await getDoc(callDocRef).catch(() => null);
+      if (snap?.exists()) {
+        const data = snap.data() || {};
+        const callSessionKey = `${conversationId}_${toMillis(data.createdAt) || ""}`;
+        declinedCallIdsRef.current.add(callSessionKey);
+        if (isGroup) {
+          await updateDoc(callDocRef, {
+            declinedBy: arrayUnion(myUid),
+            updatedAt: serverTimestamp()
+          });
+        } else {
+          await updateDoc(callDocRef, {
+            status: "declined",
+            updatedAt: serverTimestamp()
+          });
+        }
+      }
+    } catch {}
+    cleanupCallResources();
+  };
+
+  // End or leave active voice call
+  const endVoiceCall = async (reason = "ended") => {
+    stopRingingLoop();
+    try {
+      const callDocRef = doc(db, "calls", conversationId);
+      if (isGroup && callState === "connected") {
+        const remaining = activeParticipants.filter((u) => u !== myUid);
+        if (remaining.length === 0) {
+          await updateDoc(callDocRef, {
+            status: "ended",
+            activeParticipants: [],
+            updatedAt: serverTimestamp()
+          });
+        } else {
+          await updateDoc(callDocRef, {
+            activeParticipants: arrayRemove(myUid),
+            updatedAt: serverTimestamp()
+          });
+        }
+      } else {
+        await updateDoc(callDocRef, {
+          status: "ended",
+          activeParticipants: [],
+          updatedAt: serverTimestamp()
+        });
+      }
+    } catch {}
+    if (reason === "unanswered") {
+      onToast?.({ type: "info", message: "📞 No answer." });
+    }
+    cleanupCallResources();
+  };
+
+  const toggleMute = () => {
+    if (!localStreamRef.current) return;
+    const nextMuted = !isMuted;
+    localStreamRef.current.getAudioTracks().forEach((track) => {
+      track.enabled = !nextMuted;
+    });
+    setIsMuted(nextMuted);
+  };
+
+  return {
+    callState,
+    incomingCallerName,
+    isMuted,
+    ringMuted,
+    isFullScreen,
+    setIsFullScreen,
+    callSeconds,
+    activeParticipants,
+    participantNames,
+    remoteAudioRef,
+    startVoiceCall,
+    acceptVoiceCall,
+    declineVoiceCall,
+    endVoiceCall,
+    toggleMute,
+    muteIncomingRing
+  };
+}
+
+export function VoiceCallBanner({
+  callState,
+  isGroup = false,
+  peerName,
+  incomingCallerName,
+  isMuted,
+  ringMuted = false,
+  isFullScreen = true,
+  onToggleFullScreen,
+  callSeconds,
+  activeParticipants = [],
+  participantNames = {},
+  remoteAudioRef,
+  onAccept,
+  onDecline,
+  onEnd,
+  onToggleMute,
+  onMuteIncomingRing
+}) {
+  const fmtTime = (sec) => {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  };
+
+  const participantCount = Math.max(1, activeParticipants.length);
+  const showFullScreenModal =
+    callState !== "idle" &&
+    isFullScreen &&
+    !(callState === "incoming" && ringMuted);
+
+  return _jsxs("div", {
+    children: [
+      _jsx("audio", { ref: remoteAudioRef, autoPlay: true, playsInline: true, style: { display: "none" } }),
+
+      // 1. FULL-SCREEN CALL OVERLAY (Shown when Calling, Connected, or Incoming before Mute Ring is pressed)
+      showFullScreenModal &&
+        _jsxs("div", {
+          className: "sk-fullscreen-call-overlay",
+          style: {
+            position: "fixed",
+            inset: 0,
+            zIndex: 999999,
+            background: "radial-gradient(circle at 50% 35%, #112620 0%, #070b0a 100%)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "32px 24px 40px",
+            boxSizing: "border-box",
+            color: "#f8fafc"
+          },
+          children: [
+            // Top Status Header
+            _jsxs("div", {
+              style: {
+                width: "100%",
+                maxWidth: "680px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px"
+              },
+              children: [
+                _jsxs("div", {
+                  style: { display: "flex", alignItems: "center", gap: "8px" },
+                  children: [
+                    _jsx("span", {
+                      style: {
+                        padding: "4px 10px",
+                        borderRadius: "999px",
+                        background: "rgba(16, 185, 129, 0.18)",
+                        border: "1px solid rgba(52, 211, 153, 0.4)",
+                        color: "#34d399",
+                        fontSize: "11.5px",
+                        fontWeight: 700
+                      },
+                      children: "🔒 DTLS-SRTP End-to-End Encrypted"
+                    }),
+                    isGroup &&
+                      _jsxs("span", {
+                        style: {
+                          padding: "4px 10px",
+                          borderRadius: "999px",
+                          background: "rgba(255, 255, 255, 0.08)",
+                          color: "#e2e8f0",
+                          fontSize: "11.5px",
+                          fontWeight: 700
+                        },
+                        children: [participantCount, " / ", MAX_GROUP_CALL_PARTICIPANTS, " Joined"]
+                      })
+                  ]
+                }),
+                (callState === "calling" || callState === "connected") &&
+                  _jsx("button", {
+                    type: "button",
+                    className: "ghost sm",
+                    onClick: () => onToggleFullScreen?.(false),
+                    children: "🗕 Minimize"
+                  })
+              ]
+            }),
+
+            // Center Stage: Avatar Grid / Ringing Indicator
+            _jsxs("div", {
+              style: {
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "18px",
+                textAlign: "center",
+                maxWidth: "640px",
+                width: "100%"
+              },
+              children: [
+                _jsx("div", {
+                  style: {
+                    width: "108px",
+                    height: "108px",
+                    borderRadius: "50%",
+                    background: "rgba(16, 185, 129, 0.16)",
+                    border: "3px solid #10b981",
+                    boxShadow: "0 0 0 14px rgba(16, 185, 129, 0.08), 0 0 42px rgba(16, 185, 129, 0.35)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "44px"
+                  },
+                  children: callState === "connected" ? "🎙️" : "📞"
+                }),
+                _jsxs("div", {
+                  children: [
+                    _jsx("h2", {
+                      style: { margin: "0 0 6px", fontSize: "26px", fontWeight: 800, color: "#ffffff" },
+                      children: peerName
+                    }),
+                    _jsx("div", {
+                      style: { fontSize: "15px", color: "#34d399", fontWeight: 700 },
+                      children:
+                        callState === "incoming"
+                          ? isGroup
+                            ? `Incoming Group Voice Call from ${incomingCallerName || peerName}…`
+                            : `Incoming Voice Call from ${incomingCallerName || peerName}…`
+                          : callState === "calling"
+                            ? isGroup
+                              ? "Ringing Group Members… (Max 8 participants)"
+                              : `Calling ${peerName}… (Ringing)`
+                            : `${fmtTime(callSeconds)} • Connected`
+                    })
+                  ]
+                }),
+
+                // Active Participants Grid (Up to 8 participants)
+                activeParticipants.length > 0 &&
+                  _jsx("div", {
+                    style: {
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "center",
+                      gap: "10px",
+                      marginTop: "12px"
+                    },
+                    children: activeParticipants.slice(0, MAX_GROUP_CALL_PARTICIPANTS).map((uid) =>
+                      _jsxs(
+                        "div",
+                        {
+                          style: {
+                            padding: "8px 14px",
+                            borderRadius: "12px",
+                            background: "rgba(255, 255, 255, 0.06)",
+                            border: "1px solid rgba(52, 211, 153, 0.35)",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            fontSize: "13px",
+                            fontWeight: 600
+                          },
+                          children: [
+                            _jsx("span", { style: { color: "#10b981" }, children: "●" }),
+                            _jsx("span", { children: participantNames[uid] || "Participant" })
+                          ]
+                        },
+                        uid
+                      )
+                    )
+                  })
+              ]
+            }),
+
+            // Bottom Action Controls
+            _jsxs("div", {
+              style: {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "16px",
+                flexWrap: "wrap"
+              },
+              children: [
+                callState === "incoming" ? [
+                  _jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: onMuteIncomingRing,
+                      style: {
+                        padding: "14px 24px",
+                        borderRadius: "999px",
+                        background: "rgba(255, 255, 255, 0.12)",
+                        border: "1px solid rgba(255, 255, 255, 0.25)",
+                        color: "#ffffff",
+                        fontSize: "15px",
+                        fontWeight: 700,
+                        cursor: "pointer"
+                      },
+                      children: "🔇 Mute"
+                    },
+                    "mute-ring"
+                  ),
+                  _jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: onAccept,
+                      style: {
+                        padding: "14px 28px",
+                        borderRadius: "999px",
+                        background: "#10b981",
+                        border: "none",
+                        color: "#04130d",
+                        fontSize: "15px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        boxShadow: "0 6px 20px rgba(16, 185, 129, 0.45)"
+                      },
+                      children: "🟢 Answer"
+                    },
+                    "answer-call"
+                  ),
+                  _jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: onDecline,
+                      style: {
+                        padding: "14px 26px",
+                        borderRadius: "999px",
+                        background: "#ef4444",
+                        border: "none",
+                        color: "#ffffff",
+                        fontSize: "15px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        boxShadow: "0 6px 20px rgba(239, 68, 68, 0.4)"
+                      },
+                      children: "🔴 Hang Up"
+                    },
+                    "decline-call"
+                  )
+                ] : [
+                  callState === "connected" &&
+                    _jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: onToggleMute,
+                        style: {
+                          padding: "14px 24px",
+                          borderRadius: "999px",
+                          background: isMuted ? "rgba(245, 158, 11, 0.22)" : "rgba(255, 255, 255, 0.12)",
+                          border: "1px solid rgba(255, 255, 255, 0.25)",
+                          color: "#ffffff",
+                          fontSize: "15px",
+                          fontWeight: 700,
+                          cursor: "pointer"
+                        },
+                        children: isMuted ? "🔇 Unmute Mic" : "🎙️ Mute Mic"
+                      },
+                      "toggle-mic"
+                    ),
+                  _jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => onEnd("ended"),
+                      style: {
+                        padding: "14px 28px",
+                        borderRadius: "999px",
+                        background: "#ef4444",
+                        border: "none",
+                        color: "#ffffff",
+                        fontSize: "15px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        boxShadow: "0 6px 20px rgba(239, 68, 68, 0.4)"
+                      },
+                      children: "🔴 Hang Up"
+                    },
+                    "end-call"
+                  )
+                ]
+              ]
+            })
+          ]
+        }),
+
+      // 2. COMPACT TOP BAR (Shown when Receiver pressed Mute Ring, or when Active Call is Minimized)
+      callState !== "idle" &&
+        !showFullScreenModal &&
+        _jsxs("div", {
+          className: "sk-voice-call-bar",
+          style: {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            padding: "10px 16px",
+            background: callState === "incoming" ? "rgba(16, 185, 129, 0.18)" : "var(--surface2, #161c19)",
+            borderBottom: "1px solid var(--primary, #10b981)",
+            zIndex: 25
+          },
+          children: [
+            _jsxs("div", {
+              style: { display: "flex", alignItems: "center", gap: "10px" },
+              children: [
+                _jsx("span", {
+                  style: { fontSize: "18px" },
+                  children: callState === "connected" ? "🔒📞" : "🔇📲"
+                }),
+                _jsxs("div", {
+                  children: [
+                    _jsx("div", {
+                      style: { fontWeight: 700, fontSize: "13.5px", color: "var(--text, #fff)" },
+                      children:
+                        callState === "incoming"
+                          ? `Incoming Voice Call from ${incomingCallerName || peerName} (Ring Muted)`
+                          : callState === "calling"
+                            ? `Calling ${peerName}…`
+                            : `Encrypted Voice Call • ${peerName}`
+                    }),
+                    _jsx("div", {
+                      style: { fontSize: "11.5px", color: "var(--primary, #10b981)", fontWeight: 600 },
+                      children:
+                        callState === "connected"
+                          ? `${fmtTime(callSeconds)} • ${isGroup ? `${participantCount}/${MAX_GROUP_CALL_PARTICIPANTS} Joined • ` : ""}DTLS-SRTP Encrypted`
+                          : isGroup
+                            ? `Group Voice Call (${participantCount}/${MAX_GROUP_CALL_PARTICIPANTS} Joined)`
+                            : "1-to-1 WebRTC Voice Channel"
+                    })
+                  ]
+                })
+              ]
+            }),
+            _jsxs("div", {
+              style: { display: "flex", alignItems: "center", gap: "8px" },
+              children: [
+                _jsx("button", {
+                  type: "button",
+                  className: "ghost sm",
+                  onClick: () => onToggleFullScreen?.(true),
+                  children: "⛶ Full Screen"
+                }),
+                callState === "incoming" &&
+                  _jsx("button", {
+                    type: "button",
+                    className: "sm",
+                    style: { background: "#10b981", color: "#04130d", fontWeight: 800 },
+                    onClick: onAccept,
+                    children: "🟢 Answer"
+                  }),
+                callState === "incoming" &&
+                  _jsx("button", {
+                    type: "button",
+                    className: "danger sm",
+                    onClick: onDecline,
+                    children: "🔴 Hang Up"
+                  }),
+                callState === "connected" &&
+                  _jsx("button", {
+                    type: "button",
+                    className: "ghost sm",
+                    onClick: onToggleMute,
+                    children: isMuted ? "🔇 Unmute" : "🎙️ Mute"
+                  }),
+                (callState === "calling" || callState === "connected") &&
+                  _jsx("button", {
+                    type: "button",
+                    className: "danger sm",
+                    onClick: () => onEnd("ended"),
+                    children: "🔴 Hang Up"
+                  })
+              ]
+            })
+          ]
+        })
+    ]
+  });
+}

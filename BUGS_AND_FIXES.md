@@ -1,0 +1,100 @@
+# Silent Key — Bugs Encountered and Code Fixes
+
+This document records the exact issues identified, root cause analyses, failed attempts, and permanent code resolutions across the Silent Key codebase.
+
+---
+
+## Bug 1: Application Slowness and Network Latency
+
+### Symptom
+The web application felt unresponsive, took seconds to switch views, and browser developer tools showed 100+ pending HTTP channel requests.
+
+### Root Cause
+`WEBSITE/app/firebase.js` was initialized with:
+```javascript
+firestoreDb = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
+    experimentalForceLongPolling: true, // BUG
+});
+```
+Forcing long polling caused every listener and heartbeat to open long-lived HTTP POST requests to Google servers. Because HTTP/1.1 limits concurrent connections to 6 per domain, the browser queued all subsequent network traffic.
+
+### Permanent Fix
+Changed `experimentalForceLongPolling: true` to `experimentalAutoDetectLongPolling: true` in `WEBSITE/app/firebase.js`. Firestore now uses native WebSockets.
+
+---
+
+## Bug 2: "Couldn't Load This Conversation" (`loadError: true`)
+
+### Symptom
+Clicking on any chat card or navigating directly to `/chat/:id` immediately rendered the error screen: *"Couldn't load this conversation. It might have been deleted, or there was a connection issue."*
+
+### Root Cause
+In `WEBSITE/app/pages/conversation.js`:
+```javascript
+const unsub = onSnapshot(doc(db, "conversations", id), (snap) => {
+    if (!snap.exists()) {
+        if (myUid) {
+            setLoadError(true); // BUG: Fired immediately on local cache miss!
+            setLoading(false);
+        }
+        return;
+    }
+```
+`onSnapshot` evaluates the local IndexedDB cache first. For any conversation not yet cached, `snap.exists()` was false on the very first execution tick, prematurely killing the component before `load()` could fetch or create the document.
+
+### Permanent Fix
+1. Removed `setLoadError(true)` from the `!snap.exists()` branch in `onSnapshot`.
+2. Added administrator bypass so admins inspecting user conversations are not rejected by the participant check.
+3. Removed `setLoadError(true)` from the messages snapshot error handler.
+
+---
+
+## Bug 3: Wikipedia Theme & Wallpaper Images Cannot Load
+
+### Symptom
+Searching Wikipedia in `chatwallpapermodal.js` showed *"No Wikipedia images found"* or blank cards. Preset cards referencing Wikimedia Commons rendered broken image placeholders.
+
+### Root Cause
+1. Wikimedia Commons images were hotlinked directly from `upload.wikimedia.org`, which blocks cross-origin referrers and is intercepted by Brave Shields / privacy extensions.
+2. In `chatwallpapermodal.js`, `searchWholeWikipedia` lacked an offline catalog fallback.
+
+### Permanent Fix
+1. In `CURATED_WALLPAPERS`, replaced Wikimedia Commons URLs with high-resolution Unsplash CDN links.
+2. Added `CURATED_WIKIPEDIA_THEMES` fallback in `searchWholeWikipedia` so that searches always return visual results even when the external API is unreachable.
+3. Added native `<img onError=...>` fallbacks on all gallery cards.
+
+---
+
+## Bug 4: Sponsored Ad Appears on Profile Photo Change When Disabled by Admin
+
+### Symptom
+When an administrator disabled advertisements in the Admin Panel, changing a profile photo in `avatarpage.js` still triggered the forced 5-second TwinCraft advertisement.
+
+### Root Cause
+1. `avatarpage.js` only checked a single localStorage key (`silentkey_twincraft_ad_disabled`) and did not check `silentkey_ads_disabled`.
+2. In `timedad.js` and `sidebar.js`, Firestore `getDoc` calls resulted in `permission-denied` errors when ads were disabled (because Firestore rules require `resource.data.enabled == true`). Their `catch` blocks defaulted back to displaying the default ad.
+
+### Permanent Fix
+1. In `avatarpage.js`, updated `checkIsAdActive` to check both localStorage flags. If disabled, `commitAvatarSave` is executed immediately without rendering the ad overlay.
+2. In `admin.js`, synchronized both localStorage keys upon toggle, edit, and deletion of campaigns.
+3. In `timedad.js` and `sidebar.js`, updated catch blocks to treat permission-denied as disabled.
+
+---
+
+## Bug 5: Delete Button in Advertisement Panel Inoperative
+
+### Symptom
+Clicking the "Delete" button on an advertisement row in the Admin Panel had no effect.
+
+### Root Cause
+In `WEBSITE/app/pages/admin.js`, the JSX button was rendered as:
+```javascript
+_jsx("button", { onClick: () => deleteAd(ad), children: "🗑 Delete" })
+```
+However, the function in the component was named `confirmDeleteAd(ad)`, causing a `ReferenceError: deleteAd is not defined`.
+
+### Permanent Fix
+1. Added `const deleteAd = (ad) => confirmDeleteAd(ad);`.
+2. Added a direct "Delete Campaign" button in the Edit modal.
+3. Ensured that deleting an advertisement purges the document from Firestore, clears state, sets disabled flags in localStorage, and broadcasts an update event.

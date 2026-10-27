@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link href="/favicon.ico" rel="icon" sizes="any"/>
+<link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/>
+<link href="/favicon-16.png" rel="icon" sizes="16x16" type="image/png"/>
+<link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#0b0e0d" name="theme-color"/>
+<title>404 — Endpoint Unmapped or Expired | Silent Key</title>
+<meta content="The requested Silent Key route does not exist or its ephemeral session window has elapsed. Return to the public documentation or connect via SK-ID." name="description"/>
+<meta content="noindex, follow" name="robots"/>
+<link href="https://silent-key.in/404.html" rel="canonical"/>
+<meta content="404 — Endpoint Unmapped or Expired | Silent Key" property="og:title"/>
+<meta content="The requested Silent Key route does not exist or its ephemeral session window has elapsed." property="og:description"/>
+<meta content="website" property="og:type"/>
+<meta content="https://silent-key.in/404.html" property="og:url"/>
+<meta content="Silent Key" property="og:site_name"/>
+<meta content="summary" name="twitter:card"/>
+<link href="/site.webmanifest" rel="manifest"/>
+<link href="/public-v5.10.12.min.css?v=13.5.44" rel="stylesheet"/>
+<style>
+  :root {
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  }
+  .brand-mark { background: none !important; box-shadow: none !important; overflow: visible !important; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: contain; }
+  .footer-brand { display: flex; align-items: center; gap: 10px; }
+  .footer-brand img { width: 36px; height: 36px; object-fit: contain; }
+  .err-shell {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 52px 20px 72px;
+  }
+  .err-top-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 28px;
+    align-items: stretch;
+  }
+  .err-panel {
+    background: #14171d;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 8px;
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .err-status-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #eab308;
+    background: rgba(234, 179, 8, 0.08);
+    border: 1px solid rgba(234, 179, 8, 0.28);
+    padding: 5px 10px;
+    border-radius: 4px;
+    width: fit-content;
+  }
+  .err-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #eab308;
+  }
+  .err-code-display {
+    font-family: var(--mono);
+    font-size: clamp(2.8rem, 6vw, 4.4rem);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #f4f4f5;
+    margin: 18px 0 10px;
+  }
+  .err-code-sub {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: #71717a;
+    margin-bottom: 16px;
+  }
+  .err-title {
+    font-size: clamp(1.45rem, 2.8vw, 1.95rem);
+    font-weight: 700;
+    color: #f4f4f5;
+    margin: 0 0 12px;
+    letter-spacing: -0.02em;
+  }
+  .err-lead {
+    color: #a1a1aa;
+    font-size: 0.98rem;
+    line-height: 1.65;
+    margin: 0 0 24px;
+  }
+  .err-terminal {
+    background: #080a09;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .err-terminal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: #12151b;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: #71717a;
+  }
+  .err-terminal-body {
+    padding: 18px 16px;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: #d4d4d8;
+    flex: 1;
+  }
+  .err-kv-row {
+    display: grid;
+    grid-template-columns: 118px 1fr;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+  }
+  .err-kv-row:last-child {
+    border-bottom: none;
+  }
+  .err-kv-key {
+    color: #71717a;
+    text-transform: uppercase;
+    font-size: 0.74rem;
+  }
+  .err-kv-val {
+    color: #e4e4e7;
+    word-break: break-all;
+  }
+  .err-kv-val.warn { color: #facc15; }
+  .err-kv-val.ok { color: #22c55e; }
+  .err-skid-launcher {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .err-skid-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #a1a1aa;
+    margin-bottom: 8px;
+  }
+  .err-skid-row {
+    display: flex;
+    gap: 8px;
+  }
+  .err-skid-input {
+    flex: 1;
+    background: #14171d;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: #f4f4f5;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    text-transform: uppercase;
+  }
+  .err-skid-input:focus {
+    outline: none;
+    border-color: #10b981;
+  }
+  .err-Directory {
+    margin-top: 28px;
+  }
+  .err-dir-label {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #71717a;
+    margin-bottom: 12px;
+  }
+  .err-route-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .err-route-card {
+    background: #14171d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .err-route-card:hover {
+    background: #1b1f27;
+    border-color: rgba(16, 185, 129, 0.45);
+    text-decoration: none;
+  }
+  .err-route-path {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: #34d399;
+    font-weight: 600;
+  }
+  .err-route-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f4f4f5;
+  }
+  .err-route-desc {
+    font-size: 0.8rem;
+    color: #71717a;
+    line-height: 1.4;
+  }
+  @media (max-width: 860px) {
+    .err-top-grid { grid-template-columns: 1fr; }
+    .err-route-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .err-route-grid { grid-template-columns: 1fr; }
+    .err-panel { padding: 20px; }
+  }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "@id": "https://silent-key.in/404.html#webpage",
+  "url": "https://silent-key.in/404.html",
+  "name": "404 \u2014 Endpoint Unmapped or Expired | Silent Key",
+  "description": "The requested Silent Key route does not exist or its ephemeral session window has elapsed. Return to the public documentation or connect via SK-ID.",
+  "dateModified": "2026-10-17",
+  "isPartOf": {
+    "@id": "https://silent-key.in/#website",
+    "name": "Silent Key",
+    "url": "https://silent-key.in/"
+  }
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+<div class="nav-wrap">
+<a class="brand" href="/"><span aria-hidden="true" class="brand-mark"><img alt="Silent Key Brand Mark" height="36" src="/assets/brand/silent-key-mark-160.png" width="36"/></span><span>Silent Key</span></a>
+<nav aria-label="Primary navigation" class="main-nav"><a href="/">Home</a><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/security.html">Security</a><a href="/privacy.html">Privacy</a><a href="/help.html">Help</a></nav>
+<a class="nav-cta" href="/login">Open app</a>
+</div>
+</header>
+
+<main id="main" class="err-shell">
+  <div class="err-top-grid">
+    <section class="err-panel" aria-labelledby="err-heading">
+      <div>
+        <div class="err-status-bar">
+          <span class="err-status-dot" aria-hidden="true"></span>
+          <span>SIGNAL EXPIRED // HTTP 404</span>
+        </div>
+        <div class="err-code-display">404_UNMAPPED</div>
+        <div class="err-code-sub">ERR_ROUTE_NOT_IN_MANIFEST · ZERO_RETENTION_FALLBACK</div>
+        <h1 id="err-heading" class="err-title">This route does not exist or has been purged</h1>
+        <p class="err-lead">Silent Key separates public documentation from private, end-to-end encrypted chat routes. Unknown URLs are never silently redirected into active chat rooms.</p>
+      </div>
+      <div class="hero-actions" style="margin-top: 8px;">
+        <a class="button" href="/">Return to homepage</a>
+        <a class="button secondary" href="/login">Launch web app</a>
+        <a class="button secondary" href="/help.html">Help centre</a>
+      </div>
+    </section>
+
+    <aside class="err-terminal" aria-label="Route diagnostic telemetry">
+      <div class="err-terminal-head">
+        <span>DIAGNOSTIC // ROUTE_INSPECTOR</span>
+        <span id="err-clock">UTC</span>
+      </div>
+      <div class="err-terminal-body">
+        <div class="err-kv-row">
+          <span class="err-kv-key">Request Path</span>
+          <span class="err-kv-val warn" id="err-path">/404.html</span>
+        </div>
+        <div class="err-kv-row">
+          <span class="err-kv-key">Route Status</span>
+          <span class="err-kv-val warn">UNMAPPED_OR_EXPIRED</span>
+        </div>
+        <div class="err-kv-row">
+          <span class="err-kv-key">E2EE Engine</span>
+          <span class="err-kv-val ok">ECDH P-256 + AES-256-GCM</span>
+        </div>
+        <div class="err-kv-row">
+          <span class="err-kv-key">Message TTL</span>
+          <span class="err-kv-val">7 Days (Auto-Evict)</span>
+        </div>
+
+        <form class="err-skid-launcher" id="err-skid-form">
+          <label class="err-skid-label" for="err-skid-input">Have an SK-ID? Jump straight to chat:</label>
+          <div class="err-skid-row">
+            <input id="err-skid-input" class="err-skid-input" type="text" maxlength="9" placeholder="SK-ABC123" aria-label="Enter SK-ID to connect"/>
+            <button type="submit" class="button">Connect &rarr;</button>
+          </div>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <section class="err-Directory" aria-label="Verified public routes">
+    <div class="err-dir-label">Verified Public Directory</div>
+    <div class="err-route-grid">
+      <a class="err-route-card" href="/">
+        <span class="err-route-path">/</span>
+        <span class="err-route-name">Public Overview</span>
+        <span class="err-route-desc">Platform architecture, SK-ID discovery, and E2EE summary.</span>
+      </a>
+      <a class="err-route-card" href="/login">
+        <span class="err-route-path">/login</span>
+        <span class="err-route-name">Open Web App</span>
+        <span class="err-route-desc">Sign in with Google and access your encrypted chats.</span>
+      </a>
+      <a class="err-route-card" href="/features.html">
+        <span class="err-route-path">/features.html</span>
+        <span class="err-route-name">Features</span>
+        <span class="err-route-desc">E2EE, custom stickers, voice notes, and 7-day retention.</span>
+      </a>
+      <a class="err-route-card" href="/security.html">
+        <span class="err-route-path">/security.html</span>
+        <span class="err-route-name">Security Model</span>
+        <span class="err-route-desc">ECDH P-256 key exchange, SHA-256 fingerprints, and rules.</span>
+      </a>
+      <a class="err-route-card" href="/how-it-works.html">
+        <span class="err-route-path">/how-it-works.html</span>
+        <span class="err-route-name">How It Works</span>
+        <span class="err-route-desc">End-to-end message lifecycle from creation to cleanup.</span>
+      </a>
+      <a class="err-route-card" href="/privacy.html">
+        <span class="err-route-path">/privacy.html</span>
+        <span class="err-route-name">Privacy Policy</span>
+        <span class="err-route-desc">Data minimization, E2EE disclosures, and user rights.</span>
+      </a>
+      <a class="err-route-card" href="/guides.html">
+        <span class="err-route-path">/guides.html</span>
+        <span class="err-route-name">Technical Guides</span>
+        <span class="err-route-desc">Deep dives on metadata, notifications, and SK-ID safety.</span>
+      </a>
+      <a class="err-route-card" href="/contact.html">
+        <span class="err-route-path">/contact.html</span>
+        <span class="err-route-name">Support &amp; Contact</span>
+        <span class="err-route-desc">Report broken links, security issues, or account requests.</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer"><div class="footer-wrap">
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
+<div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
+<div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
+</div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer>
+
+<script>
+(function() {
+  try {
+    var pathEl = document.getElementById("err-path");
+    if (pathEl && window.location && window.location.pathname) {
+      pathEl.textContent = window.location.pathname + (window.location.search || "");
+    }
+    var clockEl = document.getElementById("err-clock");
+    if (clockEl) {
+      clockEl.textContent = new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
+    }
+    var form = document.getElementById("err-skid-form");
+    var input = document.getElementById("err-skid-input");
+    if (form && input) {
+      form.addEventListener("submit", function(e) {
+        e.preventDefault();
+        var raw = (input.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (raw.startsWith("SK")) raw = raw.slice(2);
+        if (raw.length === 6) {
+          var skid = "SK-" + raw;
+          try {
+            localStorage.setItem("silentkey_pending_connect", skid);
+            sessionStorage.setItem("silentkey_pending_connect", skid);
+          } catch (err) {}
+          window.location.href = "/login?connect=" + encodeURIComponent(skid);
+        } else {
+          window.location.href = "/login";
+        }
+      });
+    }
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
