@@ -1,291 +1,245 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
-<meta name="referrer" content="strict-origin-when-cross-origin" /><link href="/favicon.ico" rel="icon" sizes="any"/><link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/><link href="/favicon-16.png" rel="icon" sizes="16x16" type="image/png"/><link href="/apple-touch-icon.png" rel="apple-touch-icon"/>
-<meta charset="utf-8"/>
-<meta content="width=device-width, initial-scale=1" name="viewport"/>
-<meta content="#0b0e0d" name="theme-color"/>
-<title>Silent Key — Private Chat App & Temporary Messaging</title>
-<meta content="Silent Key is a private chat app and messaging service. Use an anonymous SK-ID for user discovery with no phone number needed. Choose a nickname to begin." name="description"/>
-<meta content="index, follow" name="robots"/>
-<link href="https://silent-key.in/" rel="canonical"/>
-<meta content="Silent Key — Private Chat App & Temporary Messaging" property="og:title"/>
-<meta content="Silent Key is a private chat app and messaging service. Use an anonymous SK-ID for user discovery with no phone number needed. Choose a nickname to begin." property="og:description"/>
-<meta content="website" property="og:type"/>
-<meta content="https://silent-key.in/" property="og:url"/>
-<meta content="Silent Key" property="og:site_name"/>
-<meta content="summary_large_image" name="twitter:card"/>
-<link href="/site.webmanifest" rel="manifest"/>
-<style data-critical="home">:root{color-scheme:dark;--bg:#0b0e0d;--bg-soft:#111614;--surface:#161c19;--surface-2:#1c2420;--surface-hover:#232d28;--text:#f4f4f5;--muted:#a1a1aa;--subtle:#71717a;--line:rgba(255,255,255,0.08);--line-focus:rgba(255,255,255,0.16);--accent:#10b981;--accent-hover:#059669;--accent-dim:rgba(16,185,129,0.14);--success:#22c55e;--warning:#eab308;--danger:#ef4444;--shadow:0 1px 3px rgba(0,0,0,0.35);--shadow-md:0 4px 16px rgba(0,0,0,0.45);--radius:8px;--radius-sm:6px;--radius-lg:12px}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background-color:var(--bg);color:var(--text);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}a{color:#34d399;text-decoration:none;transition:color 0.15s ease}a:hover{color:#6ee7b7;text-decoration:underline}.skip-link{position:absolute;left:-9999px;top:8px}.skip-link:focus{left:8px;z-index:100;background:#ffffff;color:#0f1115;padding:10px 14px;border-radius:var(--radius-sm);font-weight:600}.site-header{position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line);background:rgba(11,14,13,0.94);backdrop-filter:none}.nav-wrap{max-width:1140px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:24px}.brand{display:inline-flex;align-items:center;gap:10px;color:var(--text);font-weight:700;font-size:1.05rem;letter-spacing:-0.01em}.brand:hover{text-decoration:none;color:#ffffff}.brand-mark{width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:var(--radius-sm);background:transparent;box-shadow:none;overflow:visible}.brand-mark img{width:100%;height:100%;object-fit:contain}.main-nav{display:flex;gap:20px;align-items:center;margin-left:auto;font-size:0.92rem}.main-nav a{color:var(--muted);font-weight:500}.main-nav a[aria-current="page"],.main-nav a:hover{color:var(--text);text-decoration:none}.nav-cta,.button{display:inline-flex;justify-content:center;align-items:center;gap:8px;border:1px solid rgba(255,255,255,0.12);border-radius:var(--radius-sm);padding:9px 16px;font:inherit;font-size:0.92rem;font-weight:600;cursor:pointer;color:#ffffff;background:var(--accent);box-shadow:var(--shadow);transition:background 0.15s ease,border-color 0.15s ease}.nav-cta:hover,.button:hover{color:#ffffff;background:var(--accent-hover);text-decoration:none}.button.secondary{background:var(--surface);color:var(--text);box-shadow:none;border:1px solid var(--line)}.button.secondary:hover{background:var(--surface-hover);border-color:var(--line-focus)}.hero{max-width:1140px;margin:auto;padding:64px 20px 48px;display:grid;grid-template-columns:1.25fr 0.75fr;gap:40px;align-items:center}.eyebrow{display:inline-flex;border:1px solid rgba(16,185,129,0.25);background:var(--accent-dim);color:#34d399;border-radius:4px;padding:4px 10px;font-size:0.78rem;font-weight:600;letter-spacing:0.04em;text-transform:uppercase}h1{margin:16px 0;max-width:860px;font-size:clamp(2.1rem,4.5vw,3.2rem);line-height:1.15;font-weight:700;letter-spacing:-0.025em;color:var(--text)}.hero p{max-width:720px;color:var(--muted);font-size:1.05rem;line-height:1.6}.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.hero-card{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-lg);padding:26px;box-shadow:var(--shadow)}.hero-card h2{margin-top:0;font-size:1.35rem;font-weight:600;letter-spacing:-0.015em}.hero-list{margin:0;padding-left:20px;color:var(--muted)}.hero-list li{margin-bottom:8px}.hero-brand-logo{display:block;width:min(240px,60vw);height:auto;margin:0 0 16px;filter:none}.section{max-width:1140px;margin:auto;padding:48px 20px}.section.narrow{max-width:840px}.section-head{max-width:780px;margin-bottom:28px}.section h2{margin:0 0 10px;font-size:clamp(1.5rem,3.2vw,2.1rem);font-weight:600;letter-spacing:-0.02em;color:var(--text)}.section h3{margin:0 0 8px;font-size:1.15rem;font-weight:600;color:var(--text)}.section p,.section li{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}.card-icon{font-size:1.5rem;margin-bottom:12px}.callout{border-left:3px solid var(--accent);background:rgba(16,185,129,0.06);border-radius:var(--radius-sm);padding:16px 18px;color:var(--muted)}.callout.warning{border-left-color:var(--warning);background:rgba(234,179,8,0.06)}.callout strong{color:var(--text)}.steps{counter-reset:step;display:grid;gap:14px}.step{position:relative;padding:20px 20px 20px 64px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}.step::before{counter-increment:step;content:counter(step);position:absolute;left:20px;top:20px;width:28px;height:28px;display:grid;place-items:center;border-radius:var(--radius-xs);background:var(--accent-dim);color:#34d399;font-weight:700;font-size:0.88rem;border:1px solid rgba(16,185,129,0.2)}.faq details{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius-sm);padding:16px 18px;margin-bottom:10px}.faq summary{cursor:pointer;font-weight:600;color:var(--text)}.faq details p{margin-top:10px;margin-bottom:0;color:var(--muted)}.page-hero{max-width:960px;margin:auto;padding:56px 20px 20px}.page-hero h1{font-size:clamp(2rem,4vw,3rem);font-weight:700;letter-spacing:-0.025em;margin-bottom:12px}.meta-note{color:var(--subtle);font-size:0.9rem}.prose{max-width:840px;margin:auto;padding:24px 20px 64px;color:var(--muted);font-size:0.98rem;line-height:1.68}.prose h2{margin-top:36px;margin-bottom:12px;font-size:1.55rem;font-weight:600;letter-spacing:-0.015em;color:var(--text)}.prose h3{margin-top:24px;margin-bottom:8px;font-size:1.2rem;font-weight:600;color:var(--text)}.prose p,.prose li{color:var(--muted)}.prose strong{color:var(--text)}.prose table{width:100%;border-collapse:collapse;margin:20px 0}.prose th,.prose td{text-align:left;vertical-align:top;padding:12px 14px;border:1px solid var(--line)}.prose th{background:var(--surface);color:var(--text);font-weight:600}.prose td{background:var(--bg-soft)}.article-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--subtle);font-size:0.88rem;margin:12px 0 0}.article-meta span{display:inline-flex;align-items:center;gap:6px}.article-lead{font-size:1.05rem;color:#e4e4e7 !important;line-height:1.6}.article-toc{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:18px 20px;margin:24px 0}.article-toc strong{display:block;margin-bottom:8px;font-weight:600;color:var(--text)}.article-toc ul{margin:0;padding-left:20px}.related-guides{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.guide-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}.guide-card .button{margin-top:auto;align-self:flex-start}.guide-kicker{font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:#34d399;font-weight:700;margin-bottom:6px}.contact-form{display:grid;gap:14px}.contact-form label{font-weight:600;font-size:0.9rem;color:var(--text)}.contact-form input,.contact-form select,.contact-form textarea{width:100%;margin-top:6px;padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg-soft);color:var(--text);font:inherit;font-size:0.95rem;transition:border-color 0.15s ease}.contact-form input:focus,.contact-form select:focus,.contact-form textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-dim)}.contact-form textarea{min-height:140px;resize:vertical}.site-footer{border-top:1px solid var(--line);background:#080a09}.footer-wrap{max-width:1140px;margin:auto;padding:36px 20px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}.footer-brand{display:flex;align-items:center;gap:10px}.footer-brand img{width:36px;height:36px;object-fit:contain}.footer-logo-copy{display:flex;gap:12px;align-items:flex-start}.footer-logo-copy img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}.footer-links{display:grid;gap:8px}.footer-title{font-weight:700;font-size:0.9rem;color:var(--text);margin-bottom:8px}.footer-copy{max-width:420px;color:var(--muted);font-size:0.9rem;line-height:1.5}.copyright{max-width:1140px;margin:auto;padding:0 20px 24px;color:var(--subtle);font-size:0.85rem}.auth-brand-note{font-size:0.82rem;color:var(--muted)}:where(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media (max-width:900px){.main-nav{display:none}.nav-cta{margin-left:auto}.hero{grid-template-columns:1fr;padding-top:48px}.grid,.grid.two{grid-template-columns:1fr}.footer-wrap{grid-template-columns:1fr}}@media (max-width:520px){.nav-wrap{padding:11px 16px}.nav-cta{padding:8px 12px;font-size:0.86rem}.hero,.section,.page-hero,.prose{padding-left:16px;padding-right:16px}h1{font-size:2.2rem}.hero-card,.card{padding:18px}.footer-brand img{width:32px;height:32px}.hero-brand-logo{width:200px}}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important}}.twincraft-ad-wrapper{max-width:1140px;margin:36px auto;padding:0 20px;}.twincraft-ad-slot{position:relative;border-radius:var(--radius-lg,12px);background:var(--surface,#1b1f26);border:1px solid var(--line,rgba(255,255,255,0.08));overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.35);transition:border-color 0.2s ease,transform 0.2s ease;}.twincraft-ad-slot:hover{border-color:rgba(16,185,129,0.35);transform:translateY(-1px);}.twincraft-ad-link{display:block;text-decoration:none;color:inherit;cursor:pointer;position:relative;}.twincraft-ad-link:focus-visible{outline:2px solid #10b981;outline-offset:3px;border-radius:var(--radius-lg,12px);}.twincraft-ad-header{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:rgba(11,14,13,0.88);border-bottom:1px solid var(--line,rgba(255,255,255,0.08));font-size:0.8rem;color:var(--muted,#a1a1aa);}.twincraft-ad-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);border-radius:4px;padding:3px 8px;font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;}.twincraft-ad-badge::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#10b981;}.twincraft-ad-advertiser{font-size:0.78rem;font-weight:500;color:#94a3b8;}.twincraft-ad-counter{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:0.74rem;color:var(--subtle,#71717a);}.twincraft-ad-body{display:grid;grid-template-columns:1.15fr 0.85fr;align-items:stretch;background:#0f1412;min-height:250px;}.twincraft-ad-media-container{position:relative;width:100%;aspect-ratio:16 / 9;background:#090b0e;overflow:hidden;display:flex;align-items:center;justify-content:center;}.twincraft-ad-image{width:100%;height:100%;object-fit:cover;display:block;transition:opacity 0.22s cubic-bezier(0.4,0,0.2,1);will-change:opacity;}.twincraft-ad-details{padding:24px;display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--surface,#1b1f26);}.twincraft-ad-kicker{font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#34d399;}.twincraft-ad-title{margin:0;font-size:1.3rem;font-weight:700;line-height:1.3;color:#ffffff;letter-spacing:-0.015em;}.twincraft-ad-desc{margin:0;font-size:0.92rem;line-height:1.55;color:var(--muted,#a1a1aa);}.twincraft-ad-footer-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);}.twincraft-ad-url{font-size:0.78rem;color:var(--subtle,#71717a);}.twincraft-ad-cta{display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;font-weight:600;color:#34d399;transition:color 0.15s ease;}.twincraft-ad-link:hover .twincraft-ad-cta{color:#6ee7b7;text-decoration:underline;}@media (max-width:860px){.twincraft-ad-body{grid-template-columns:1fr;}.twincraft-ad-details{padding:18px 20px;}.twincraft-ad-title{font-size:1.15rem;}}@media (max-width:540px){.twincraft-ad-wrapper{margin:20px auto;padding:0 14px;}.twincraft-ad-header{padding:8px 12px;}.twincraft-ad-details{padding:14px 16px;gap:8px;}.twincraft-ad-title{font-size:1.05rem;}.twincraft-ad-desc{font-size:0.86rem;}}@media (prefers-reduced-motion:reduce){.twincraft-ad-slot,.twincraft-ad-image,.twincraft-ad-cta{transition:none !important;transform:none !important;}}.section-head-sponsored{margin-bottom:16px;}.eyebrow-sponsored{border-color:rgba(16,185,129,0.28) !important;background:rgba(16,185,129,0.1) !important;color:#34d399 !important;}.footer-social-wrap{margin-top:16px;display:flex;gap:14px;align-items:center;}.footer-social-label{font-size:12px;color:var(--subtle);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}.footer-social-link{color:var(--muted);font-size:14px;transition:color 0.15s ease;}.footer-social-link:hover{color:var(--accent);text-decoration:underline;}
-/* v13.0.0 Exclusive 23-Degree Background Watermark (No Blur, Clear Foreground Text) */
-body {
-  position: relative;
-}
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27380%27%20height%3D%27190%27%20viewBox%3D%270%200%20380%20190%27%3E%0A%20%20%3Cg%20transform%3D%27rotate%28-23%20190%2095%29%27%3E%0A%20%20%20%20%3Ctext%20x%3D%27190%27%20y%3D%2788%27%20fill%3D%27rgba%2816%2C%20185%2C%20129%2C%200.085%29%27%20font-family%3D%27Inter%2C%20system-ui%2C%20-apple-system%2C%20sans-serif%27%20font-size%3D%2721%27%20font-weight%3D%27900%27%20letter-spacing%3D%273%27%20text-anchor%3D%27middle%27%3ESILENT%20KEY%20%E2%80%A2%20v13.0.0%3C/text%3E%0A%20%20%20%20%3Ctext%20x%3D%27190%27%20y%3D%27118%27%20fill%3D%27rgba%28255%2C%20255%2C%20255%2C%200.045%29%27%20font-family%3D%27ui-monospace%2C%20SFMono-Regular%2C%20Menlo%2C%20Consolas%2C%20monospace%27%20font-size%3D%2711%27%20font-weight%3D%27700%27%20letter-spacing%3D%272%27%20text-anchor%3D%27middle%27%3EENCRYPTED%20%E2%80%A2%20v13.0.0%20%E2%80%A2%20VERIFIED%3C/text%3E%0A%20%20%3C/g%3E%0A%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 380px 190px;
-  backdrop-filter: none !important;
-  filter: none !important;
-}
-.site-header {
-  backdrop-filter: none !important;
-  background: #0b0e0d !important;
-  position: sticky;
-  z-index: 20;
-}
-main, header, footer, .hero, .section, .page-hero, .prose, .twincraft-ad-wrapper {
-  position: relative;
-  z-index: 1;
-}
-</style>
-
-<meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" name="twitter:image"/>
-<style data-brand="v5.10.12">
-.brand-mark{background:none!important;box-shadow:none!important;overflow:visible!important}.brand-mark img{width:100%;height:100%;object-fit:contain}.footer-brand{display:flex;align-items:center;gap:10px}.footer-brand img{width:36px;height:36px;object-fit:contain}.hero-brand-logo{display:block;width:min(240px,60vw);height:auto;margin:0 0 16px;filter:none}.article-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--subtle);font-size:.88rem;margin:12px 0 0}.article-meta span{display:inline-flex;align-items:center;gap:6px}.article-lead{font-size:1.05rem;color:#e4e4e7!important}.article-toc{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:18px 20px;margin:24px 0}.article-toc strong{display:block;margin-bottom:8px;font-weight:600;color:var(--text)}.article-toc ul{margin:0;padding-left:20px}.related-guides{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.guide-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}.guide-card .button{margin-top:auto;align-self:flex-start}.guide-kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#34d399;font-weight:700}.footer-logo-copy{display:flex;gap:12px;align-items:flex-start}.footer-logo-copy img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}.auth-brand-note{font-size:.82rem;color:var(--muted)}
-@media(max-width:520px){.footer-brand img{width:32px;height:32px}.hero-brand-logo{width:200px}}
-.section-head-sponsored{margin-bottom:16px;}.eyebrow-sponsored{border-color:rgba(16,185,129,0.28) !important;background:rgba(16,185,129,0.1) !important;color:#34d399 !important;}.footer-social-wrap{margin-top:16px;display:flex;gap:14px;align-items:center;}.footer-social-label{font-size:12px;color:var(--subtle);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;}.footer-social-link{color:var(--muted);font-size:14px;transition:color 0.15s ease;}.footer-social-link:hover{color:var(--accent);text-decoration:underline;}</style>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "https://silent-key.in/#website",
-      "url": "https://silent-key.in/",
-      "name": "Silent Key",
-      "alternateName": "SilentKey",
-      "description": "Private, temporary web messaging and ephemeral chat without phone numbers.",
-      "publisher": {
-        "@id": "https://silent-key.in/#organization"
-      }
-    },
-    {
-      "@type": "Organization",
-      "@id": "https://silent-key.in/#organization",
-      "name": "Silent Key",
-      "alternateName": "SilentKey Messaging",
-      "url": "https://silent-key.in/",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://silent-key.in/assets/brand/silent-key-social.jpg"
-      },
-      "sameAs": [
-        "https://x.com/silentkeyapp",
-        "https://facebook.com/silentkeyapp",
-        "https://instagram.com/silentkeyapp",
-        "https://linkedin.com/company/silentkeyapp",
-        "https://youtube.com/@silentkeyapp",
-        "https://github.com/silentkeyapp"
-      ]
-    },
-    {
-      "@type": "WebApplication",
-      "@id": "https://silent-key.in/#webapp",
-      "name": "Silent Key",
-      "url": "https://silent-key.in/",
-      "applicationCategory": "CommunicationApplication",
-      "operatingSystem": "All (Web, Android, iOS)",
-      "description": "Privacy-first, ephemeral web messaging application featuring client-side encryption, auto-expiring temporary messages, and anonymous SK-IDs with no phone numbers required.",
-      "browserRequirements": "Requires JavaScript. Requires HTML5.",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      }
-    },
-    {
-      "@type": "FAQPage",
-      "@id": "https://silent-key.in/#faq",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "How does temporary messaging work on Silent Key?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Every message sent on Silent Key is assigned a 7-day expiration timestamp. Messages automatically expire and are defensively hidden in the interface once read or when their retention period lapses."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Do I need to share my phone number to use Silent Key?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. Silent Key does not require or publish phone numbers. Users are discovered and connected strictly through anonymous SK-IDs (e.g., SK-XXXXXX) or private invite links."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is my Google email address visible to people I chat with?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "No. Google Sign-In is used solely for secure account authentication and bot prevention. Your email address is strictly private and is never shown to other chat participants."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Can I install Silent Key on my mobile device?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Yes. Silent Key is an installable Progressive Web App (PWA). You can tap 'Add to Home Screen' in Chrome on Android or Safari on iOS to install it as a native-like mobile app."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How do I choose a nickname on Silent Key?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "When you sign in, you choose a nickname between 3 and 25 characters. The app assigns you a unique SK-ID for user discovery while keeping your personal identity private."
-          }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a1020">
+    <meta name="description" content="Silent Key is temporarily unavailable while we make a few improvements. Please check back soon.">
+    <title>Silent Key — Back Soon</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #0a1020;
+            color: #f3f5fb;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
-      ]
-    }
-  ]
-}
-</script>
-<script>
-(function(){
-  try {
-    var s = window.location.search || "";
-    var h = window.location.hash || "";
-    var p = new URLSearchParams(s);
-    var c = p.get("connect") || p.get("to") || "";
-    if (!c && h) {
-      var hp = new URLSearchParams(h.replace(/^#\??/, ""));
-      c = hp.get("connect") || hp.get("to") || (h.match(/SK-[A-Za-z0-9]{6}/i) || [])[0] || "";
-    }
-    if (c) {
-      c = c.trim().toUpperCase();
-      if (!c.startsWith("SK-")) c = "SK-" + c.replace(/^SK/i, "").replace(/^-+/, "");
-      localStorage.setItem("silentkey_pending_connect", c);
-      sessionStorage.setItem("silentkey_pending_connect", c);
-    }
-  } catch (e) {}
-})();
-</script>
-<meta name="google-adsense-account" content="ca-pub-2926024962743772">
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2926024962743772"
-     crossorigin="anonymous"></script>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-width: 0;
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            place-items: center;
+            overflow: hidden;
+            background:
+                radial-gradient(ellipse at 50% 40%, rgba(35, 73, 127, 0.2), transparent 42%),
+                #0a1020;
+        }
+
+        body::before,
+        body::after {
+            position: fixed;
+            z-index: -1;
+            width: 30rem;
+            aspect-ratio: 1;
+            border: 1px solid rgba(164, 190, 231, 0.08);
+            border-radius: 50%;
+            content: "";
+            pointer-events: none;
+        }
+
+        body::before {
+            top: -19rem;
+            left: -12rem;
+            box-shadow: 0 0 0 3rem rgba(164, 190, 231, 0.018), 0 0 0 6rem rgba(164, 190, 231, 0.014);
+        }
+
+        body::after {
+            right: -17rem;
+            bottom: -23rem;
+            width: 40rem;
+            box-shadow: 0 0 0 3rem rgba(164, 190, 231, 0.018), 0 0 0 6rem rgba(164, 190, 231, 0.014);
+        }
+
+        .page {
+            width: min(calc(100vw - 40px), 720px);
+            min-width: 0;
+            padding: 48px 0;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 11px;
+            margin-bottom: 30px;
+            color: #dce5f6;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+        }
+
+        .brand-mark {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            place-items: center;
+            border: 1px solid rgba(163, 190, 231, 0.2);
+            border-radius: 10px;
+            background: linear-gradient(145deg, rgba(101, 144, 208, 0.2), rgba(101, 144, 208, 0.04));
+            color: #a9c8ff;
+        }
+
+        .card {
+            position: relative;
+            overflow: hidden;
+            padding: clamp(36px, 8vw, 68px) clamp(24px, 8vw, 72px) 42px;
+            border: 1px solid rgba(172, 190, 220, 0.14);
+            border-radius: 28px;
+            background: linear-gradient(145deg, rgba(23, 33, 54, 0.96), rgba(15, 23, 40, 0.96));
+            box-shadow: 0 32px 100px rgba(0, 0, 0, 0.42), inset 0 1px rgba(255, 255, 255, 0.04);
+            text-align: center;
+        }
+
+        .card::before {
+            position: absolute;
+            top: 0;
+            left: 18%;
+            width: 64%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(151, 190, 255, 0.65), transparent);
+            content: "";
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 12px;
+            border: 1px solid rgba(246, 190, 109, 0.2);
+            border-radius: 999px;
+            background: rgba(246, 190, 109, 0.07);
+            color: #f0c98e;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.13em;
+            text-transform: uppercase;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #eab96f;
+            box-shadow: 0 0 12px rgba(234, 185, 111, 0.6);
+        }
+
+        .illustration {
+            display: grid;
+            width: 112px;
+            height: 112px;
+            margin: 34px auto 28px;
+            place-items: center;
+            border: 1px solid rgba(145, 177, 225, 0.18);
+            border-radius: 32px;
+            background: radial-gradient(circle at 50% 32%, rgba(96, 142, 212, 0.2), rgba(63, 94, 146, 0.06) 72%);
+            color: #b7d1ff;
+            box-shadow: 0 12px 40px rgba(4, 9, 20, 0.25), inset 0 1px rgba(255, 255, 255, 0.05);
+        }
+
+        h1 {
+            max-width: 540px;
+            margin: 0 auto;
+            font-size: clamp(2.2rem, 7vw, 3.65rem);
+            font-weight: 600;
+            letter-spacing: -0.065em;
+            line-height: 1.08;
+        }
+
+        .description {
+            max-width: 430px;
+            margin: 20px auto 0;
+            color: #a3aec2;
+            font-size: clamp(0.95rem, 2.5vw, 1.05rem);
+            line-height: 1.75;
+        }
+
+        .divider {
+            width: 100%;
+            height: 1px;
+            margin: 34px 0 22px;
+            background: linear-gradient(90deg, transparent, rgba(171, 190, 220, 0.16), transparent);
+        }
+
+        .patience {
+            margin: 0;
+            color: #77849b;
+            font-size: 0.83rem;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 480px) {
+            .page {
+                width: min(calc(100vw - 28px), 720px);
+                padding: 28px 0;
+            }
+
+            .brand {
+                margin-bottom: 22px;
+            }
+
+            .card {
+                border-radius: 22px;
+            }
+
+            .illustration {
+                width: 94px;
+                height: 94px;
+                margin: 28px auto 24px;
+                border-radius: 27px;
+            }
+
+            .status {
+                gap: 7px;
+                padding: 7px 10px;
+                font-size: 0.6rem;
+                letter-spacing: 0.08em;
+            }
+        }
+    </style>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header">
-<div class="nav-wrap">
-<a class="brand" href="/"><span aria-hidden="true" class="brand-mark"><img alt="Silent Key Brand Mark" height="36" src="/assets/brand/silent-key-mark-160.png" width="36"/></span><span>Silent Key</span></a>
-<nav aria-label="Primary navigation" class="main-nav"><a aria-current="page" href="/">Home</a><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/security.html">Security</a><a href="/safety.html">Safety</a><a href="/help.html">Help</a></nav>
-<a class="nav-cta" href="/login">Open app</a>
-</div>
-</header>
-<main id="main">
-<section class="hero">
-<div><img alt="Silent Key" class="hero-brand-logo" fetchpriority="high" height="480" src="/assets/brand/silent-key-logo-web.png" width="720"/>
-<span class="eyebrow">Private by design, honest about limits</span>
-<h1>Private Temporary Messaging and Ephemeral Chat App Without Phone Numbers</h1>
-<p>Silent Key is a browser-based messaging app for people who want a simple identity layer, temporary message retention and direct controls for blocking and reporting. Sign in with Google, choose a nickname, receive an SK-ID and share that identifier only with people you trust.</p>
-<div class="hero-actions"><a class="button" href="/login">Continue with Google</a><a class="button secondary" href="/how-it-works.html">Read how it works</a></div>
-</div>
-<aside aria-label="Important service facts" class="hero-card">
-<h2>What Silent Key does</h2>
-<ul class="hero-list"><li>Uses a unique SK-ID for user discovery.</li><li>Stores chats in Firebase Firestore.</li><li>Assigns a seven-day expiry timestamp to new messages.</li><li>Keeps conversation connections even when all messages are removed.</li><li>Supports blocking, reporting and admin moderation.</li><li>Protects chats with client-side End-to-End Encryption (ECDH P-256 + AES-256-GCM) and verifiable SHA-256 safety fingerprints.</li></ul>
-</aside>
-</section>
-<section class="section">
-<div class="section-head"><span class="eyebrow">Core design</span><h2>Private Chat App &amp; Ephemeral Messaging Service</h2><p>Privacy claims become useless when they are vague. Silent Key explains what is hidden from other users, what the service stores and where moderation still applies.</p></div>
-<div class="grid">
-<article class="card"><div class="card-icon">🪪</div><h3>SK-ID discovery</h3><p>Other users search for your SK-ID rather than browsing a public directory of phone numbers. Your Google email is used for authentication and account administration, not as the public chat identifier.</p></article>
-<article class="card"><div class="card-icon">⏳</div><h3>Temporary messages</h3><p>New messages receive a seven-day expiry timestamp. Expired messages are hidden defensively in the interface and can be deleted from Firestore through the maintenance process.</p></article>
-<article class="card"><div class="card-icon">🛡️</div><h3>User controls</h3><p>Participants can block unwanted one-to-one communication, report messages or users, and remove conversations from their own list without pretending the server never held the data.</p></article>
-</div>
-</section>
-<section class="section">
-<div class="section-head"><span class="eyebrow">No theatrical security language</span><h2>What “private” means here</h2></div>
-<div class="grid two">
-<article class="card"><h3>Private from ordinary user discovery</h3><p>Silent Key does not require users to expose a phone number to begin a chat. A nickname and SK-ID are the visible identity elements used inside the service. A person still needs your SK-ID, or an existing connection, to find you.</p><p>This is an identity and discoverability choice. It is not a promise that every piece of account data is invisible to the service operator.</p></article>
-<article class="card"><h3>Client-Side End-to-End Encrypted (E2EE)</h3><p>Direct messages are encrypted in your browser using <strong>ECDH NIST P-256 key agreement, HKDF-SHA256, and AES-256-GCM</strong> before reaching Firestore. Participants can verify their 64-character SHA-256 safety fingerprint via the in-chat <strong>🔒 E2EE</strong> badge and export portable key backups in Settings.</p><p>Administrators do not have a conversation viewer; moderation only reviews the last 5 non-deleted messages attached when a participant explicitly submits an abuse report.</p></article>
-</div>
-</section>
-<section class="section narrow">
-<div class="callout warning"><strong>Temporary does not mean instantly erased.</strong> Message expiry and cleanup are separate events. A message may stop appearing after its expiry time before server cleanup removes it. Recipients may also copy, photograph or otherwise preserve content before deletion.</div>
-</section>
-<section class="section">
-<div class="section-head"><span class="eyebrow">Before opening the app</span><h2>Know the workflow</h2></div>
-<div class="steps">
-<div class="step"><h3>Authenticate with Google</h3><p>Google Sign-In verifies the account. Silent Key does not create or store a separate password.</p></div>
-<div class="step"><h3>Choose a nickname and create your profile</h3><p>Choose a nickname between three and twenty-five characters. The app generates a unique SK-ID and stores the profile in Firestore.</p></div>
-<div class="step"><h3>Share the SK-ID carefully</h3><p>An SK-ID lets another user search for you. Treat it like a contact identifier, not like a secret authentication key.</p></div>
-<div class="step"><h3>Use controls when needed</h3><p>Block unwanted contacts, report abuse and avoid sharing sensitive material that would cause harm if copied.</p></div>
-</div>
-</section>
-<section class="section narrow"><div class="callout"><strong>Ready to use Silent Key?</strong> The private application is separated from this public information site. Ads are not loaded on sign-in, setup, chat, settings, profile or admin routes. <a href="/login">Open the app</a>.</div></section>
-<section class="section"><div class="section-head"><span class="eyebrow">Suitable uses</span><h2>Designed for ordinary conversations, not impossible promises</h2></div><div class="grid two"><article class="card"><h3>Reasonable use cases</h3><p>Silent Key can suit small groups, classmates, friends or project contacts who want browser-based chat without making a phone number the visible contact field. It is useful when temporary history, simple user discovery and moderation are more important than permanent archives or advanced media features.</p></article><article class="card"><h3>When to choose another service</h3><p>Choose a different tool for emergency communication, regulated records, medical or financial secrets, legal evidence, guaranteed delivery, long-term business archives or life-critical emergency alerts. Always verify your contact’s E2EE safety fingerprint for sensitive conversations.</p></article></div></section><section class="section" aria-label="Sponsored advertisement">
-<div class="section-head" class="section-head-sponsored"><span class="eyebrow" class="eyebrow eyebrow-sponsored">Sponsored Partner</span><h2>Workspace &amp; Creator Essentials</h2><p>Discover minimalist mechanical keyboards, artisan keycaps, and ergonomic desk accessories from our partner TwinCraft.</p></div>
-<div class="twincraft-ad-slot" data-twincraft-ad>
-<a class="twincraft-ad-link" href="https://twincraft.netlify.app/" target="_blank" rel="noopener noreferrer sponsored" aria-label="Sponsored advertisement by TwinCraft: Custom Keyboards and Minimalist Workspace Gear">
-<div class="twincraft-ad-header">
-<span class="twincraft-ad-badge">Sponsored</span>
-<span class="twincraft-ad-advertiser">TwinCraft &bull; Partner Feature</span>
-<span class="twincraft-ad-counter" aria-live="polite" aria-atomic="true">45s Video</span>
-</div>
-<div class="twincraft-ad-body">
-<div class="twincraft-ad-media-container">
-<video class="twincraft-ad-image twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=13.0.0" poster="/assets/advertisements/twincraft/twincraft_banner.jpg?v=8.9.0" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
-</div>
-<div class="twincraft-ad-details">
-<div class="twincraft-ad-kicker">Master Workspace Collection</div>
-<h3 class="twincraft-ad-title">TwinCraft Studio</h3>
-<p class="twincraft-ad-desc">Minimalist Custom Keyboards &amp; Artisan Creator Gear</p>
-<div class="twincraft-ad-footer-bar">
-<span class="twincraft-ad-url">twincraft.netlify.app</span>
-<span class="twincraft-ad-cta">Explore Collection &rarr;</span>
-</div>
-</div>
-</div>
-</a>
-</div>
-</section>
-<section class="section" id="guides-preview"><div class="section-head"><span class="eyebrow">Practical guides</span><h2>Understand the privacy details before trusting the icon</h2><p>Read product-specific explanations of identity exposure, temporary-message deletion, activity metadata and Firebase-backed security.</p></div><div class="grid"><article class="card"><h3>SK-ID and identity exposure</h3><p>What changes when a chat uses a service-specific identifier instead of a phone number.</p><a href="/sk-id-vs-phone-number.html">Read the identity guide</a></article><article class="card"><h3>Temporary-message lifecycle</h3><p>Why expiry, defensive hiding, database cleanup and recipient copies are separate events.</p><a href="/temporary-message-lifecycle.html">Read the retention guide</a></article><article class="card"><h3>Firebase security basics</h3><p>How authentication, Firestore rules and client-side code divide responsibility.</p><a href="/firebase-chat-security-basics.html">Read the security guide</a></article></div><div class="hero-actions"><a class="button secondary" href="/guides.html">Browse all guides</a></div></section><section class="section" id="faq">
-<div class="section-head"><span class="eyebrow">Frequently Asked Questions</span><h2>Common Questions About Private &amp; Temporary Messaging</h2><p>Learn how Silent Key protects your identity with anonymous SK-IDs, auto-expiring messages, and zero phone number requirements.</p></div>
-<div class="faq">
-<details open><summary>How does temporary messaging work on Silent Key?</summary><p>Every message created on Silent Key receives a 7-day expiration timestamp. Messages automatically expire and are defensively hidden from the interface once seen or when their retention window elapses, preventing permanent conversation archives from lingering on devices.</p></details>
-<details><summary>Do I need to share my phone number to chat?</summary><p>No. Silent Key completely eliminates phone number discovery. You connect with others using an anonymous, pseudonymous SK-ID (like SK-ABC123) or a direct invite link, ensuring your personal phone number remains private.</p></details>
-<details><summary>Is my Google email visible to other chat participants?</summary><p>No. Google Sign-In is utilized solely for secure spam-free authentication. Your email is never exposed to other users; they only see your chosen nickname and SK-ID.</p></details>
-<details><summary>Can I install Silent Key on my mobile phone?</summary><p>Yes. Silent Key is an installable Progressive Web App (PWA) with offline capabilities. On Android, tap "Add to Home screen" in Chrome; on iOS, tap the Share icon and select "Add to Home Screen" in Safari.</p></details>
-<details><summary>How do I choose a nickname and start chatting?</summary><p>Simply sign in with Google, choose a nickname between 3 and 25 characters, and your unique SK-ID will be generated. You can share your SK-ID with friends to begin private temporary chats immediately.</p></details>
-<details><summary>How does Silent Key differ from WhatsApp, Telegram, or Signal?</summary><p>Mainstream messaging apps tie your account to a SIM card phone number and default to permanent cloud backups. Silent Key is designed specifically for ephemeral, burner, and short-term conversations with zero phone number exposure and automatic expiration.</p></details>
-</div>
-</section>
-</main>
-<footer class="site-footer"><div class="footer-wrap">
-<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
-<div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
-<div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
-<div class="footer-social-wrap">
-<span class="footer-social-label">Connect:</span>
-<a class="footer-social-link" href="https://x.com/silentkeyapp" target="_blank" rel="noopener noreferrer" title="Silent Key on X / Twitter">X</a>
-<a class="footer-social-link" href="https://github.com/silentkeyapp" target="_blank" rel="noopener noreferrer" title="Silent Key on GitHub">GitHub</a>
-<a class="footer-social-link" href="https://www.instagram.com/silentkeyapp" target="_blank" rel="noopener noreferrer" title="Silent Key on Instagram">Instagram</a>
-<a class="footer-social-link" href="https://www.linkedin.com/company/silentkeyapp" target="_blank" rel="noopener noreferrer" title="Silent Key on LinkedIn">LinkedIn</a>
-<a class="footer-social-link" href="https://www.youtube.com/@silentkeyapp" target="_blank" rel="noopener noreferrer" title="Silent Key on YouTube">YouTube</a>
-</div>
-</div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer>
-<script src="/assets/advertisements/twincraft/twincraft-ad.js?v=13.0.0" defer></script>
-<script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(regs) {
-    for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
-  }).catch(function(){});
-  if (window.caches) {
-    caches.keys().then(function(keys) {
-      for (var j = 0; j < keys.length; j++) { caches.delete(keys[j]); }
-    }).catch(function(){});
-  }
-}
-</script>
+    <main class="page">
+        <div class="brand" aria-label="Silent Key">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+                    <path d="M14.5 9.5a5 5 0 1 0-3.1 4.63L14 16.75h2.5v-2.5H19v-2.5h2v-2.5h-6.5Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="7.5" cy="9.5" r="1" fill="currentColor"/>
+                </svg>
+            </span>
+            <span>SILENT KEY</span>
+        </div>
+
+        <section class="card" aria-labelledby="maintenance-title">
+            <div class="status">
+                <span class="status-dot" aria-hidden="true"></span>
+                Scheduled maintenance
+            </div>
+
+            <div class="illustration" aria-hidden="true">
+                <svg width="54" height="54" viewBox="0 0 54 54" fill="none">
+                    <path d="M17 23v-5a10 10 0 0 1 20 0v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <rect x="12" y="22" width="30" height="23" rx="7" fill="rgba(133, 171, 231, 0.1)" stroke="currentColor" stroke-width="2.2"/>
+                    <circle cx="27" cy="32" r="2.5" fill="currentColor"/>
+                    <path d="M27 34.5v4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M9 10.5 6.5 8M45 10.5 47.5 8M27 4V1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" opacity=".55"/>
+                </svg>
+            </div>
+
+            <h1 id="maintenance-title">We’ll be back soon.</h1>
+            <p class="description">We’re making a few improvements behind the scenes. Silent Key is temporarily unavailable while we get everything ready for you.</p>
+
+            <div class="divider" aria-hidden="true"></div>
+            <p class="patience">Your private space will be waiting. Thanks for your patience.</p>
+        </section>
+    </main>
 </body>
 </html>

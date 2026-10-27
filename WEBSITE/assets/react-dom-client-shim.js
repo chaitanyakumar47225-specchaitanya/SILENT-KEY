@@ -1,4 +1,0 @@
-import { ReactDOMClient } from "./react-client-runtime.js";
-export const createRoot = ReactDOMClient.createRoot;
-export const hydrateRoot = ReactDOMClient.hydrateRoot;
-export default ReactDOMClient;
