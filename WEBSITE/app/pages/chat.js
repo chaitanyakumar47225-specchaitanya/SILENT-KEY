@@ -2,17 +2,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, addDoc, updateDoc, collection, getDocs, query, where, arrayRemove, setDoc, Timestamp, serverTimestamp, } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=13.5.44";
-import withTimeout from "../utils/withtimeout.js?v=13.5.44";
-import Avatar from "../components/avatar.js?v=13.5.44";
-import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=13.5.44";
-import Toast from "../components/toast.js?v=13.5.44";
-import ConfirmModal from "../components/confirmmodal.js?v=13.5.44";
-import { SidebarAdCard } from "../components/sidebar.js?v=13.5.44";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.5.44";
-import { toMillis } from "../utils/time.js?v=13.5.44";
-import { compressAvatar } from "../utils/avatarimage.js?v=13.5.44";
-import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=13.5.44";
+import { auth, db } from "../firebase.js?v=13.8.0";
+import withTimeout from "../utils/withtimeout.js?v=13.8.0";
+import Avatar from "../components/avatar.js?v=13.8.0";
+import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=13.8.0";
+import Toast from "../components/toast.js?v=13.8.0";
+import ConfirmModal from "../components/confirmmodal.js?v=13.8.0";
+import { SidebarAdCard } from "../components/sidebar.js?v=13.8.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.8.0";
+import { toMillis } from "../utils/time.js?v=13.8.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=13.8.0";
+import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=13.8.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_MEMBERS = 30;
@@ -141,7 +141,7 @@ export default function Chat() {
                 const clearedAtMs = toMillis(convo.clearedAt?.[user.uid]);
                 const lastMessageAtMs = toMillis(convo.lastMessageAt);
                 const historyCleared = Boolean(clearedAtMs && (!lastMessageAtMs || lastMessageAtMs <= clearedAtMs));
-                const previewExpired = false; // v13.5.44: Messages never expire by time
+                const previewExpired = false; // v13.8.0: Messages never expire by time
                 const hidePreview = historyCleared;
                 if (isGroup) {
                     return {

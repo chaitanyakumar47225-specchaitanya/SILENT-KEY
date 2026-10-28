@@ -1,28 +1,28 @@
-import { useVoiceCall, VoiceCallBanner } from "../utils/voicecall.js?v=13.5.44";
+import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=13.8.0";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=13.5.44";
-import withTimeout from "../utils/withtimeout.js?v=13.5.44";
-import { showMessageNotification } from "../utils/notifications.js?v=13.5.44";
-import Avatar from "../components/avatar.js?v=13.5.44";
-import Toast from "../components/toast.js?v=13.5.44";
-import ConfirmModal from "../components/confirmmodal.js?v=13.5.44";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=13.5.44";
-import MessageMenu from "../components/messagemenu.js?v=13.5.44";
-import ReportModal from "../components/reportmodal.js?v=13.5.44";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.5.44";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=13.5.44";
-import { compressAvatar } from "../utils/avatarimage.js?v=13.5.44";
-import EmojiPicker from "../components/emojipicker.js?v=13.5.44";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=13.5.44";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=13.5.44";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=13.5.44";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=13.5.44";
-import { playMessageChime } from "../utils/sound.js?v=13.5.44";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=13.5.44";
+import { auth, db } from "../firebase.js?v=13.8.0";
+import withTimeout from "../utils/withtimeout.js?v=13.8.0";
+import { showMessageNotification } from "../utils/notifications.js?v=13.8.0";
+import Avatar from "../components/avatar.js?v=13.8.0";
+import Toast from "../components/toast.js?v=13.8.0";
+import ConfirmModal from "../components/confirmmodal.js?v=13.8.0";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=13.8.0";
+import MessageMenu from "../components/messagemenu.js?v=13.8.0";
+import ReportModal from "../components/reportmodal.js?v=13.8.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.8.0";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=13.8.0";
+import { compressAvatar } from "../utils/avatarimage.js?v=13.8.0";
+import EmojiPicker from "../components/emojipicker.js?v=13.8.0";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=13.8.0";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=13.8.0";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=13.8.0";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=13.8.0";
+import { playMessageChime } from "../utils/sound.js?v=13.8.0";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=13.8.0";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -33,8 +33,8 @@ const TYPING_IDLE_CLEAR_MS = 2500;
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "😮", "😢"]);
 const toMs = toMillis;
 const isActiveNow = (profile) => Date.now() - toMs(profile?.lastSeen) < ACTIVE_WINDOW_MS;
-const getMessageExpiry = () => null; // v13.5.44: Messages never expire by time
-const isExpiredMessage = () => false; // v13.5.44: Text messages never expire
+const getMessageExpiry = () => null; // v13.8.0: Messages never expire by time
+const isExpiredMessage = () => false; // v13.8.0: Text messages never expire
 function sortMessagesAsc(arr) {
     return [...arr].sort((a, b) => {
         const aTime = toMs(a.createdAt) || 0;
@@ -143,6 +143,13 @@ function ConversationAdStrip() {
 function formatHumanReplyPreview(raw) {
     if (!raw || typeof raw !== "string") return "Message unavailable";
     const t = raw.trim();
+    if (t.startsWith("📞CALL1:")) {
+        const parsedCall = parseCallLogMessage(t);
+        if (parsedCall) {
+            return `📞 Voice Call by ${parsedCall.callerName} • Duration: ${parsedCall.durationFormatted} (Arrived: ${parsedCall.arrivedAtFormatted} | Ended: ${parsedCall.endedAtFormatted})`;
+        }
+        return "📞 Voice Call Log";
+    }
     if (t.startsWith("🔥BURN1:")) return "🔥 1-Time self-destructing message";
     if (t.startsWith("📍LOC1:")) {
         try {
@@ -536,7 +543,10 @@ export default function Conversation() {
         otherUid,
         otherName: otherUser ? getEffectiveNickname(otherUser, otherUser.nickname) : "Contact",
         isGroup,
-        onToast: setToast
+        onToast: setToast,
+        onLogCallMessage: (callLogPayload) => {
+            sendEncryptedPacket(callLogPayload).catch(() => {});
+        }
     });
     const allMessages = useMemo(() => uniqueMessages(messages), [messages]);
     const pollVotesByPollId = useMemo(() => {
@@ -1508,6 +1518,85 @@ ${cleanBody}`;
     };
 
     const renderMessageContent = (rawText, msgObj = null) => {
+        if (typeof rawText === "string" && rawText.startsWith("📞CALL1:")) {
+            const callInfo = parseCallLogMessage(rawText);
+            if (callInfo) {
+                const isCompleted = callInfo.status === "completed" && callInfo.durationSeconds > 0;
+                const statusBadgeText = isCompleted
+                    ? "Completed"
+                    : (callInfo.status === "declined" ? "Declined" : "Missed / No Answer");
+                const statusColor = isCompleted ? "#34d399" : "#f87171";
+                return _jsxs("div", {
+                    className: "chat-call-log-card",
+                    onClick: (ev) => ev.stopPropagation(),
+                    style: {
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                        padding: "10px 12px",
+                        borderRadius: "12px",
+                        background: "rgba(15, 23, 42, 0.72)",
+                        border: `1px solid ${isCompleted ? "rgba(52, 211, 153, 0.35)" : "rgba(248, 113, 113, 0.35)"}`,
+                        minWidth: "235px",
+                        maxWidth: "320px"
+                    },
+                    children: [
+                        _jsxs("div", {
+                            style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", borderBottom: "1px solid rgba(148, 163, 184, 0.16)", paddingBottom: "6px" },
+                            children: [
+                                _jsxs("div", {
+                                    style: { display: "flex", alignItems: "center", gap: "6px", fontWeight: 800, fontSize: "13px", color: "#f8fafc" },
+                                    children: [
+                                        _jsx("span", { children: "📞" }),
+                                        _jsx("span", { children: callInfo.callType === "group" ? "Group Voice Call" : "Voice Call" })
+                                    ]
+                                }),
+                                _jsx("span", {
+                                    style: {
+                                        fontSize: "10px",
+                                        fontWeight: 700,
+                                        padding: "2px 7px",
+                                        borderRadius: "999px",
+                                        background: isCompleted ? "rgba(16, 185, 129, 0.18)" : "rgba(239, 68, 68, 0.18)",
+                                        color: statusColor,
+                                        textTransform: "uppercase"
+                                    },
+                                    children: statusBadgeText
+                                })
+                            ]
+                        }),
+                        _jsxs("div", {
+                            style: { display: "flex", flexDirection: "column", gap: "4px", fontSize: "12px", color: "#e2e8f0", lineHeight: 1.45 },
+                            children: [
+                                _jsxs("div", { children: [_jsx("strong", { style: { color: "#94a3b8" }, children: "👤 Started by: " }), callInfo.callerName] }),
+                                _jsxs("div", { children: [_jsx("strong", { style: { color: "#94a3b8" }, children: "⏱️ Duration: " }), callInfo.durationFormatted] }),
+                                _jsxs("div", { children: [_jsx("strong", { style: { color: "#94a3b8" }, children: "📥 Call Arrived: " }), callInfo.arrivedAtFormatted] }),
+                                _jsxs("div", { children: [_jsx("strong", { style: { color: "#94a3b8" }, children: "📴 Call Ended: " }), callInfo.endedAtFormatted] })
+                            ]
+                        }),
+                        _jsx("button", {
+                            type: "button",
+                            onClick: (ev) => {
+                                ev.stopPropagation();
+                                startVoiceCall();
+                            },
+                            style: {
+                                marginTop: "2px",
+                                padding: "6px 10px",
+                                borderRadius: "8px",
+                                border: "1px solid rgba(52, 211, 153, 0.35)",
+                                background: "rgba(16, 185, 129, 0.16)",
+                                color: "#34d399",
+                                fontWeight: 700,
+                                fontSize: "11.5px",
+                                cursor: "pointer"
+                            },
+                            children: "📞 Call Again"
+                        })
+                    ]
+                });
+            }
+        }
         if (typeof rawText === "string" && rawText.startsWith("🎤VOICE1:")) {
             try {
                 const v = JSON.parse(rawText.slice("🎤VOICE1:".length));
@@ -2304,7 +2393,7 @@ ${cleanBody}`;
     const clearedAtMs = toMs(conversation?.clearedAt?.[myUid]);
     const cleanSearch = searchQuery.trim().toLowerCase();
 
-    // v13.5.44: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
+    // v13.8.0: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
     const visibleMessages = allMessages.filter((m) => {
         if (typeof m.text === "string" && (m.text.startsWith("📊VOTE1:") || m.text.startsWith("⚙️GCFG1:"))) return false;
         if (revealedBurns[m.id] === 0) return false;

@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { applyTheme, applyCustomWikiTheme } from "../utils/theme.js?v=13.5.44";
+import { applyTheme, applyCustomWikiTheme } from "../utils/theme.js?v=13.8.0";
 
 const SVG_FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250' viewBox='0 0 400 250'%3E%3Crect width='400' height='250' fill='%2314171d'/%3E%3Ctext x='50%25' y='50%25' fill='%2364748b' font-family='sans-serif' font-size='15' text-anchor='middle' dominant-baseline='middle'%3E🖼️ Theme Preview%3C/text%3E%3C/svg%3E";
 

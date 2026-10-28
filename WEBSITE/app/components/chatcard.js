@@ -1,11 +1,19 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import Avatar from "./avatar.js?v=13.5.44";
-import UnreadBadge from "./unreadbadge.js?v=13.5.44";
-import { toMillis } from "../utils/time.js?v=13.5.44";
+import Avatar from "./avatar.js?v=13.8.0";
+import UnreadBadge from "./unreadbadge.js?v=13.8.0";
+import { toMillis } from "../utils/time.js?v=13.8.0";
 
 export function formatCleanPreviewText(raw) {
     if (!raw || typeof raw !== "string") return "";
     let text = raw.trim();
+    if (text.startsWith("📞CALL1:")) {
+        try {
+            const c = JSON.parse(text.slice("📞CALL1:".length));
+            return `📞 Voice Call (${c.callerName || "User"}) • ${c.durationFormatted || "00m 00s"}`;
+        } catch {
+            return "📞 Voice Call Log";
+        }
+    }
     if (text.startsWith("🔥BURN1:")) {
         return "🔥 1-Time self-destructing message";
     }

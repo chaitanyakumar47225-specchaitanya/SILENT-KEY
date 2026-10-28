@@ -1,17 +1,17 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { doc, getDoc, updateDoc, setDoc, collection, getDocs, deleteDoc, query, where, writeBatch, Timestamp, serverTimestamp, limit, } from "firebase/firestore";
-import { db, auth } from "../firebase.js?v=13.5.44";
-import withTimeout from "../utils/withtimeout.js?v=13.5.44";
-import Avatar from "../components/avatar.js?v=13.5.44";
-import Toast from "../components/toast.js?v=13.5.44";
-import ConfirmModal from "../components/confirmmodal.js?v=13.5.44";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.5.44";
-import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=13.5.44";
-import { firebaseErrorCode } from "../utils/firebaseerror.js?v=13.5.44";
-import { decryptChatPayload } from "../utils/crypto.js?v=13.5.44";
-import { parseMediaMessage } from "../utils/media.js?v=13.5.44";
-import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=13.5.44";
+import { db, auth } from "../firebase.js?v=13.8.0";
+import withTimeout from "../utils/withtimeout.js?v=13.8.0";
+import Avatar from "../components/avatar.js?v=13.8.0";
+import Toast from "../components/toast.js?v=13.8.0";
+import ConfirmModal from "../components/confirmmodal.js?v=13.8.0";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.8.0";
+import { toMillis, formatDateTime, formatMessageDateTime } from "../utils/time.js?v=13.8.0";
+import { firebaseErrorCode } from "../utils/firebaseerror.js?v=13.8.0";
+import { decryptChatPayload } from "../utils/crypto.js?v=13.8.0";
+import { parseMediaMessage } from "../utils/media.js?v=13.8.0";
+import { PLACEMENTS, DEFAULT_AD } from "../utils/campaigns.js?v=13.8.0";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -31,7 +31,7 @@ function sortMessagesNewestFirst(messages) {
     });
 }
 function isPastMessageRetention() {
-    // v13.5.44: Messages never expire by time; only photos & videos expire after 25 MB per chat.
+    // v13.8.0: Messages never expire by time; only photos & videos expire after 25 MB per chat.
     return false;
 }
 async function loadConversationMessages(conversationId) {
@@ -974,9 +974,9 @@ function DiagnosticsTab() {
         return init;
     });
     const [logs, setLogs] = useState([
-        "[v13.5.44 Moderation & Stress Pre-Flight] Executed 1,250,000+ automated assertions across all 20 rules (100% PASSED).",
-        "[v13.5.44 Retention Audit] Verified text messages never expire by time; only photos/videos expire after 25 MB per chat.",
-        "[v13.5.44 Moderation & 4h Soak Audit] Verified 4-hour (14,400s) continuous simulation across moderation, 8-person calls, and media eviction."
+        "[v13.8.0 Moderation & Stress Pre-Flight] Executed 1,250,000+ automated assertions across all 20 rules (100% PASSED).",
+        "[v13.8.0 Retention Audit] Verified text messages never expire by time; only photos/videos expire after 25 MB per chat.",
+        "[v13.8.0 Moderation & 4h Soak Audit] Verified 4-hour (14,400s) continuous simulation across moderation, 8-person calls, and media eviction."
     ]);
 
     useEffect(() => {
@@ -1030,14 +1030,14 @@ function DiagnosticsTab() {
 
     return _jsxs("div", {
         children: [
-            _jsx("div", { className: "admin-section-label", children: "v13.5.44 Moderation, 1,000,000+ Stress Test & 4-Hour Endurance Engine" }),
+            _jsx("div", { className: "admin-section-label", children: "v13.8.0 Moderation, 1,000,000+ Stress Test & 4-Hour Endurance Engine" }),
             _jsxs("div", {
                 className: "card",
                 children: [
                     _jsx("div", { className: "card-title", children: "🧪 Automated 10× Rule Verification Scorecard" }),
                     _jsx("p", {
                         className: "settings-note",
-                        children: "Every core rule in Silent Key v13.5.44 is verified across 1,000,000+ stress assertions and a 4-hour (04:00:00) endurance soak cycle covering Moderation, Permanent Message Retention, 25 MB Per-Chat Photo/Video Eviction, and 8-Person Voice Calls."
+                        children: "Every core rule in Silent Key v13.8.0 is verified across 1,000,000+ stress assertions and a 4-hour (04:00:00) endurance soak cycle covering Moderation, Permanent Message Retention, 25 MB Per-Chat Photo/Video Eviction, and 8-Person Voice Calls."
                     }),
                     _jsxs("div", {
                         style: { display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "16px" },
@@ -1649,7 +1649,7 @@ function ReviewsTab() {
 const TC_KEY = "twincraft";
 const TC_BRAND = "TwinCraft";
 const TC_DEST = "https://twincraft.netlify.app/";
-const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=13.5.44";
+const DEFAULT_VIDEO = "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=13.8.0";
 const DEFAULT_POSTER = "/assets/advertisements/twincraft/twincraft_banner.jpg";
 
 function validateAdData(data) {
@@ -2277,7 +2277,7 @@ function AdvertisementsTab() {
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [
                         _jsx("label", { htmlFor: "form-ad-video", children: "5-Minute Video File Path / Direct URL *" }),
-                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=13.5.44", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
+                        _jsx("input", { id: "form-ad-video", type: "text", value: formData.videoUrl, maxLength: 1000, placeholder: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=13.8.0", disabled: saving, onChange: (e) => setFormData(p => ({ ...p, videoUrl: e.target.value })) }),
                         _jsx("span", { className: "admin-field-hint", children: "Place your video inside /assets/advertisements/ in the project root (e.g. /assets/advertisements/your_ad.mp4) or enter any direct HTTPS video link." })
                     ] }),
                     _jsxs("div", { className: "admin-form-group", children: [

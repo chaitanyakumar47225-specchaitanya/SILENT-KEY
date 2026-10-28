@@ -1,5 +1,5 @@
 /**
- * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v13.5.44)
+ * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v13.8.0)
  * Features:
  * 1. Supports both 1-to-1 Private Voice Calls AND Group Voice Calls (strictly capped at MAX_GROUP_CALL_PARTICIPANTS = 8).
  * 2. Full-Screen Call Overlay when calling or connected.
@@ -12,11 +12,98 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { doc, getDoc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
-import { db } from "../firebase.js?v=13.5.44";
-import { toMillis } from "./time.js?v=13.5.44";
-import { showMessageNotification } from "./notifications.js?v=13.5.44";
+import { db } from "../firebase.js?v=13.8.0";
+import { toMillis } from "./time.js?v=13.8.0";
+import { showMessageNotification } from "./notifications.js?v=13.8.0";
 
 export const MAX_GROUP_CALL_PARTICIPANTS = 8;
+export const CALL_LOG_PREFIX = "📞CALL1:";
+
+export function formatCallDurationText(totalSeconds = 0) {
+  const secs = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const hrs = Math.floor(secs / 3600);
+  const mins = Math.floor((secs % 3600) / 60);
+  const remSecs = secs % 60;
+  if (hrs > 0) {
+    return `${hrs}h ${String(mins).padStart(2, "0")}m ${String(remSecs).padStart(2, "0")}s`;
+  }
+  return `${String(mins).padStart(2, "0")}m ${String(remSecs).padStart(2, "0")}s`;
+}
+
+export function formatCallTimestampText(ms) {
+  if (!ms || Number.isNaN(Number(ms))) return "Unknown time";
+  try {
+    return new Date(Number(ms)).toLocaleString([], {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+  } catch {
+    return new Date(Number(ms)).toISOString();
+  }
+}
+
+/**
+ * Formats a structured call log chat message (📞CALL1:<json>) containing:
+ * - Who started the call (callerName, callerId)
+ * - How much time the call lasted (durationSeconds, durationFormatted)
+ * - When the call arrived/started (arrivedAtMs, arrivedAtFormatted)
+ * - When the call ended (endedAtMs, endedAtFormatted)
+ */
+export function formatCallLogMessage({
+  callType = "private",
+  callerId = "",
+  callerName = "Silent Key User",
+  status = "completed",
+  durationSeconds = 0,
+  arrivedAtMs = Date.now(),
+  endedAtMs = Date.now(),
+  participantsCount = 1
+} = {}) {
+  const cleanDuration = Math.max(0, Math.floor(Number(durationSeconds) || 0));
+  const payload = {
+    callType: callType === "group" ? "group" : "private",
+    callerId: String(callerId || ""),
+    callerName: String(callerName || "Silent Key User"),
+    status: ["completed", "missed", "declined"].includes(status) ? status : "completed",
+    durationSeconds: cleanDuration,
+    durationFormatted: formatCallDurationText(cleanDuration),
+    arrivedAtMs: Number(arrivedAtMs) || Date.now(),
+    arrivedAtFormatted: formatCallTimestampText(arrivedAtMs || Date.now()),
+    endedAtMs: Number(endedAtMs) || Date.now(),
+    endedAtFormatted: formatCallTimestampText(endedAtMs || Date.now()),
+    participantsCount: Math.max(1, Math.min(MAX_GROUP_CALL_PARTICIPANTS, Number(participantsCount) || 1))
+  };
+  return `${CALL_LOG_PREFIX}${JSON.stringify(payload)}`;
+}
+
+export function parseCallLogMessage(rawText) {
+  if (!rawText || typeof rawText !== "string" || !rawText.startsWith(CALL_LOG_PREFIX)) {
+    return null;
+  }
+  try {
+    const data = JSON.parse(rawText.slice(CALL_LOG_PREFIX.length));
+    if (!data || typeof data !== "object") return null;
+    return {
+      callType: data.callType === "group" ? "group" : "private",
+      callerId: String(data.callerId || ""),
+      callerName: String(data.callerName || "Silent Key User"),
+      status: data.status || "completed",
+      durationSeconds: Number(data.durationSeconds || 0),
+      durationFormatted: data.durationFormatted || formatCallDurationText(data.durationSeconds || 0),
+      arrivedAtMs: Number(data.arrivedAtMs || 0),
+      arrivedAtFormatted: data.arrivedAtFormatted || formatCallTimestampText(data.arrivedAtMs),
+      endedAtMs: Number(data.endedAtMs || 0),
+      endedAtFormatted: data.endedAtFormatted || formatCallTimestampText(data.endedAtMs),
+      participantsCount: Number(data.participantsCount || 1)
+    };
+  } catch {
+    return null;
+  }
+}
 
 const RTC_ICE_SERVERS = {
   iceServers: [
@@ -52,7 +139,7 @@ function playSynthesizedRingTone(isIncoming = true) {
   } catch {}
 }
 
-export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherName, isGroup, onToast }) {
+export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherName, isGroup, onToast, onLogCallMessage }) {
   const [callState, setCallState] = useState("idle"); // "idle" | "calling" | "incoming" | "connected"
   const [incomingCallerName, setIncomingCallerName] = useState("");
   const [isMuted, setIsMuted] = useState(false);
@@ -71,6 +158,10 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
   const callTimerRef = useRef(null);
   const ringIntervalRef = useRef(null);
   const ringTimeoutRef = useRef(null);
+  const callArrivedAtRef = useRef(0);
+  const connectedAtRef = useRef(0);
+  const callInitiatorRef = useRef({ uid: "", name: "" });
+  const loggedCallSessionsRef = useRef(new Set());
 
   const stopRingingLoop = useCallback(() => {
     if (ringIntervalRef.current) {
@@ -123,6 +214,7 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
   const startCallDurationTimer = useCallback(() => {
     if (callTimerRef.current) clearInterval(callTimerRef.current);
     const startedAt = Date.now();
+    connectedAtRef.current = startedAt;
     setCallSeconds(0);
     callTimerRef.current = setInterval(() => {
       setCallSeconds(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
@@ -190,6 +282,15 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
       const isFresh = Date.now() - updatedMs < 90000;
       const callSessionKey = `${conversationId}_${toMillis(data.createdAt) || ""}`;
 
+      if (data.callerId) {
+        callInitiatorRef.current = {
+          uid: data.callerId,
+          name: data.callerName || otherName || "Silent Key User"
+        };
+      }
+      if (!callArrivedAtRef.current) {
+        callArrivedAtRef.current = toMillis(data.createdAt) || Date.now();
+      }
       const currentActive = Array.isArray(data.activeParticipants) ? data.activeParticipants : [];
       setActiveParticipants(currentActive);
       if (data.participantNames && typeof data.participantNames === "object") {
@@ -314,6 +415,9 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
 
       const initialParticipants = [myUid];
       const namesMap = { [myUid]: myName || "Silent Key User" };
+      callArrivedAtRef.current = Date.now();
+      connectedAtRef.current = 0;
+      callInitiatorRef.current = { uid: myUid, name: myName || "Silent Key User" };
 
       await setDoc(callDocRef, {
         conversationId,
@@ -427,7 +531,8 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
       const snap = await getDoc(callDocRef).catch(() => null);
       if (snap?.exists()) {
         const data = snap.data() || {};
-        const callSessionKey = `${conversationId}_${toMillis(data.createdAt) || ""}`;
+        const createdMs = toMillis(data.createdAt) || callArrivedAtRef.current || Date.now();
+        const callSessionKey = `${conversationId}_${createdMs}`;
         declinedCallIdsRef.current.add(callSessionKey);
         if (isGroup) {
           await updateDoc(callDocRef, {
@@ -439,17 +544,50 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
             status: "declined",
             updatedAt: serverTimestamp()
           });
+          if (!loggedCallSessionsRef.current.has(callSessionKey)) {
+            loggedCallSessionsRef.current.add(callSessionKey);
+            const logMsg = formatCallLogMessage({
+              callType: "private",
+              callerId: data.callerId || callInitiatorRef.current.uid || "",
+              callerName: data.callerName || callInitiatorRef.current.name || otherName || "Contact",
+              status: "declined",
+              durationSeconds: 0,
+              arrivedAtMs: createdMs,
+              endedAtMs: Date.now(),
+              participantsCount: 1
+            });
+            onLogCallMessage?.(logMsg);
+          }
         }
       }
     } catch {}
+    callArrivedAtRef.current = 0;
+    connectedAtRef.current = 0;
     cleanupCallResources();
   };
 
-  // End or leave active voice call
+  // End or leave active voice call and log call details message in chat
   const endVoiceCall = async (reason = "ended") => {
     stopRingingLoop();
+    const endedMs = Date.now();
+    const arrivedMs = callArrivedAtRef.current || (connectedAtRef.current || endedMs);
+    const computedDuration = (callState === "connected" || connectedAtRef.current > 0)
+      ? Math.max(1, callSeconds || Math.round((endedMs - (connectedAtRef.current || arrivedMs)) / 1000))
+      : 0;
+    let shouldLogCall = false;
+    let callerUidToLog = callInitiatorRef.current.uid || myUid;
+    let callerNameToLog = callInitiatorRef.current.name || myName || "Silent Key User";
+    let peakParticipants = Math.max(1, activeParticipants.length);
+
     try {
       const callDocRef = doc(db, "calls", conversationId);
+      const snap = await getDoc(callDocRef).catch(() => null);
+      const data = snap?.exists() ? (snap.data() || {}) : {};
+      if (data.callerId) callerUidToLog = data.callerId;
+      if (data.callerName) callerNameToLog = data.callerName;
+      const createdMs = toMillis(data.createdAt) || arrivedMs;
+      const callSessionKey = `${conversationId}_${createdMs}`;
+
       if (isGroup && callState === "connected") {
         const remaining = activeParticipants.filter((u) => u !== myUid);
         if (remaining.length === 0) {
@@ -458,6 +596,10 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
             activeParticipants: [],
             updatedAt: serverTimestamp()
           });
+          if (!loggedCallSessionsRef.current.has(callSessionKey)) {
+            loggedCallSessionsRef.current.add(callSessionKey);
+            shouldLogCall = true;
+          }
         } else {
           await updateDoc(callDocRef, {
             activeParticipants: arrayRemove(myUid),
@@ -470,11 +612,34 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
           activeParticipants: [],
           updatedAt: serverTimestamp()
         });
+        if (!loggedCallSessionsRef.current.has(callSessionKey)) {
+          loggedCallSessionsRef.current.add(callSessionKey);
+          shouldLogCall = true;
+        }
+      }
+
+      if (shouldLogCall && onLogCallMessage) {
+        const finalStatus = computedDuration > 0
+          ? "completed"
+          : (reason === "unanswered" ? "missed" : "missed");
+        const logPayload = formatCallLogMessage({
+          callType: isGroup ? "group" : "private",
+          callerId: callerUidToLog,
+          callerName: callerNameToLog,
+          status: finalStatus,
+          durationSeconds: computedDuration,
+          arrivedAtMs: createdMs,
+          endedAtMs: endedMs,
+          participantsCount: peakParticipants
+        });
+        onLogCallMessage(logPayload);
       }
     } catch {}
     if (reason === "unanswered") {
       onToast?.({ type: "info", message: "📞 No answer." });
     }
+    callArrivedAtRef.current = 0;
+    connectedAtRef.current = 0;
     cleanupCallResources();
   };
 
