@@ -5,7 +5,7 @@
     targetUrl: "https://twincraft.netlify.app/",
     sponsoredLabel: "Sponsored",
     rotationIntervalMs: 45000,
-    videoUrl: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=13.8.0",
+    videoUrl: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.2.23",
     posterUrl: "/assets/advertisements/twincraft/twincraft_banner.jpg",
     title: "TwinCraft Studio",
     category: "Master Workspace Collection",

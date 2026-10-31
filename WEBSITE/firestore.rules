@@ -550,7 +550,7 @@ service cloud.firestore {
             && request.resource.data.activeParticipants.size() <= 8
           ))
           && request.resource.data.keys().hasOnly([
-            'conversationId', 'type', 'callerId', 'callerName', 'calleeId',
+            'conversationId', 'type', 'callMedium', 'callerId', 'callerName', 'calleeId',
             'status', 'activeParticipants', 'participantNames', 'declinedBy',
             'offer', 'answer', 'callerCandidates', 'calleeCandidates',
             'createdAt', 'updatedAt'

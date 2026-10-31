@@ -1,5 +1,5 @@
 /**
- * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v13.8.0)
+ * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v14.2.23)
  * Features:
  * 1. Supports both 1-to-1 Private Voice Calls AND Group Voice Calls (strictly capped at MAX_GROUP_CALL_PARTICIPANTS = 8).
  * 2. Full-Screen Call Overlay when calling or connected.
@@ -12,9 +12,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { doc, getDoc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
-import { db } from "../firebase.js?v=13.8.0";
-import { toMillis } from "./time.js?v=13.8.0";
-import { showMessageNotification } from "./notifications.js?v=13.8.0";
+import { db } from "../firebase.js?v=14.2.23";
+import { toMillis } from "./time.js?v=14.2.23";
+import { showMessageNotification } from "./notifications.js?v=14.2.23";
 
 export const MAX_GROUP_CALL_PARTICIPANTS = 8;
 export const CALL_LOG_PREFIX = "📞CALL1:";
@@ -55,6 +55,7 @@ export function formatCallTimestampText(ms) {
  */
 export function formatCallLogMessage({
   callType = "private",
+  callMedium = "voice",
   callerId = "",
   callerName = "Silent Key User",
   status = "completed",
@@ -66,6 +67,7 @@ export function formatCallLogMessage({
   const cleanDuration = Math.max(0, Math.floor(Number(durationSeconds) || 0));
   const payload = {
     callType: callType === "group" ? "group" : "private",
+    callMedium: callMedium === "video" ? "video" : "voice",
     callerId: String(callerId || ""),
     callerName: String(callerName || "Silent Key User"),
     status: ["completed", "missed", "declined"].includes(status) ? status : "completed",
@@ -89,6 +91,7 @@ export function parseCallLogMessage(rawText) {
     if (!data || typeof data !== "object") return null;
     return {
       callType: data.callType === "group" ? "group" : "private",
+      callMedium: data.callMedium === "video" ? "video" : "voice",
       callerId: String(data.callerId || ""),
       callerName: String(data.callerName || "Silent Key User"),
       status: data.status || "completed",
@@ -142,17 +145,25 @@ function playSynthesizedRingTone(isIncoming = true) {
 export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherName, isGroup, onToast, onLogCallMessage }) {
   const [callState, setCallState] = useState("idle"); // "idle" | "calling" | "incoming" | "connected"
   const [incomingCallerName, setIncomingCallerName] = useState("");
+  const [callMedium, setCallMedium] = useState("voice"); // "voice" | "video"
   const [isMuted, setIsMuted] = useState(false);
-  const [ringMuted, setRingMuted] = useState(false); // When receiver presses Mute on incoming call, stops ringing & exits full screen
+  const [isCameraOff, setIsCameraOff] = useState(false);
+  const [isScreenSharing, setIsScreenSharing] = useState(false);
+  const [facingMode, setFacingMode] = useState("user"); // "user" | "environment"
+  const [ringMuted, setRingMuted] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(true);
   const [callSeconds, setCallSeconds] = useState(0);
   const [activeParticipants, setActiveParticipants] = useState([]);
   const [participantNames, setParticipantNames] = useState({});
 
   const pcRef = useRef(null);
-  const meshPeersRef = useRef(new Map()); // peerUid -> RTCPeerConnection for group calls
+  const meshPeersRef = useRef(new Map());
   const localStreamRef = useRef(null);
+  const remoteStreamRef = useRef(null);
+  const localVideoRef = useRef(null);
+  const remoteVideoRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const originalVideoTrackRef = useRef(null);
   const processedCandidatesRef = useRef(new Set());
   const declinedCallIdsRef = useRef(new Set());
   const callTimerRef = useRef(null);
@@ -197,8 +208,20 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
     if (remoteAudioRef.current) {
       try { remoteAudioRef.current.srcObject = null; } catch {}
     }
+    if (localVideoRef.current) {
+      try { localVideoRef.current.srcObject = null; } catch {}
+    }
+    if (remoteVideoRef.current) {
+      try { remoteVideoRef.current.srcObject = null; } catch {}
+    }
+    remoteStreamRef.current = null;
+    originalVideoTrackRef.current = null;
     processedCandidatesRef.current.clear();
     setIsMuted(false);
+    setIsCameraOff(false);
+    setIsScreenSharing(false);
+    setFacingMode("user");
+    setCallMedium("voice");
     setRingMuted(false);
     setIsFullScreen(true);
     setCallSeconds(0);
@@ -242,9 +265,16 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
 
     pc.ontrack = (event) => {
       const [remoteStream] = event.streams;
-      if (remoteStream && remoteAudioRef.current) {
-        remoteAudioRef.current.srcObject = remoteStream;
-        remoteAudioRef.current.play().catch(() => {});
+      if (remoteStream) {
+        remoteStreamRef.current = remoteStream;
+        if (remoteAudioRef.current) {
+          remoteAudioRef.current.srcObject = remoteStream;
+          remoteAudioRef.current.play().catch(() => {});
+        }
+        if (remoteVideoRef.current) {
+          remoteVideoRef.current.srcObject = remoteStream;
+          remoteVideoRef.current.play().catch(() => {});
+        }
       }
     };
 
@@ -305,6 +335,8 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
       if (isActiveCall && data.callerId && data.callerId !== myUid && isFresh && !iAlreadyDeclined && !iAmInCall) {
         if (callState === "idle") {
           const callerLabel = data.callerName || otherName || "Contact";
+          const incomingMedium = data.callMedium === "video" ? "video" : "voice";
+          setCallMedium(incomingMedium);
           setIncomingCallerName(callerLabel);
           setRingMuted(false);
           setIsFullScreen(true);
@@ -313,7 +345,9 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
           // Start repetitive ringtone & notification every 2.4 seconds until receiver Mutes, Answers, or Hangs Up
           playSynthesizedRingTone(true);
           showMessageNotification({
-            title: isGroup ? `📞 Incoming Group Call (${otherName})` : `📞 Incoming Voice Call`,
+            title: isGroup
+              ? `${data.callMedium === "video" ? "📹" : "📞"} Incoming Group ${data.callMedium === "video" ? "Video" : "Voice"} Call (${otherName})`
+              : `${data.callMedium === "video" ? "📹" : "📞"} Incoming ${data.callMedium === "video" ? "Video" : "Voice"} Call`,
             body: `${callerLabel} is calling you on Silent Key…`,
             url: `/chat/${conversationId}`,
             tag: `sk-call-${conversationId}`
@@ -322,7 +356,9 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
           ringIntervalRef.current = setInterval(() => {
             playSynthesizedRingTone(true);
             showMessageNotification({
-              title: isGroup ? `📞 Incoming Group Call (${otherName})` : `📞 Incoming Voice Call`,
+              title: isGroup
+                ? `${data.callMedium === "video" ? "📹" : "📞"} Incoming Group ${data.callMedium === "video" ? "Video" : "Voice"} Call (${otherName})`
+                : `${data.callMedium === "video" ? "📹" : "📞"} Incoming ${data.callMedium === "video" ? "Video" : "Voice"} Call`,
               body: `${callerLabel} is calling… Tap to Answer, Mute, or Hang Up.`,
               url: `/chat/${conversationId}`,
               tag: `sk-call-${conversationId}`
@@ -381,9 +417,12 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
     onToast?.({ type: "info", message: "🔇 Ringtone muted. You can still Answer or Hang Up from the top bar." });
   }, [stopRingingLoop, onToast]);
 
-  // Start an outgoing 1-to-1 or Group Voice Call (Enforces max 8 participants in Group Calls)
-  const startVoiceCall = async () => {
+  // Start an outgoing 1-to-1 or Group Call (Voice or Video, max 8 participants)
+  const startVoiceCall = async (options = {}) => {
     if (!conversationId || !myUid) return;
+    const isVideo = Boolean(options && (options.isVideo || options.callMedium === "video"));
+    const medium = isVideo ? "video" : "voice";
+    setCallMedium(medium);
 
     try {
       const callDocRef = doc(db, "calls", conversationId);
@@ -399,18 +438,23 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
         }
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
+      const mediaConstraints = {
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: false
-      });
+        video: isVideo ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" } : false
+      };
+      const stream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
       localStreamRef.current = stream;
+      if (isVideo && localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+        localVideoRef.current.play().catch(() => {});
+      }
       setIsFullScreen(true);
       setCallState("calling");
 
       const pc = createPeerConnection("caller");
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
 
-      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo });
       await pc.setLocalDescription(offer);
 
       const initialParticipants = [myUid];
@@ -422,6 +466,7 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
       await setDoc(callDocRef, {
         conversationId,
         type: isGroup ? "group" : "private",
+        callMedium: medium,
         callerId: myUid,
         callerName: myName || "Silent Key User",
         calleeId: isGroup ? "GROUP" : (otherUid || ""),
@@ -474,11 +519,18 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
         return;
       }
 
+      const isVideo = data.callMedium === "video";
+      setCallMedium(isVideo ? "video" : "voice");
+
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: false
+        video: isVideo ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" } : false
       });
       localStreamRef.current = stream;
+      if (isVideo && localVideoRef.current) {
+        localVideoRef.current.srcObject = stream;
+        localVideoRef.current.play().catch(() => {});
+      }
 
       const pc = createPeerConnection("callee");
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
@@ -548,6 +600,7 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
             loggedCallSessionsRef.current.add(callSessionKey);
             const logMsg = formatCallLogMessage({
               callType: "private",
+              callMedium: data.callMedium || callMedium || "voice",
               callerId: data.callerId || callInitiatorRef.current.uid || "",
               callerName: data.callerName || callInitiatorRef.current.name || otherName || "Contact",
               status: "declined",
@@ -624,6 +677,7 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
           : (reason === "unanswered" ? "missed" : "missed");
         const logPayload = formatCallLogMessage({
           callType: isGroup ? "group" : "private",
+          callMedium: data.callMedium || callMedium || "voice",
           callerId: callerUidToLog,
           callerName: callerNameToLog,
           status: finalStatus,
@@ -651,6 +705,109 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
     });
     setIsMuted(nextMuted);
   };
+  // Toggle camera video track on / off
+  const toggleCamera = () => {
+    if (!localStreamRef.current) return;
+    const videoTracks = localStreamRef.current.getVideoTracks();
+    if (videoTracks.length === 0) return;
+    const nextState = !isCameraOff;
+    videoTracks.forEach((t) => {
+      t.enabled = !nextState;
+    });
+    setIsCameraOff(nextState);
+    onToast?.({ type: "info", message: nextState ? "📷 Camera turned off." : "📷 Camera turned on." });
+  };
+
+  // Flip camera between front (user) and rear (environment) on mobile
+  const flipCamera = async () => {
+    if (!localStreamRef.current || !pcRef.current) return;
+    const nextMode = facingMode === "user" ? "environment" : "user";
+    try {
+      const newStream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: nextMode }
+      });
+      const newVideoTrack = newStream.getVideoTracks()[0];
+      if (!newVideoTrack) return;
+
+      const sender = pcRef.current.getSenders().find((s) => s.track && s.track.kind === "video");
+      if (sender) {
+        await sender.replaceTrack(newVideoTrack);
+      }
+      const oldTracks = localStreamRef.current.getVideoTracks();
+      oldTracks.forEach((t) => {
+        t.stop();
+        localStreamRef.current.removeTrack(t);
+      });
+      localStreamRef.current.addTrack(newVideoTrack);
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = localStreamRef.current;
+      }
+      setFacingMode(nextMode);
+      onToast?.({ type: "success", message: nextMode === "user" ? "🔄 Switched to front camera." : "🔄 Switched to rear camera." });
+    } catch {
+      onToast?.({ type: "error", message: "Could not switch camera facing mode." });
+    }
+  };
+
+  // Toggle Screen Sharing via navigator.mediaDevices.getDisplayMedia
+  const toggleScreenShare = async () => {
+    if (!pcRef.current) return;
+    if (isScreenSharing) {
+      // Revert back to camera
+      if (originalVideoTrackRef.current) {
+        const sender = pcRef.current.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (sender) {
+          await sender.replaceTrack(originalVideoTrackRef.current);
+        }
+        if (localStreamRef.current) {
+          localStreamRef.current.getVideoTracks().forEach((t) => t.stop());
+          localStreamRef.current.addTrack(originalVideoTrackRef.current);
+        }
+        if (localVideoRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+        }
+        originalVideoTrackRef.current = null;
+      }
+      setIsScreenSharing(false);
+      onToast?.({ type: "info", message: "🖥️ Screen sharing ended." });
+      return;
+    }
+
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia) {
+        onToast?.({ type: "error", message: "Screen sharing is not supported on this device/browser." });
+        return;
+      }
+      const displayStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      const screenTrack = displayStream.getVideoTracks()[0];
+      if (!screenTrack) return;
+
+      const sender = pcRef.current.getSenders().find((s) => s.track && s.track.kind === "video");
+      const currentCameraTrack = localStreamRef.current?.getVideoTracks()[0] || null;
+      if (currentCameraTrack) {
+        originalVideoTrackRef.current = currentCameraTrack;
+      }
+
+      if (sender) {
+        await sender.replaceTrack(screenTrack);
+      } else {
+        pcRef.current.addTrack(screenTrack, localStreamRef.current);
+      }
+
+      screenTrack.onended = () => {
+        toggleScreenShare().catch(() => {});
+      };
+
+      if (localVideoRef.current) {
+        localVideoRef.current.srcObject = displayStream;
+      }
+      setIsScreenSharing(true);
+      onToast?.({ type: "success", message: "🖥️ Screen sharing active!" });
+    } catch {
+      // User cancelled picker
+    }
+  };
+
 
   return {
     callState,
@@ -668,16 +825,29 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
     declineVoiceCall,
     endVoiceCall,
     toggleMute,
-    muteIncomingRing
+    toggleCamera,
+    flipCamera,
+    toggleScreenShare,
+    muteIncomingRing,
+    callMedium,
+    isVideoCall: callMedium === "video",
+    isCameraOff,
+    isScreenSharing,
+    localVideoRef,
+    remoteVideoRef
   };
 }
 
 export function VoiceCallBanner({
   callState,
   isGroup = false,
+  callMedium = "voice",
+  isVideoCall = false,
   peerName,
   incomingCallerName,
   isMuted,
+  isCameraOff = false,
+  isScreenSharing = false,
   ringMuted = false,
   isFullScreen = true,
   onToggleFullScreen,
@@ -685,10 +855,15 @@ export function VoiceCallBanner({
   activeParticipants = [],
   participantNames = {},
   remoteAudioRef,
+  localVideoRef,
+  remoteVideoRef,
   onAccept,
   onDecline,
   onEnd,
   onToggleMute,
+  onToggleCamera,
+  onFlipCamera,
+  onToggleScreenShare,
   onMuteIncomingRing
 }) {
   const fmtTime = (sec) => {
@@ -715,16 +890,73 @@ export function VoiceCallBanner({
             position: "fixed",
             inset: 0,
             zIndex: 999999,
-            background: "radial-gradient(circle at 50% 35%, #112620 0%, #070b0a 100%)",
+            background: isVideoCall ? "#050807" : "radial-gradient(circle at 50% 35%, #112620 0%, #070b0a 100%)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "space-between",
-            padding: "32px 24px 40px",
+            padding: "24px 20px 32px",
             boxSizing: "border-box",
-            color: "#f8fafc"
+            color: "#f8fafc",
+            overflow: "hidden"
           },
           children: [
+            // Full-Screen Remote Video Feed (when Video Call is active)
+            isVideoCall && (callState === "connected" || callState === "calling") &&
+              _jsx("video", {
+                ref: remoteVideoRef,
+                autoPlay: true,
+                playsInline: true,
+                style: {
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  zIndex: 1,
+                  background: "#030706"
+                }
+              }),
+
+            // Floating Picture-in-Picture Local Camera Preview
+            isVideoCall && (callState === "connected" || callState === "calling") &&
+              _jsxs("div", {
+                style: {
+                  position: "absolute",
+                  top: "20px",
+                  right: "20px",
+                  width: "128px",
+                  height: "172px",
+                  borderRadius: "14px",
+                  overflow: "hidden",
+                  border: "2px solid #10b981",
+                  boxShadow: "0 10px 30px rgba(0,0,0,0.7)",
+                  zIndex: 15,
+                  background: "#0f172a",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center"
+                },
+                children: [
+                  _jsx("video", {
+                    ref: localVideoRef,
+                    autoPlay: true,
+                    playsInline: true,
+                    muted: true,
+                    style: {
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      display: isCameraOff ? "none" : "block"
+                    }
+                  }),
+                  isCameraOff &&
+                    _jsx("div", {
+                      style: { color: "#94a3b8", fontSize: "11px", fontWeight: 700, textAlign: "center", padding: "6px" },
+                      children: "📷 Camera Off"
+                    })
+                ]
+              }),
             // Top Status Header
             _jsxs("div", {
               style: {
@@ -733,7 +965,9 @@ export function VoiceCallBanner({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: "12px"
+                gap: "12px",
+                zIndex: 10,
+                position: "relative"
               },
               children: [
                 _jsxs("div", {
@@ -784,7 +1018,13 @@ export function VoiceCallBanner({
                 gap: "18px",
                 textAlign: "center",
                 maxWidth: "640px",
-                width: "100%"
+                width: "100%",
+                zIndex: 10,
+                position: "relative",
+                background: isVideoCall && callState === "connected" ? "rgba(0,0,0,0.4)" : "transparent",
+                borderRadius: "20px",
+                padding: isVideoCall && callState === "connected" ? "14px 20px" : "0",
+                backdropFilter: isVideoCall && callState === "connected" ? "blur(8px)" : "none"
               },
               children: [
                 _jsx("div", {
@@ -867,8 +1107,10 @@ export function VoiceCallBanner({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: "16px",
-                flexWrap: "wrap"
+                gap: "12px",
+                flexWrap: "wrap",
+                zIndex: 10,
+                position: "relative"
               },
               children: [
                 callState === "incoming" ? [
@@ -939,18 +1181,78 @@ export function VoiceCallBanner({
                         type: "button",
                         onClick: onToggleMute,
                         style: {
-                          padding: "14px 24px",
+                          padding: "12px 20px",
                           borderRadius: "999px",
-                          background: isMuted ? "rgba(245, 158, 11, 0.22)" : "rgba(255, 255, 255, 0.12)",
+                          background: isMuted ? "rgba(245, 158, 11, 0.3)" : "rgba(255, 255, 255, 0.14)",
                           border: "1px solid rgba(255, 255, 255, 0.25)",
                           color: "#ffffff",
-                          fontSize: "15px",
+                          fontSize: "14px",
                           fontWeight: 700,
                           cursor: "pointer"
                         },
                         children: isMuted ? "🔇 Unmute Mic" : "🎙️ Mute Mic"
                       },
                       "toggle-mic"
+                    ),
+                  isVideoCall && callState === "connected" &&
+                    _jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: onToggleCamera,
+                        style: {
+                          padding: "12px 20px",
+                          borderRadius: "999px",
+                          background: isCameraOff ? "rgba(239, 68, 68, 0.3)" : "rgba(255, 255, 255, 0.14)",
+                          border: "1px solid rgba(255, 255, 255, 0.25)",
+                          color: "#ffffff",
+                          fontSize: "14px",
+                          fontWeight: 700,
+                          cursor: "pointer"
+                        },
+                        children: isCameraOff ? "📹 Camera On" : "🚫 Camera Off"
+                      },
+                      "toggle-cam"
+                    ),
+                  isVideoCall && callState === "connected" &&
+                    _jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: onFlipCamera,
+                        style: {
+                          padding: "12px 18px",
+                          borderRadius: "999px",
+                          background: "rgba(255, 255, 255, 0.14)",
+                          border: "1px solid rgba(255, 255, 255, 0.25)",
+                          color: "#ffffff",
+                          fontSize: "14px",
+                          fontWeight: 700,
+                          cursor: "pointer"
+                        },
+                        children: "🔄 Flip"
+                      },
+                      "flip-cam"
+                    ),
+                  isVideoCall && callState === "connected" &&
+                    _jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: onToggleScreenShare,
+                        style: {
+                          padding: "12px 18px",
+                          borderRadius: "999px",
+                          background: isScreenSharing ? "rgba(56, 189, 248, 0.3)" : "rgba(255, 255, 255, 0.14)",
+                          border: "1px solid rgba(56, 189, 248, 0.4)",
+                          color: isScreenSharing ? "#38bdf8" : "#ffffff",
+                          fontSize: "14px",
+                          fontWeight: 700,
+                          cursor: "pointer"
+                        },
+                        children: isScreenSharing ? "🖥️ Stop Share" : "🖥️ Share"
+                      },
+                      "toggle-screen"
                     ),
                   _jsx(
                     "button",

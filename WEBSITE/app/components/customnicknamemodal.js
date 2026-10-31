@@ -14,7 +14,7 @@
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState } from "react";
-import { getCustomNickname, setCustomNickname, removeCustomNickname } from "../utils/customnicknames.js?v=13.8.0";
+import { getCustomNickname, setCustomNickname, removeCustomNickname } from "../utils/customnicknames.js?v=14.2.23";
 
 export default function CustomNicknameModal({ targetUser, onClose, onUpdated }) {
   const identifier = targetUser?.skid || targetUser?.uid;

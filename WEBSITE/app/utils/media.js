@@ -3,7 +3,7 @@
  * Sends authenticated Firebase ID Token (Authorization: Bearer <idToken>) to /api/media
  * and falls back to inline compressed WebP dataURL when offline/local.
  */
-import { auth } from "../firebase.js?v=13.8.0";
+import { auth } from "../firebase.js?v=14.2.23";
 
 const MEDIA_PREFIX = "[SK_MEDIA:";
 const SAVED_STICKERS_KEY = "silentkey_saved_stickers_v1";

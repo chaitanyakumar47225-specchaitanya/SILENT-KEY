@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import Avatar from "./avatar.js?v=13.8.0";
-import UnreadBadge from "./unreadbadge.js?v=13.8.0";
-import { toMillis } from "../utils/time.js?v=13.8.0";
+import Avatar from "./avatar.js?v=14.2.23";
+import UnreadBadge from "./unreadbadge.js?v=14.2.23";
+import { toMillis } from "../utils/time.js?v=14.2.23";
 
 export function formatCleanPreviewText(raw) {
     if (!raw || typeof raw !== "string") return "";
@@ -9,7 +9,8 @@ export function formatCleanPreviewText(raw) {
     if (text.startsWith("📞CALL1:")) {
         try {
             const c = JSON.parse(text.slice("📞CALL1:".length));
-            return `📞 Voice Call (${c.callerName || "User"}) • ${c.durationFormatted || "00m 00s"}`;
+            const isVid = c.callMedium === "video";
+            return `${isVid ? "📹 Video Call" : "📞 Voice Call"} (${c.callerName || "User"}) • ${c.durationFormatted || "00m 00s"}`;
         } catch {
             return "📞 Voice Call Log";
         }

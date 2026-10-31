@@ -18,8 +18,8 @@ const SVG_FALLBACK = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.
  */
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useMemo, useRef } from "react";
-import { auth } from "../firebase.js?v=13.8.0";
-import { applyCustomWikiTheme, AVAILABLE_THEMES, applyTheme, getStoredTheme } from "../utils/theme.js?v=13.8.0";
+import { auth } from "../firebase.js?v=14.2.23";
+import { applyCustomWikiTheme, AVAILABLE_THEMES, applyTheme, getStoredTheme } from "../utils/theme.js?v=14.2.23";
 
 // Curated high-res cool wallpapers across 10 diverse categories
 const CURATED_WALLPAPERS = [

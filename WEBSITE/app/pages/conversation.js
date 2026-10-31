@@ -1,28 +1,28 @@
-import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=13.8.0";
+import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=14.2.23";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=13.8.0";
-import withTimeout from "../utils/withtimeout.js?v=13.8.0";
-import { showMessageNotification } from "../utils/notifications.js?v=13.8.0";
-import Avatar from "../components/avatar.js?v=13.8.0";
-import Toast from "../components/toast.js?v=13.8.0";
-import ConfirmModal from "../components/confirmmodal.js?v=13.8.0";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=13.8.0";
-import MessageMenu from "../components/messagemenu.js?v=13.8.0";
-import ReportModal from "../components/reportmodal.js?v=13.8.0";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=13.8.0";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=13.8.0";
-import { compressAvatar } from "../utils/avatarimage.js?v=13.8.0";
-import EmojiPicker from "../components/emojipicker.js?v=13.8.0";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=13.8.0";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=13.8.0";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=13.8.0";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=13.8.0";
-import { playMessageChime } from "../utils/sound.js?v=13.8.0";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=13.8.0";
+import { auth, db } from "../firebase.js?v=14.2.23";
+import withTimeout from "../utils/withtimeout.js?v=14.2.23";
+import { showMessageNotification } from "../utils/notifications.js?v=14.2.23";
+import Avatar from "../components/avatar.js?v=14.2.23";
+import Toast from "../components/toast.js?v=14.2.23";
+import ConfirmModal from "../components/confirmmodal.js?v=14.2.23";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.2.23";
+import MessageMenu from "../components/messagemenu.js?v=14.2.23";
+import ReportModal from "../components/reportmodal.js?v=14.2.23";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.2.23";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=14.2.23";
+import { compressAvatar } from "../utils/avatarimage.js?v=14.2.23";
+import EmojiPicker from "../components/emojipicker.js?v=14.2.23";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=14.2.23";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=14.2.23";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=14.2.23";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=14.2.23";
+import { playMessageChime } from "../utils/sound.js?v=14.2.23";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=14.2.23";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -33,8 +33,8 @@ const TYPING_IDLE_CLEAR_MS = 2500;
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "😮", "😢"]);
 const toMs = toMillis;
 const isActiveNow = (profile) => Date.now() - toMs(profile?.lastSeen) < ACTIVE_WINDOW_MS;
-const getMessageExpiry = () => null; // v13.8.0: Messages never expire by time
-const isExpiredMessage = () => false; // v13.8.0: Text messages never expire
+const getMessageExpiry = () => null; // v14.2.23: Messages never expire by time
+const isExpiredMessage = () => false; // v14.2.23: Text messages never expire
 function sortMessagesAsc(arr) {
     return [...arr].sort((a, b) => {
         const aTime = toMs(a.createdAt) || 0;
@@ -248,7 +248,7 @@ function ChatVideoPlayer({ src, muted = false }) {
     });
 }
 
-function VoiceNotePlayer({ src, initialDuration = 0 }) {
+function VoiceNotePlayer({ src, initialDuration = 0, peaks = [] }) {
     const audioRef = useRef(null);
     const [playing, setPlaying] = useState(false);
     const [currentTime, setCurrentTime] = useState(0);
@@ -291,9 +291,59 @@ function VoiceNotePlayer({ src, initialDuration = 0 }) {
     const effDur = duration > 0 ? duration : (initialDuration > 0 ? initialDuration : 1);
     const pct = Math.min(100, Math.max(0, (currentTime / effDur) * 100));
 
+    // Generate or normalize 32 waveform amplitude bars
+    const barPeaks = useMemo(() => {
+        if (Array.isArray(peaks) && peaks.length >= 8) {
+            if (peaks.length === 32) return peaks;
+            const res = [];
+            for (let i = 0; i < 32; i++) {
+                const idx = Math.min(peaks.length - 1, Math.floor((i / 32) * peaks.length));
+                res.push(Math.max(0.12, Math.min(1, Number(peaks[idx]) || 0.2)));
+            }
+            return res;
+        }
+        // Fallback aesthetic natural speech waveform pattern
+        const fallback = [];
+        for (let i = 0; i < 32; i++) {
+            const angle = (i / 32) * Math.PI * 3.5;
+            const amp = Math.abs(Math.sin(angle) * Math.cos(angle * 0.7));
+            fallback.push(Math.max(0.18, Math.min(0.96, amp * 0.82 + 0.18)));
+        }
+        return fallback;
+    }, [peaks]);
+
+    const seekToRatio = (ratio, e) => {
+        e.stopPropagation();
+        const el = audioRef.current;
+        if (!el) return;
+        const targetTime = Math.max(0, Math.min(effDur, ratio * effDur));
+        el.currentTime = targetTime;
+        setCurrentTime(targetTime);
+    };
+
+    const handleWaveformClick = (e) => {
+        e.stopPropagation();
+        const rect = e.currentTarget.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const clickX = e.clientX - rect.left;
+        const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+        seekToRatio(ratio, e);
+    };
+
     return _jsxs("div", {
         className: "wa-voice-player",
         onClick: (e) => e.stopPropagation(),
+        style: {
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            padding: "8px 12px",
+            borderRadius: "14px",
+            background: "rgba(15, 23, 42, 0.65)",
+            border: "1px solid rgba(52, 211, 153, 0.28)",
+            maxWidth: "320px",
+            userSelect: "none"
+        },
         children: [
             _jsx("audio", {
                 ref: audioRef,
@@ -317,17 +367,57 @@ function VoiceNotePlayer({ src, initialDuration = 0 }) {
                 type: "button",
                 className: "wa-voice-play-btn",
                 onClick: togglePlay,
+                style: {
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    background: "#10b981",
+                    color: "#05130e",
+                    border: "none",
+                    fontWeight: 800,
+                    fontSize: "14px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0
+                },
                 children: playing ? "⏸" : "▶"
             }),
             _jsxs("div", {
                 className: "wa-voice-track-col",
+                style: { flex: 1, display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 },
                 children: [
                     _jsx("div", {
-                        className: "wa-voice-waveform",
-                        children: _jsx("div", { className: "wa-voice-waveform-fill", style: { width: `${pct}%` } })
+                        className: "wa-voice-waveform-interactive",
+                        onClick: handleWaveformClick,
+                        title: "Click to scrub audio",
+                        style: {
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "2.5px",
+                            height: "28px",
+                            cursor: "pointer",
+                            padding: "2px 0"
+                        },
+                        children: barPeaks.map((peak, idx) => {
+                            const barRatio = (idx + 0.5) / 32;
+                            const isPlayed = barRatio * 100 <= pct;
+                            const barHeight = Math.max(4, Math.round(peak * 24));
+                            return _jsx("div", {
+                                style: {
+                                    flex: 1,
+                                    height: `${barHeight}px`,
+                                    borderRadius: "999px",
+                                    background: isPlayed ? "#34d399" : "#475569",
+                                    transition: "background 0.12s linear"
+                                }
+                            }, idx);
+                        })
                     }),
                     _jsxs("div", {
                         className: "wa-voice-meta-row",
+                        style: { display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#94a3b8" },
                         children: [
                             _jsx("span", { children: playing ? fmtSec(currentTime) : fmtSec(effDur) }),
                             _jsx("span", { children: "🎤 Voice Note" })
@@ -339,7 +429,18 @@ function VoiceNotePlayer({ src, initialDuration = 0 }) {
                 type: "button",
                 className: "wa-voice-speed-pill",
                 onClick: cycleSpeed,
-                title: "Playback speed",
+                title: "Playback speed (1x / 1.5x / 2x)",
+                style: {
+                    padding: "3px 7px",
+                    borderRadius: "6px",
+                    border: "1px solid rgba(52, 211, 153, 0.4)",
+                    background: "rgba(16, 185, 129, 0.16)",
+                    color: "#34d399",
+                    fontWeight: 800,
+                    fontSize: "11px",
+                    cursor: "pointer",
+                    flexShrink: 0
+                },
                 children: [speed, "x"]
             })
         ]
@@ -535,7 +636,16 @@ export default function Conversation() {
         declineVoiceCall,
         endVoiceCall,
         toggleMute: toggleCallMute,
-        muteIncomingRing
+        toggleCamera: toggleCallCamera,
+        flipCamera: flipCallCamera,
+        toggleScreenShare: toggleCallScreenShare,
+        muteIncomingRing,
+        callMedium,
+        isVideoCall,
+        isCameraOff,
+        isScreenSharing,
+        localVideoRef,
+        remoteVideoRef
     } = useVoiceCall({
         conversationId: id,
         myUid,
@@ -1203,8 +1313,35 @@ export default function Conversation() {
             recorder.ondataavailable = (ev) => {
                 if (ev.data && ev.data.size > 0) sessionChunks.push(ev.data);
             };
+            let audioCtx = null;
+            let analyser = null;
+            const sampledPeaks = [];
+            try {
+                const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtxClass) {
+                    audioCtx = new AudioCtxClass();
+                    analyser = audioCtx.createAnalyser();
+                    analyser.fftSize = 64;
+                    const source = audioCtx.createMediaStreamSource(stream);
+                    source.connect(analyser);
+                    const pcmData = new Uint8Array(analyser.frequencyBinCount);
+                    const sampleInterval = setInterval(() => {
+                        if (!recorder || recorder.state !== "recording") {
+                            clearInterval(sampleInterval);
+                            return;
+                        }
+                        analyser.getByteFrequencyData(pcmData);
+                        let sum = 0;
+                        for (let i = 0; i < pcmData.length; i++) sum += pcmData[i];
+                        const avg = sum / pcmData.length / 255;
+                        sampledPeaks.push(Math.max(0.12, Math.min(1, Math.round(avg * 100) / 100)));
+                    }, 120);
+                }
+            } catch {}
+
             recorder.onstop = async () => {
                 stopVoiceTimer();
+                try { if (audioCtx && audioCtx.state !== "closed") audioCtx.close(); } catch {}
                 stream.getTracks().forEach((t) => t.stop());
                 if (voiceCancelledRef.current) {
                     setRecordingSeconds(0);
@@ -1216,10 +1353,10 @@ export default function Conversation() {
                 if (blob.size < 300) return;
                 setUploadingMedia(true);
                 setUploadProgress(30);
-                setUploadStageText("Encoding voice note…");
+                setUploadStageText("Encoding voice note & waveform…");
                 try {
                     const uploaded = await uploadChatMedia(blob, "audio");
-                    await sendMediaAttachment("voice_v11", uploaded.url, "", { dur: exactDurationSec });
+                    await sendMediaAttachment("voice_v11", uploaded.url, "", { dur: exactDurationSec, peaks: sampledPeaks });
                 } catch (err) {
                     setToast({ type: "error", message: err.message || "Could not send voice note." });
                     setUploadingMedia(false);
@@ -1547,8 +1684,8 @@ ${cleanBody}`;
                                 _jsxs("div", {
                                     style: { display: "flex", alignItems: "center", gap: "6px", fontWeight: 800, fontSize: "13px", color: "#f8fafc" },
                                     children: [
-                                        _jsx("span", { children: "📞" }),
-                                        _jsx("span", { children: callInfo.callType === "group" ? "Group Voice Call" : "Voice Call" })
+                                        _jsx("span", { children: callInfo.callMedium === "video" ? "📹" : "📞" }),
+                                        _jsx("span", { children: callInfo.callType === "group" ? (callInfo.callMedium === "video" ? "Group Video Call" : "Group Voice Call") : (callInfo.callMedium === "video" ? "Video Call" : "Voice Call") })
                                     ]
                                 }),
                                 _jsx("span", {
@@ -1600,7 +1737,7 @@ ${cleanBody}`;
         if (typeof rawText === "string" && rawText.startsWith("🎤VOICE1:")) {
             try {
                 const v = JSON.parse(rawText.slice("🎤VOICE1:".length));
-                return _jsx(VoiceNotePlayer, { src: v.url, initialDuration: Number(v.dur || 0) }, v.id || msgObj?.id);
+                return _jsx(VoiceNotePlayer, { src: v.url, initialDuration: Number(v.dur || 0), peaks: Array.isArray(v.peaks) ? v.peaks : [] }, v.id || msgObj?.id);
             } catch {}
         }
         if (typeof rawText === "string" && rawText.startsWith("📍LOC1:")) {
@@ -2393,7 +2530,7 @@ ${cleanBody}`;
     const clearedAtMs = toMs(conversation?.clearedAt?.[myUid]);
     const cleanSearch = searchQuery.trim().toLowerCase();
 
-    // v13.8.0: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
+    // v14.2.23: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
     const visibleMessages = allMessages.filter((m) => {
         if (typeof m.text === "string" && (m.text.startsWith("📊VOTE1:") || m.text.startsWith("⚙️GCFG1:"))) return false;
         if (revealedBurns[m.id] === 0) return false;
@@ -2592,9 +2729,13 @@ ${cleanBody}`;
         _jsx(VoiceCallBanner, {
             callState,
             isGroup,
+            callMedium,
+            isVideoCall,
             peerName: headerTitle,
             incomingCallerName,
             isMuted: isCallMuted,
+            isCameraOff,
+            isScreenSharing,
             ringMuted,
             isFullScreen: isCallFullScreen,
             onToggleFullScreen: setCallFullScreen,
@@ -2602,10 +2743,15 @@ ${cleanBody}`;
             activeParticipants: callActiveParticipants,
             participantNames: callParticipantNames,
             remoteAudioRef,
+            localVideoRef,
+            remoteVideoRef,
             onAccept: acceptVoiceCall,
             onDecline: declineVoiceCall,
             onEnd: endVoiceCall,
             onToggleMute: toggleCallMute,
+            onToggleCamera: toggleCallCamera,
+            onFlipCamera: flipCallCamera,
+            onToggleScreenShare: toggleCallScreenShare,
             onMuteIncomingRing: muteIncomingRing
         }),
         showSearchBar && (_jsxs("div", {
@@ -3629,52 +3775,38 @@ ${cleanBody}`;
             children: _jsxs("div", {
                 className: "modal",
                 onClick: (e) => e.stopPropagation(),
-                style: { maxWidth: "400px", textAlign: "center" },
-                children: !callTypeSelected ? [
-                    _jsx("div", { className: "modal-title", children: `Call ${headerTitle}` }),
-                    _jsx("p", { className: "settings-note", children: "Choose how you would like to call:" }),
+                style: { maxWidth: "420px", textAlign: "center" },
+                children: [
+                    _jsx("div", { className: "modal-title", children: `Start Encrypted Call with ${headerTitle}` }),
+                    _jsx("p", { className: "settings-note", children: "Choose voice or peer-to-peer encrypted video:" }),
                     _jsxs("div", {
-                        style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", margin: "16px 0" },
+                        style: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", margin: "18px 0" },
                         children: [
                             _jsxs("button", {
                                 type: "button",
                                 className: "ghost",
-                                style: { padding: "18px 12px", display: "flex", flexDirection: "column", gap: "6px", alignItems: "center" },
-                                onClick: () => { setShowCallModal(false); setCallTypeSelected(""); startVoiceCall(); },
+                                style: { padding: "20px 14px", display: "flex", flexDirection: "column", gap: "8px", alignItems: "center", borderRadius: "14px", border: "1px solid rgba(52, 211, 153, 0.4)", background: "rgba(16, 185, 129, 0.1)" },
+                                onClick: () => { setShowCallModal(false); startVoiceCall({ isVideo: false }); },
                                 children: [
-                                    _jsx("span", { style: { fontSize: "26px" }, children: "📞" }),
-                                    _jsx("strong", { style: { color: "var(--text)" }, children: "Voice Call" })
+                                    _jsx("span", { style: { fontSize: "30px" }, children: "📞" }),
+                                    _jsx("strong", { style: { color: "var(--text)" }, children: "Voice Call" }),
+                                    _jsx("small", { style: { color: "var(--text-muted)", fontSize: "11px" }, children: "HD Voice Mesh" })
                                 ]
                             }),
                             _jsxs("button", {
                                 type: "button",
                                 className: "ghost",
-                                style: { padding: "18px 12px", display: "flex", flexDirection: "column", gap: "6px", alignItems: "center" },
-                                onClick: () => setCallTypeSelected("video"),
+                                style: { padding: "20px 14px", display: "flex", flexDirection: "column", gap: "8px", alignItems: "center", borderRadius: "14px", border: "1px solid rgba(56, 189, 248, 0.4)", background: "rgba(56, 189, 248, 0.1)" },
+                                onClick: () => { setShowCallModal(false); startVoiceCall({ isVideo: true }); },
                                 children: [
-                                    _jsx("span", { style: { fontSize: "26px" }, children: "📹" }),
-                                    _jsx("strong", { style: { color: "var(--text)" }, children: "Video Call" })
+                                    _jsx("span", { style: { fontSize: "30px" }, children: "📹" }),
+                                    _jsx("strong", { style: { color: "var(--text)" }, children: "Video Call" }),
+                                    _jsx("small", { style: { color: "#38bdf8", fontSize: "11px" }, children: "P2P WebRTC Video" })
                                 ]
                             })
                         ]
                     }),
                     _jsx("div", { className: "modal-actions", children: _jsx("button", { type: "button", className: "ghost", onClick: () => setShowCallModal(false), children: "Cancel" }) })
-                ] : [
-                    _jsx("div", { style: { fontSize: "40px", marginBottom: "8px" }, children: callTypeSelected === "voice" ? "📞" : "📹" }),
-                    _jsx("div", { className: "modal-title", children: `${callTypeSelected === "voice" ? "Voice" : "Video"} Calls — Coming Soon!` }),
-                    _jsx("p", {
-                        className: "settings-note",
-                        style: { marginTop: "8px" },
-                        children: "End-to-end encrypted peer-to-peer Voice and Video calling is coming soon to Silent Key."
-                    }),
-                    _jsxs("div", {
-                        className: "modal-actions",
-                        style: { justifyContent: "center", marginTop: "16px" },
-                        children: [
-                            _jsx("button", { type: "button", className: "ghost", onClick: () => setCallTypeSelected(""), children: "← Back" }),
-                            _jsx("button", { type: "button", onClick: () => setShowCallModal(false), children: "Got It" })
-                        ]
-                    })
                 ]
             })
         })),
