@@ -1,76 +1,4 @@
-<!-- Updated for Silent Key v14.9.788 -->
-## Release v14.9.788 (November 2, 2026) — Complete Handover & Video/Voice/Notification Polish
-- **Unobstructed Full-Screen Video Calls**:
-  - In active video calls (`callState === "connected"`), the central avatar circle and large participant grid are collapsed into a sleek, semi-transparent floating top pill (`[📹 Live Video • Contact Name • 02:15]`), giving remote video 100% unobstructed screen real estate.
-  - Floating draggable/corner Picture-in-Picture (PiP) window for local camera preview.
-- **HD Video Camera Clarity & Resolution**:
-  - Upgraded media constraints to request high-definition 1080p/720p capture: `{ width: { ideal: 1920, min: 1280 }, height: { ideal: 1080, min: 720 }, frameRate: { ideal: 30, min: 24 } }`.
-  - Configured WebRTC video sender parameters with `maxBitrate = 2500000` (2.5 Mbps HD stream), `maxFramerate = 30`, and `degradationPreference = 'maintain-resolution'`.
-- **Eliminated Black Camera Mount Race Condition**:
-  - Replaced synchronous element assignment with a reactive DOM mount hook inside `useVoiceCall` that binds `localStreamRef` and `remoteStreamRef` to `<video>` elements as soon as they mount in the DOM.
-- **HD Voice Call Audio & FEC Optimization**:
-  - Studio 48 kHz Opus audio constraints (`sampleRate: 48000`, `channelCount: 1`, `sampleSize: 16`).
-  - SDP Opus optimization: `maxaveragebitrate=64000`, `useinbandfec=1`, `usedtx=0` to prevent voice-clipping on packet loss.
-  - Center avatar circle on voice calls pulses with an active breathing green ring when sound is transmitted.
-- **Audible Continuous Ringtone & Pre-Unlocked Audio**:
-  - Replaced the faint 7% volume beep with a loud (0.60 gain) dual-tone telephone alert pattern repeating continuously every 2 seconds.
-  - AudioContext is pre-unlocked on user touch anywhere on the page to prevent browser autoplay blocking.
-- **Global Incoming Call Listener (`WEBSITE/app/components/layout.js`)**:
-  - Incoming calls are detected globally whether the user is on the chat list, in settings, or has the tab in the background.
-  - Shows a persistent incoming call card and triggers high-priority Service Worker notifications with vibration `[500, 250, 500, 250, 500]` and `🟢 Answer` / `🔴 Decline` action buttons.
-- **Frequent Notification Onboarding Prompt (`WEBSITE/app/components/notificationprompt.js`)**:
-  - Never auto-enabled (default is off!).
-  - If notifications are off or permission is not granted, gracefully prompts the user with `[Turn On]` or `[Later]` (with a recurring 45-minute reminder cooldown).
-
----
-
-<!-- Updated for Silent Key v14.2.23 -->
-## Release v14.2.23 (October 31, 2026) — Complete Architectural & Feature Handover
-- **Interactive Voice Note Waveforms & Multi-Speed Audio Controls**:
-  - Voice notes (`🎤VOICE1:`) now sample 32 normalized audio amplitude peaks (`peaks: [...]`) during microphone capture using Web Audio API (`AudioContext` + `AnalyserNode`).
-  - Upgraded `VoiceNotePlayer` (`WEBSITE/app/pages/conversation.js`) with an interactive 32-bar visualizer, touch/click scrub-to-seek, and instant `1× / 1.5× / 2×` playback speed cycling.
-  - Full backward compatibility: older voice notes without stored peaks automatically compute an aesthetic sine/decay speech waveform.
-- **Peer-to-Peer Encrypted Video Calling**:
-  - Fully replaced the "Video Calls — Coming Soon" placeholder with active WebRTC video calling in `WEBSITE/app/utils/voicecall.js` and `WEBSITE/app/pages/conversation.js`.
-  - Captures dual audio/video streams (`getUserMedia({ audio: true, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } })`).
-  - Full-Screen Video Call overlay with full remote video rendering, floating Picture-in-Picture (PiP) local camera preview, camera toggle on/off, mobile front/rear camera flip (`🔄 Flip`), and screen sharing (`🖥️ Share Screen`).
-  - Updated `/calls/{convId}` in `firestore.rules` and `WEBSITE/firestore.rules` to permit `callMedium: "video" | "voice"`.
-  - Integrated in-chat Call Log cards (`📞CALL1:`) with `📹 Video Call` badge and exact duration, arrival, and end timestamps.
-- **True Background Web Push Notifications (`sw.js` & `WEBSITE/app/utils/notifications.js`)**:
-  - Upgraded `sw.js` and `WEBSITE/sw.js` with native `push` and `notificationclick` event listeners, vibration patterns, and action buttons (`🟢 Answer` & `🔴 Decline` for calls; `💬 Open Chat` for messages).
-  - Background dispatch and registration helper (`registerServiceWorkerPush` & `showNativeBackgroundNotification` in `notifications.js` + Cloudflare Pages Function `/api/notify`).
-- **Retained & Tested Core Protections**:
-  - Permanent message retention (text messages, voice notes, polls, locations never expire by time).
-  - 25 MB per-chat photo/video FIFO eviction limit (`MAX_CHAT_MEDIA_BYTES = 26,214,400` bytes).
-  - Platform & Group Moderation Engine (`WEBSITE/app/utils/moderation.js`) with Group Admin message removal (`🛡️ Remove Message (Admin)`).
-  - Security-hardened `/api/media` (RS256 JWT validation, magic-byte inspection, strict CORS, and CSP headers).
-
----
-
-<!-- Updated for Silent Key v13.8.0 -->
-## Release v13.8.0 (October 28, 2026) — Complete Architectural & Feature Handover
-- **In-Chat Voice Call History Logging (`📞CALL1:`)**: Every 1-to-1 and Group voice call automatically logs an E2EE encrypted Call Details Message card directly inside the chat stream (`WEBSITE/app/utils/voicecall.js`, `WEBSITE/app/pages/conversation.js`, `WEBSITE/app/components/chatcard.js`), recording:
-  1. **Who started the call** (`callerName` & `callerId`)
-  2. **How much time the call lasted** (`durationSeconds` & `durationFormatted`, e.g. `02m 15s`)
-  3. **When the call arrived / started** (`arrivedAtMs` & `arrivedAtFormatted`)
-  4. **When the call ended** (`endedAtMs` & `endedAtFormatted`)
-  5. Call status (`Completed`, `Missed / No Answer`, or `Declined`) + one-tap `📞 Call Again` button.
-- **Full-Screen 1-to-1 & 8-Participant Group Voice Calls (`MAX_GROUP_CALL_PARTICIPANTS = 8`)**:
-  - Full-screen overlay (`sk-fullscreen-call-overlay`) when calling, receiving an incoming call, or connected.
-  - Receiver gets a repetitive WebAudio ringtone + browser notification every 2.4 seconds and a full-screen incoming screen with `🔇 Mute` (silences ring and collapses full-screen to the top bar while keeping Answer/Hang Up active), `🟢 Answer`, and `🔴 Hang Up`.
-  - Strict 8-participant cap enforced in both `voicecall.js` and `firestore.rules` (`request.resource.data.activeParticipants.size() <= 8`).
-- **Permanent Message Retention & 25 MB Per-Chat Photo/Video Limit**:
-  - Text messages, voice notes, polls, and location shares **never expire by time** (`expiresAt: null`, no 7-day cutoff hiding).
-  - Removed 24-hour time-based media expiration from `/api/media`. Only photos and videos expire in oldest-first (FIFO) order when a conversation exceeds its **25 MB per-chat media limit** (`MAX_CHAT_MEDIA_BYTES = 26,214,400` bytes), tracked via exact `&sz=` byte sizes in `evaluateChatMediaQuota`.
-- **Platform & Group Moderation Engine (`WEBSITE/app/utils/moderation.js`)**:
-  - Group Admins and Group Owners can remove (`🛡️ Remove Message (Admin)`) any member's message for everyone at any time, enforced in UI and `firestore.rules`.
-  - Includes permanent blocks, timed suspensions with auto-lift, one-time moderation appeals, live report context (last 5 messages), and a 15-msg/10s flood guard.
-- **Security Hardening & Fixes**:
-  - Fixed the `v12.5.43` photo/video upload black-screen crash (`payloadToSend` -> `rawPayload` in `conversation.js`), removed the `#/ai` route, hardened `/api/media` with RS256 Firebase JWT verification + binary magic-byte inspection + strict CORS + `nosniff`/CSP headers, and synchronized root `firestore.rules` with `WEBSITE/firestore.rules`.
-
----
-
-# Silent Key — AI Handoff & Maintenance Guidelines
+# Silent Key — AI Handoff & Maintenance Guidelines (v14.9.788)
 
 This document provides clear, definitive instructions for any subsequent AI assistant or software engineer continuing work on Silent Key.
 
@@ -79,22 +7,18 @@ This document provides clear, definitive instructions for any subsequent AI assi
 ## 1. Project Context Philosophy
 - **NO 3D Graph Tooling:** Do NOT build or generate 3D graph visualizers, external visualization servers, or standalone desktop graph apps. Project context is maintained strictly through standard Markdown documentation (`CURRENT_STATE.md`, `ARCHITECTURE.md`, `BUGS_AND_FIXES.md`, `CHANGELOG.md`).
 - **Production Truth:** The files in `WEBSITE/` are the authoritative production codebase.
+- **Current Version:** `v14.9.788` across all modules (`?v=14.9.788`), `package.json`, and documentation.
 
 ---
 
 ## 2. Development & Verification Commands
 - **Syntax Check All Modules:**
   ```bash
-  for f in $(find WEBSITE/app -name "*.js"); do node -c "$f" || exit 1; done
+  find WEBSITE functions -name "*.js" -exec node -c {} +
   ```
-- **Run Exhaustive 4-Hour Simulation & Logic Audit:**
+- **Execute Native Verification Suite:**
   ```bash
-  python3 run_4hr_exhaustive_logic_audit.py
-  ```
-- **Update Checksums:**
-  ```bash
-  find WEBSITE -type f -exec md5sum {} + | sort -k 2 > CHECKSUMS.md5
-  find WEBSITE -type f -exec sha256sum {} + | sort -k 2 > CHECKSUMS.sha256
+  node /working_dir/c_881f780190061bda/artifacts/file_generation/ttl=63d/intermediate/test_v14_9_788_native_suite.mjs
   ```
 
 ---
@@ -102,5 +26,6 @@ This document provides clear, definitive instructions for any subsequent AI assi
 ## 3. Critical Architectural Constraints
 1. **Never Force Long Polling:** Always keep `experimentalAutoDetectLongPolling: true` in `WEBSITE/app/firebase.js`. Never set `experimentalForceLongPolling: true`.
 2. **Never Prematurely Fail Conversation Loads:** Do not call `setLoadError(true)` in `onSnapshot` when `!snap.exists()`.
-3. **Always Fallback Wikipedia Media:** Always supply `<img onError={...}>` fallbacks and maintain the local visual encyclopedia catalog for offline or privacy-hardened browsers.
-4. **Admin Privilege Checks:** Always verify that admin operations check `RWkRVggx3tSQhnk7FNNwnuOo2lv1` and `silent.key.msg@gmail.com`.
+3. **Admin Privilege Checks:** Always verify that admin operations check `RWkRVggx3tSQhnk7FNNwnuOo2lv1` and `silent.key.msg@gmail.com`.
+4. **Notifications Never On By Default:** Notifications must always require explicit user opt-in via user interaction.
+5. **Permanent Text Messages:** Text messages, voice notes, polls, and locations must never expire by time (`expiresAt: null`). Only photos and videos expire when exceeding the 25 MB per-chat media limit.

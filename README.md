@@ -1,105 +1,22 @@
-<!-- Updated for Silent Key v14.9.788 -->
-## Release v14.9.788 (November 2, 2026) — Complete Handover & Video/Voice/Notification Polish
-- **Unobstructed Full-Screen Video Calls**:
-  - In active video calls (`callState === "connected"`), the central avatar circle and large participant grid are collapsed into a sleek, semi-transparent floating top pill (`[📹 Live Video • Contact Name • 02:15]`), giving remote video 100% unobstructed screen real estate.
-  - Floating draggable/corner Picture-in-Picture (PiP) window for local camera preview.
-- **HD Video Camera Clarity & Resolution**:
-  - Upgraded media constraints to request high-definition 1080p/720p capture: `{ width: { ideal: 1920, min: 1280 }, height: { ideal: 1080, min: 720 }, frameRate: { ideal: 30, min: 24 } }`.
-  - Configured WebRTC video sender parameters with `maxBitrate = 2500000` (2.5 Mbps HD stream), `maxFramerate = 30`, and `degradationPreference = 'maintain-resolution'`.
-- **Eliminated Black Camera Mount Race Condition**:
-  - Replaced synchronous element assignment with a reactive DOM mount hook inside `useVoiceCall` that binds `localStreamRef` and `remoteStreamRef` to `<video>` elements as soon as they mount in the DOM.
-- **HD Voice Call Audio & FEC Optimization**:
-  - Studio 48 kHz Opus audio constraints (`sampleRate: 48000`, `channelCount: 1`, `sampleSize: 16`).
-  - SDP Opus optimization: `maxaveragebitrate=64000`, `useinbandfec=1`, `usedtx=0` to prevent voice-clipping on packet loss.
-  - Center avatar circle on voice calls pulses with an active breathing green ring when sound is transmitted.
-- **Audible Continuous Ringtone & Pre-Unlocked Audio**:
-  - Replaced the faint 7% volume beep with a loud (0.60 gain) dual-tone telephone alert pattern repeating continuously every 2 seconds.
-  - AudioContext is pre-unlocked on user touch anywhere on the page to prevent browser autoplay blocking.
-- **Global Incoming Call Listener (`WEBSITE/app/components/layout.js`)**:
-  - Incoming calls are detected globally whether the user is on the chat list, in settings, or has the tab in the background.
-  - Shows a persistent incoming call card and triggers high-priority Service Worker notifications with vibration `[500, 250, 500, 250, 500]` and `🟢 Answer` / `🔴 Decline` action buttons.
-- **Frequent Notification Onboarding Prompt (`WEBSITE/app/components/notificationprompt.js`)**:
-  - Never auto-enabled (default is off!).
-  - If notifications are off or permission is not granted, gracefully prompts the user with `[Turn On]` or `[Later]` (with a recurring 45-minute reminder cooldown).
+# Silent Key (v14.9.788)
+
+Silent Key is a privacy-first, zero-phone-number web messaging and peer-to-peer calling platform built on client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), deterministic SK-ID handles (`SK-XXX000`), and strict client/edge data hygiene.
+
+**Production URL:** https://silent-key.in  
+**Firebase Project:** `silent-key-a92a9`  
+**Active Release:** `v14.9.788`  
 
 ---
 
-<!-- Updated for Silent Key v14.2.23 -->
-## Release v14.2.23 (October 31, 2026) — Complete Architectural & Feature Handover
-- **Interactive Voice Note Waveforms & Multi-Speed Audio Controls**:
-  - Voice notes (`🎤VOICE1:`) now sample 32 normalized audio amplitude peaks (`peaks: [...]`) during microphone capture using Web Audio API (`AudioContext` + `AnalyserNode`).
-  - Upgraded `VoiceNotePlayer` (`WEBSITE/app/pages/conversation.js`) with an interactive 32-bar visualizer, touch/click scrub-to-seek, and instant `1× / 1.5× / 2×` playback speed cycling.
-  - Full backward compatibility: older voice notes without stored peaks automatically compute an aesthetic sine/decay speech waveform.
-- **Peer-to-Peer Encrypted Video Calling**:
-  - Fully replaced the "Video Calls — Coming Soon" placeholder with active WebRTC video calling in `WEBSITE/app/utils/voicecall.js` and `WEBSITE/app/pages/conversation.js`.
-  - Captures dual audio/video streams (`getUserMedia({ audio: true, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } })`).
-  - Full-Screen Video Call overlay with full remote video rendering, floating Picture-in-Picture (PiP) local camera preview, camera toggle on/off, mobile front/rear camera flip (`🔄 Flip`), and screen sharing (`🖥️ Share Screen`).
-  - Updated `/calls/{convId}` in `firestore.rules` and `WEBSITE/firestore.rules` to permit `callMedium: "video" | "voice"`.
-  - Integrated in-chat Call Log cards (`📞CALL1:`) with `📹 Video Call` badge and exact duration, arrival, and end timestamps.
-- **True Background Web Push Notifications (`sw.js` & `WEBSITE/app/utils/notifications.js`)**:
-  - Upgraded `sw.js` and `WEBSITE/sw.js` with native `push` and `notificationclick` event listeners, vibration patterns, and action buttons (`🟢 Answer` & `🔴 Decline` for calls; `💬 Open Chat` for messages).
-  - Background dispatch and registration helper (`registerServiceWorkerPush` & `showNativeBackgroundNotification` in `notifications.js` + Cloudflare Pages Function `/api/notify`).
-- **Retained & Tested Core Protections**:
-  - Permanent message retention (text messages, voice notes, polls, locations never expire by time).
-  - 25 MB per-chat photo/video FIFO eviction limit (`MAX_CHAT_MEDIA_BYTES = 26,214,400` bytes).
-  - Platform & Group Moderation Engine (`WEBSITE/app/utils/moderation.js`) with Group Admin message removal (`🛡️ Remove Message (Admin)`).
-  - Security-hardened `/api/media` (RS256 JWT validation, magic-byte inspection, strict CORS, and CSP headers).
+## Key Features
 
----
-
-<!-- Updated for Silent Key v13.8.0 -->
-## Release v13.8.0 (October 28, 2026) — Complete Architectural & Feature Handover
-- **In-Chat Voice Call History Logging (`📞CALL1:`)**: Every 1-to-1 and Group voice call automatically logs an E2EE encrypted Call Details Message card directly inside the chat stream (`WEBSITE/app/utils/voicecall.js`, `WEBSITE/app/pages/conversation.js`, `WEBSITE/app/components/chatcard.js`), recording:
-  1. **Who started the call** (`callerName` & `callerId`)
-  2. **How much time the call lasted** (`durationSeconds` & `durationFormatted`, e.g. `02m 15s`)
-  3. **When the call arrived / started** (`arrivedAtMs` & `arrivedAtFormatted`)
-  4. **When the call ended** (`endedAtMs` & `endedAtFormatted`)
-  5. Call status (`Completed`, `Missed / No Answer`, or `Declined`) + one-tap `📞 Call Again` button.
-- **Full-Screen 1-to-1 & 8-Participant Group Voice Calls (`MAX_GROUP_CALL_PARTICIPANTS = 8`)**:
-  - Full-screen overlay (`sk-fullscreen-call-overlay`) when calling, receiving an incoming call, or connected.
-  - Receiver gets a repetitive WebAudio ringtone + browser notification every 2.4 seconds and a full-screen incoming screen with `🔇 Mute` (silences ring and collapses full-screen to the top bar while keeping Answer/Hang Up active), `🟢 Answer`, and `🔴 Hang Up`.
-  - Strict 8-participant cap enforced in both `voicecall.js` and `firestore.rules` (`request.resource.data.activeParticipants.size() <= 8`).
-- **Permanent Message Retention & 25 MB Per-Chat Photo/Video Limit**:
-  - Text messages, voice notes, polls, and location shares **never expire by time** (`expiresAt: null`, no 7-day cutoff hiding).
-  - Removed 24-hour time-based media expiration from `/api/media`. Only photos and videos expire in oldest-first (FIFO) order when a conversation exceeds its **25 MB per-chat media limit** (`MAX_CHAT_MEDIA_BYTES = 26,214,400` bytes), tracked via exact `&sz=` byte sizes in `evaluateChatMediaQuota`.
-- **Platform & Group Moderation Engine (`WEBSITE/app/utils/moderation.js`)**:
-  - Group Admins and Group Owners can remove (`🛡️ Remove Message (Admin)`) any member's message for everyone at any time, enforced in UI and `firestore.rules`.
-  - Includes permanent blocks, timed suspensions with auto-lift, one-time moderation appeals, live report context (last 5 messages), and a 15-msg/10s flood guard.
-- **Security Hardening & Fixes**:
-  - Fixed the `v12.5.43` photo/video upload black-screen crash (`payloadToSend` -> `rawPayload` in `conversation.js`), removed the `#/ai` route, hardened `/api/media` with RS256 Firebase JWT verification + binary magic-byte inspection + strict CORS + `nosniff`/CSP headers, and synchronized root `firestore.rules` with `WEBSITE/firestore.rules`.
-
----
-
-# SILENT-KEY
-Private & Temporary Messaging Application centered around anonymous SK-IDs instead of exposing personal phone numbers.
-
-## Version
-**v6.0.2** (Built October 2026 — Performance & Core Hotfix Release)
-
-## Core Capabilities
-- **Identity via SK-ID**: Users register and connect using unique SK-IDs (e.g., `SK-ADM999` for Owner/Admin).
-- **Instant Chat Sync & Fast-Path Rendering**: Real-time Firestore metadata and messages stream via `onSnapshot` with local IndexedDB cache support.
-- **Disappearing Messages (Seen-Based Retention)**: Retention countdown strictly begins when the recipient opens/sees the message (`seenAt`), never at send time.
-- **Dynamic 7-Theme Engine & Studio**: Customizable themes (Midnight, Emerald, Cyberpunk, Rose, Ocean, Obsidian, Amethyst) and custom chat wallpapers.
-- **Wikipedia Theme & Wallpaper Studio**: Visual theme generation from encyclopedic topics with built-in fallback resilience for privacy-focused browsers.
-- **Admin Moderation & Advertising Control**: Integrated Admin Panel with campaign toggles, applicant inquiry management, and strict ad-blocking honor on avatar uploads.
-- **PWA & Production Offline Architecture**: Localhost script bypass for instant dev server speeds and offline service worker asset caching.
-
-## Key Documentation Files
-- **`CURRENT_STATE.md`**: Complete architectural handoff document detailing system design, resolved bugs, failed attempts, and verification guidelines for future engineers or AI agents.
-- **`CHANGELOG.md`**: Chronological release history, detailing all breaking changes, fixes, and features.
-- **`FIXES_APPLIED.md`**: Detailed technical log of confirmed bug fixes and security audits.
-- **`TEST_REPORT.md`**: Red-team QA test report and verification matrix.
-- **`REGRESSION_TESTS.md`**: Automated test inventory covering validation engines.
-- **`CHECKSUMS.sha256` & `CHECKSUMS.md5`**: Cryptographic file integrity manifests.
-
-## Repository Structure
-- `WEBSITE/`: Core web application root:
-  - 24 HTML pages (including `contact.html`, `advertise.html`, `contact-success.html`, `app.html`, legal and help guides)
-  - `app/`: React SPA frontend (pages, components, utilities, and styles)
-  - `assets/`: Brand graphics, product images, TwinCraft creatives, and scripts
-  - `_redirects` & `_headers`: Production routing and HTTP security configurations
-  - `firestore.rules`: Cloud Firestore security rules
-- `APK/`: Android packaging notes and historical references.
-- `Silent_Key_Versions_Bugs_Fixes.pptx`: Comprehensive 29-slide presentation covering project history.
-- `Silent_Key_Complete_Project_Summary.pdf` & `.txt`: Complete technical specification and architectural documentation.
+1. **Unobstructed Video Calling (1080p HD)**: Full-screen WebRTC video calls with sleek floating top pill, corner PiP local camera preview, 2.5 Mbps HD bitrate (`maintain-resolution`), camera toggle, front/rear camera flip (`🔄 Flip`), and screen sharing (`🖥️ Share`).
+2. **HD 48 kHz Voice Calling**: Studio Opus audio with Forward Error Correction (`useinbandfec=1`), loud 0.60 gain continuous telephone ringtone, and active speaking visualizer pulse.
+3. **Global Incoming Call Listener**: Incoming calls are detected globally whether the user is on the chat list, in settings, or has the tab in the background.
+4. **Interactive Voice Note Waveforms**: 32-bar Web Audio analyser visualizer during recording and playback with click-to-seek scrubbing and `1× / 1.5× / 2×` playback speed toggles.
+5. **Background Web Push Notifications**: Service Worker (`sw.js`) push and notificationclick listeners with call actions (`🟢 Answer` & `🔴 Decline`) and vibration.
+6. **Notification Prompting Banner**: Never on by default; frequently prompts users to turn on notifications with a 45-minute reminder cooldown.
+7. **In-Chat Call History Logs (📞CALL1:)**: E2EE chat cards recording caller identity, duration (e.g. `02m 15s`), call arrival time, and end time.
+8. **Permanent Text Messages & 25 MB Media Cap**: Text messages, voice notes, polls, and locations never expire; only photos and videos expire in FIFO order when a chat exceeds the 25 MB per-chat media limit.
+9. **Platform & Group Moderation**: Group Admin message removal (`🛡️ Remove Message (Admin)`), permanent blocks, timed suspensions with auto-lift, one-time appeals, and a 15-msg/10s flood guard.
+10. **Security-Hardened Edge Media API**: Cloudflare Pages `/api/media` verifies RS256 Firebase ID tokens, inspects binary magic bytes, enforces UUID keys, per-UID rate limits, and origin-restricted CORS.
