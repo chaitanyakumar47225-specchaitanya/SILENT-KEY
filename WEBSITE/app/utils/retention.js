@@ -1,5 +1,5 @@
 /**
- * Silent Key v14.2.23 — Message Retention Policy
+ * Silent Key v14.9.788 — Message Retention Policy
  * Core Rule: Text messages NEVER expire by time.
  * Only photos and videos expire when a conversation exceeds its 25 MB per-chat media limit.
  */

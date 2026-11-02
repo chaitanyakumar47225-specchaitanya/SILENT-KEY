@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
 import { doc, onSnapshot } from "firebase/firestore";
-import { db } from "../firebase.js?v=14.2.23";
+import { db } from "../firebase.js?v=14.9.788";
 
 const ALLOWED_TYPES = new Set(["info", "success", "warning", "danger"]);
 

@@ -1,28 +1,28 @@
-import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=14.2.23";
+import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=14.9.788";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=14.2.23";
-import withTimeout from "../utils/withtimeout.js?v=14.2.23";
-import { showMessageNotification } from "../utils/notifications.js?v=14.2.23";
-import Avatar from "../components/avatar.js?v=14.2.23";
-import Toast from "../components/toast.js?v=14.2.23";
-import ConfirmModal from "../components/confirmmodal.js?v=14.2.23";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.2.23";
-import MessageMenu from "../components/messagemenu.js?v=14.2.23";
-import ReportModal from "../components/reportmodal.js?v=14.2.23";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.2.23";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=14.2.23";
-import { compressAvatar } from "../utils/avatarimage.js?v=14.2.23";
-import EmojiPicker from "../components/emojipicker.js?v=14.2.23";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=14.2.23";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=14.2.23";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=14.2.23";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=14.2.23";
-import { playMessageChime } from "../utils/sound.js?v=14.2.23";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=14.2.23";
+import { auth, db } from "../firebase.js?v=14.9.788";
+import withTimeout from "../utils/withtimeout.js?v=14.9.788";
+import { showMessageNotification } from "../utils/notifications.js?v=14.9.788";
+import Avatar from "../components/avatar.js?v=14.9.788";
+import Toast from "../components/toast.js?v=14.9.788";
+import ConfirmModal from "../components/confirmmodal.js?v=14.9.788";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.9.788";
+import MessageMenu from "../components/messagemenu.js?v=14.9.788";
+import ReportModal from "../components/reportmodal.js?v=14.9.788";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.9.788";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=14.9.788";
+import { compressAvatar } from "../utils/avatarimage.js?v=14.9.788";
+import EmojiPicker from "../components/emojipicker.js?v=14.9.788";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=14.9.788";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=14.9.788";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=14.9.788";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=14.9.788";
+import { playMessageChime } from "../utils/sound.js?v=14.9.788";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=14.9.788";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -33,8 +33,8 @@ const TYPING_IDLE_CLEAR_MS = 2500;
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "😮", "😢"]);
 const toMs = toMillis;
 const isActiveNow = (profile) => Date.now() - toMs(profile?.lastSeen) < ACTIVE_WINDOW_MS;
-const getMessageExpiry = () => null; // v14.2.23: Messages never expire by time
-const isExpiredMessage = () => false; // v14.2.23: Text messages never expire
+const getMessageExpiry = () => null; // v14.9.788: Messages never expire by time
+const isExpiredMessage = () => false; // v14.9.788: Text messages never expire
 function sortMessagesAsc(arr) {
     return [...arr].sort((a, b) => {
         const aTime = toMs(a.createdAt) || 0;
@@ -2530,7 +2530,7 @@ ${cleanBody}`;
     const clearedAtMs = toMs(conversation?.clearedAt?.[myUid]);
     const cleanSearch = searchQuery.trim().toLowerCase();
 
-    // v14.2.23: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
+    // v14.9.788: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
     const visibleMessages = allMessages.filter((m) => {
         if (typeof m.text === "string" && (m.text.startsWith("📊VOTE1:") || m.text.startsWith("⚙️GCFG1:"))) return false;
         if (revealedBurns[m.id] === 0) return false;

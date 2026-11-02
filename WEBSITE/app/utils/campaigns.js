@@ -1,6 +1,6 @@
 import { collection, getDocs, doc, getDoc, query, where } from "firebase/firestore";
-import { db } from "../firebase.js?v=14.2.23";
-import withTimeout from "./withtimeout.js?v=14.2.23";
+import { db } from "../firebase.js?v=14.9.788";
+import withTimeout from "./withtimeout.js?v=14.9.788";
 
 export const PLACEMENTS = [
     { key: "everywhere", label: "🌐 Everywhere (All Locations)" },
@@ -17,7 +17,7 @@ export const DEFAULT_AD = {
     title: "TwinCraft Studio",
     description: "Minimalist Custom Keyboards & Artisan Creator Gear",
     destinationUrl: "https://twincraft.netlify.app/",
-    videoUrl: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.2.23",
+    videoUrl: "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.9.788",
     posterUrl: "/assets/advertisements/twincraft/twincraft_banner.jpg",
     enabled: true,
     placements: ["everywhere", "apk", "public_pages", "sidebar", "chat_banner", "conversation_strip"],
@@ -66,7 +66,7 @@ function normalizeTwinCraftVideo(url, advertiser, id) {
     const u = String(url || "").trim();
     const isTc = (id === "twincraft") || String(advertiser || "").toLowerCase().includes("twincraft");
     if (!u || u.includes("twincraft_video.mp4") || (isTc && (u.endsWith(".jpg") || u.endsWith(".webp") || u.endsWith(".png")))) {
-        return "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.2.23";
+        return "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.9.788";
     }
     return u;
 }

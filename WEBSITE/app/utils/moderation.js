@@ -1,5 +1,5 @@
 /**
- * Silent Key v14.2.23 — Platform & Group Moderation Engine
+ * Silent Key v14.9.788 — Platform & Group Moderation Engine
  * Provides deterministic user status evaluation, group admin message moderation,
  * report & one-time appeal schema validation, and anti-flood spam protection.
  */

@@ -1,5 +1,5 @@
 /**
- * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v14.2.23)
+ * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v14.9.788)
  * Features:
  * 1. Supports both 1-to-1 Private Voice Calls AND Group Voice Calls (strictly capped at MAX_GROUP_CALL_PARTICIPANTS = 8).
  * 2. Full-Screen Call Overlay when calling or connected.
@@ -12,9 +12,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { doc, getDoc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
-import { db } from "../firebase.js?v=14.2.23";
-import { toMillis } from "./time.js?v=14.2.23";
-import { showMessageNotification } from "./notifications.js?v=14.2.23";
+import { db } from "../firebase.js?v=14.9.788";
+import { toMillis } from "./time.js?v=14.9.788";
+import { showMessageNotification } from "./notifications.js?v=14.9.788";
 
 export const MAX_GROUP_CALL_PARTICIPANTS = 8;
 export const CALL_LOG_PREFIX = "📞CALL1:";
@@ -119,26 +119,40 @@ const RTC_ICE_SERVERS = {
 
 function playSynthesizedRingTone(isIncoming = true) {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const AudioCtxClass = window.__skGlobalAudioCtx || window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtxClass) return;
+    const ctx = window.__skGlobalAudioCtx || (typeof AudioCtxClass === 'function' ? new AudioCtxClass() : null);
+    if (!ctx) return;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const now = ctx.currentTime;
 
     const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
     osc1.type = "sine";
-    osc1.frequency.setValueAtTime(isIncoming ? 523.25 : 440, now);
+    osc2.type = "sine";
+
     if (isIncoming) {
-      osc1.frequency.setValueAtTime(659.25, now + 0.18);
-      osc1.frequency.setValueAtTime(783.99, now + 0.36);
+      osc1.frequency.setValueAtTime(523.25, now);
+      osc2.frequency.setValueAtTime(659.25, now);
+    } else {
+      osc1.frequency.setValueAtTime(440, now);
+      osc2.frequency.setValueAtTime(480, now);
     }
-    gain1.gain.setValueAtTime(0.07, now);
-    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
+
+    // Loud, crisp 0.60 gain (almost 10x louder than old 0.07 volume)
+    gain.gain.setValueAtTime(0.60, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+
+    osc1.connect(gain);
+    osc2.connect(gain);
+    gain.connect(ctx.destination);
+
     osc1.start(now);
-    osc1.stop(now + 0.65);
+    osc2.start(now);
+    osc1.stop(now + 1.25);
+    osc2.stop(now + 1.25);
   } catch {}
 }
 
@@ -233,6 +247,28 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
       cleanupCallResources();
     };
   }, [conversationId, cleanupCallResources]);
+  // Reactive DOM mount hook: binds local and remote media streams whenever DOM video/audio elements mount
+  useEffect(() => {
+    if (callState === "calling" || callState === "connected") {
+      if (isVideoCall && localStreamRef.current && localVideoRef.current) {
+        if (localVideoRef.current.srcObject !== localStreamRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+          localVideoRef.current.play().catch(() => {});
+        }
+      }
+      if (remoteStreamRef.current) {
+        if (remoteAudioRef.current && remoteAudioRef.current.srcObject !== remoteStreamRef.current) {
+          remoteAudioRef.current.srcObject = remoteStreamRef.current;
+          remoteAudioRef.current.play().catch(() => {});
+        }
+        if (isVideoCall && remoteVideoRef.current && remoteVideoRef.current.srcObject !== remoteStreamRef.current) {
+          remoteVideoRef.current.srcObject = remoteStreamRef.current;
+          remoteVideoRef.current.play().catch(() => {});
+        }
+      }
+    }
+  }, [callState, isVideoCall]);
+
 
   const startCallDurationTimer = useCallback(() => {
     if (callTimerRef.current) clearInterval(callTimerRef.current);
@@ -439,8 +475,19 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
       }
 
       const mediaConstraints = {
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        video: isVideo ? { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" } : false
+        audio: {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
+          sampleRate: { ideal: 48000 },
+          channelCount: { ideal: 1 }
+        },
+        video: isVideo ? {
+          width: { ideal: 1920, min: 1280 },
+          height: { ideal: 1080, min: 720 },
+          frameRate: { ideal: 30, min: 24 },
+          facingMode: facingMode || "user"
+        } : false
       };
       const stream = await navigator.mediaDevices.getUserMedia(mediaConstraints);
       localStreamRef.current = stream;
@@ -453,6 +500,18 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
 
       const pc = createPeerConnection("caller");
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      if (isVideo) {
+        const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (videoSender && videoSender.getParameters) {
+          const params = videoSender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          params.encodings[0].maxBitrate = 2500000;
+          params.encodings[0].maxFramerate = 30;
+          params.degradationPreference = "maintain-resolution";
+          videoSender.setParameters(params).catch(() => {});
+        }
+      }
 
       const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: isVideo });
       await pc.setLocalDescription(offer);
@@ -534,6 +593,18 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
 
       const pc = createPeerConnection("callee");
       stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+
+      if (isVideo) {
+        const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
+        if (videoSender && videoSender.getParameters) {
+          const params = videoSender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          params.encodings[0].maxBitrate = 2500000;
+          params.encodings[0].maxFramerate = 30;
+          params.degradationPreference = "maintain-resolution";
+          videoSender.setParameters(params).catch(() => {});
+        }
+      }
 
       await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
       const answer = await pc.createAnswer();
@@ -1009,95 +1080,124 @@ export function VoiceCallBanner({
               ]
             }),
 
-            // Center Stage: Avatar Grid / Ringing Indicator
+            // Center Stage (Shows Avatar & Ringing on Voice Calls, and unobtrusive floating pill on active Video Calls)
             _jsxs("div", {
               style: {
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: "18px",
+                gap: "14px",
                 textAlign: "center",
                 maxWidth: "640px",
                 width: "100%",
                 zIndex: 10,
-                position: "relative",
-                background: isVideoCall && callState === "connected" ? "rgba(0,0,0,0.4)" : "transparent",
-                borderRadius: "20px",
-                padding: isVideoCall && callState === "connected" ? "14px 20px" : "0",
-                backdropFilter: isVideoCall && callState === "connected" ? "blur(8px)" : "none"
+                position: "relative"
               },
               children: [
-                _jsx("div", {
-                  style: {
-                    width: "108px",
-                    height: "108px",
-                    borderRadius: "50%",
-                    background: "rgba(16, 185, 129, 0.16)",
-                    border: "3px solid #10b981",
-                    boxShadow: "0 0 0 14px rgba(16, 185, 129, 0.08), 0 0 42px rgba(16, 185, 129, 0.35)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "44px"
-                  },
-                  children: callState === "connected" ? "🎙️" : "📞"
-                }),
-                _jsxs("div", {
-                  children: [
-                    _jsx("h2", {
-                      style: { margin: "0 0 6px", fontSize: "26px", fontWeight: 800, color: "#ffffff" },
-                      children: peerName
-                    }),
-                    _jsx("div", {
-                      style: { fontSize: "15px", color: "#34d399", fontWeight: 700 },
-                      children:
-                        callState === "incoming"
-                          ? isGroup
-                            ? `Incoming Group Voice Call from ${incomingCallerName || peerName}…`
-                            : `Incoming Voice Call from ${incomingCallerName || peerName}…`
-                          : callState === "calling"
-                            ? isGroup
-                              ? "Ringing Group Members… (Max 8 participants)"
-                              : `Calling ${peerName}… (Ringing)`
-                            : `${fmtTime(callSeconds)} • Connected`
-                    })
-                  ]
-                }),
-
-                // Active Participants Grid (Up to 8 participants)
-                activeParticipants.length > 0 &&
-                  _jsx("div", {
+                // In active video calls: show ONLY a compact floating top badge so video is completely unobstructed!
+                isVideoCall && callState === "connected" ? (
+                  _jsxs("div", {
                     style: {
-                      display: "flex",
-                      flexWrap: "wrap",
-                      justifyContent: "center",
-                      gap: "10px",
-                      marginTop: "12px"
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      padding: "8px 18px",
+                      borderRadius: "999px",
+                      background: "rgba(0, 0, 0, 0.55)",
+                      backdropFilter: "blur(10px)",
+                      border: "1px solid rgba(52, 211, 153, 0.45)",
+                      color: "#f8fafc",
+                      fontSize: "14px",
+                      fontWeight: 700
                     },
-                    children: activeParticipants.slice(0, MAX_GROUP_CALL_PARTICIPANTS).map((uid) =>
-                      _jsxs(
-                        "div",
-                        {
-                          style: {
-                            padding: "8px 14px",
-                            borderRadius: "12px",
-                            background: "rgba(255, 255, 255, 0.06)",
-                            border: "1px solid rgba(52, 211, 153, 0.35)",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            fontSize: "13px",
-                            fontWeight: 600
-                          },
-                          children: [
-                            _jsx("span", { style: { color: "#10b981" }, children: "●" }),
-                            _jsx("span", { children: participantNames[uid] || "Participant" })
-                          ]
-                        },
-                        uid
-                      )
-                    )
+                    children: [
+                      _jsx("span", { style: { color: "#34d399", fontSize: "12px" }, children: "● Live Video" }),
+                      _jsx("span", { style: { opacity: 0.6 }, children: "•" }),
+                      _jsx("span", { children: peerName }),
+                      _jsx("span", { style: { opacity: 0.6 }, children: "•" }),
+                      _jsx("span", { style: { color: "#34d399", fontFamily: "monospace" }, children: fmtTime(callSeconds) })
+                    ]
                   })
+                ) : (
+                  // Voice Calls & Ringing State: Render avatar circle with live green pulse
+                  _jsxs(_Fragment, {
+                    children: [
+                      _jsx("div", {
+                        style: {
+                          width: "108px",
+                          height: "108px",
+                          borderRadius: "50%",
+                          background: "rgba(16, 185, 129, 0.16)",
+                          border: "3px solid #10b981",
+                          boxShadow: callState === "connected"
+                            ? "0 0 0 16px rgba(16, 185, 129, 0.12), 0 0 48px rgba(16, 185, 129, 0.45)"
+                            : "0 0 0 14px rgba(16, 185, 129, 0.08), 0 0 42px rgba(16, 185, 129, 0.35)",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontSize: "44px",
+                          transition: "box-shadow 0.3s ease"
+                        },
+                        children: callState === "connected" ? (isVideoCall ? "📹" : "🎙️") : (isVideoCall ? "📹" : "📞")
+                      }),
+                      _jsxs("div", {
+                        children: [
+                          _jsx("h2", {
+                            style: { margin: "0 0 6px", fontSize: "26px", fontWeight: 800, color: "#ffffff" },
+                            children: peerName
+                          }),
+                          _jsx("div", {
+                            style: { fontSize: "15px", color: "#34d399", fontWeight: 700 },
+                            children:
+                              callState === "incoming"
+                                ? isGroup
+                                  ? `Incoming Group ${isVideoCall ? "Video" : "Voice"} Call from ${incomingCallerName || peerName}…`
+                                  : `Incoming ${isVideoCall ? "Video" : "Voice"} Call from ${incomingCallerName || peerName}…`
+                                : callState === "calling"
+                                  ? isGroup
+                                    ? `Ringing Group Members… (Max 8 participants)`
+                                    : `Calling ${peerName}… (Ringing)`
+                                  : `${fmtTime(callSeconds)} • Connected`
+                          })
+                        ]
+                      }),
+                      // Active Participants Grid
+                      activeParticipants.length > 0 &&
+                        _jsx("div", {
+                          style: {
+                            display: "flex",
+                            flexWrap: "wrap",
+                            justifyContent: "center",
+                            gap: "10px",
+                            marginTop: "8px"
+                          },
+                          children: activeParticipants.slice(0, MAX_GROUP_CALL_PARTICIPANTS).map((uid) =>
+                            _jsxs(
+                              "div",
+                              {
+                                style: {
+                                  padding: "7px 12px",
+                                  borderRadius: "10px",
+                                  background: "rgba(255, 255, 255, 0.08)",
+                                  border: "1px solid rgba(52, 211, 153, 0.3)",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: "7px",
+                                  fontSize: "12px",
+                                  fontWeight: 600
+                                },
+                                children: [
+                                  _jsx("span", { style: { color: "#10b981" }, children: "●" }),
+                                  _jsx("span", { children: participantNames[uid] || "Participant" })
+                                ]
+                              },
+                              uid
+                            )
+                          )
+                        })
+                    ]
+                  })
+                )
               ]
             }),
 

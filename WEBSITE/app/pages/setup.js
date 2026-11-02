@@ -2,12 +2,12 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=14.2.23";
-import withTimeout from "../utils/withtimeout.js?v=14.2.23";
-import generateSkId from "../utils/generateid.js?v=14.2.23";
-import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js?v=14.2.23";
-import Avatar from "../components/avatar.js?v=14.2.23";
-import { ensureUserCryptoKey } from "../utils/crypto.js?v=14.2.23";
+import { auth, db } from "../firebase.js?v=14.9.788";
+import withTimeout from "../utils/withtimeout.js?v=14.9.788";
+import generateSkId from "../utils/generateid.js?v=14.9.788";
+import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js?v=14.9.788";
+import Avatar from "../components/avatar.js?v=14.9.788";
+import { ensureUserCryptoKey } from "../utils/crypto.js?v=14.9.788";
 
 function normalizeNickname(value) {
     return String(value || "").replace(/\s+/g, " ").trim();

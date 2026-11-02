@@ -2,8 +2,8 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=14.2.23";
-import Toast from "../components/toast.js?v=14.2.23";
+import { auth, db } from "../firebase.js?v=14.9.788";
+import Toast from "../components/toast.js?v=14.9.788";
 export default function Success() {
     const location = useLocation();
     const [skid, setSkid] = useState(location.state?.skid || "");

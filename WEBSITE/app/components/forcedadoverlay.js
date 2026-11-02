@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.2.23";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.9.788";
 
 export default function ForcedAdOverlay() {
     const [ad, setAd] = useState(null);
@@ -74,7 +74,7 @@ export default function ForcedAdOverlay() {
 
     if (!visible || !ad) return null;
 
-    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.2.23";
+    const videoSrc = ad.videoUrl || "/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.9.788";
     const destUrl = ad.destinationUrl || "https://twincraft.netlify.app/";
 
     return (

@@ -1,5 +1,5 @@
 /**
- * Silent Key Service Worker — v14.2.23 (True Background Web Push & PWA)
+ * Silent Key Service Worker — v14.9.788 (True Background Web Push & PWA)
  * Supports:
  * 1. Background Web Push notifications (push event listener) with sound/vibration & actions.
  * 2. Notification click routing (notificationclick event listener) to focus or open chat route.
@@ -7,7 +7,7 @@
  * 4. Pass-through for /app/, /assets/, /api/, and Firebase auth.
  */
 
-const CACHE_NAME = 'silent-key-v14.2.23';
+const CACHE_NAME = 'silent-key-v14.9.788';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

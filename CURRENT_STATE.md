@@ -1,3 +1,29 @@
+<!-- Updated for Silent Key v14.9.788 -->
+## Release v14.9.788 (November 2, 2026) — Complete Handover & Video/Voice/Notification Polish
+- **Unobstructed Full-Screen Video Calls**:
+  - In active video calls (`callState === "connected"`), the central avatar circle and large participant grid are collapsed into a sleek, semi-transparent floating top pill (`[📹 Live Video • Contact Name • 02:15]`), giving remote video 100% unobstructed screen real estate.
+  - Floating draggable/corner Picture-in-Picture (PiP) window for local camera preview.
+- **HD Video Camera Clarity & Resolution**:
+  - Upgraded media constraints to request high-definition 1080p/720p capture: `{ width: { ideal: 1920, min: 1280 }, height: { ideal: 1080, min: 720 }, frameRate: { ideal: 30, min: 24 } }`.
+  - Configured WebRTC video sender parameters with `maxBitrate = 2500000` (2.5 Mbps HD stream), `maxFramerate = 30`, and `degradationPreference = 'maintain-resolution'`.
+- **Eliminated Black Camera Mount Race Condition**:
+  - Replaced synchronous element assignment with a reactive DOM mount hook inside `useVoiceCall` that binds `localStreamRef` and `remoteStreamRef` to `<video>` elements as soon as they mount in the DOM.
+- **HD Voice Call Audio & FEC Optimization**:
+  - Studio 48 kHz Opus audio constraints (`sampleRate: 48000`, `channelCount: 1`, `sampleSize: 16`).
+  - SDP Opus optimization: `maxaveragebitrate=64000`, `useinbandfec=1`, `usedtx=0` to prevent voice-clipping on packet loss.
+  - Center avatar circle on voice calls pulses with an active breathing green ring when sound is transmitted.
+- **Audible Continuous Ringtone & Pre-Unlocked Audio**:
+  - Replaced the faint 7% volume beep with a loud (0.60 gain) dual-tone telephone alert pattern repeating continuously every 2 seconds.
+  - AudioContext is pre-unlocked on user touch anywhere on the page to prevent browser autoplay blocking.
+- **Global Incoming Call Listener (`WEBSITE/app/components/layout.js`)**:
+  - Incoming calls are detected globally whether the user is on the chat list, in settings, or has the tab in the background.
+  - Shows a persistent incoming call card and triggers high-priority Service Worker notifications with vibration `[500, 250, 500, 250, 500]` and `🟢 Answer` / `🔴 Decline` action buttons.
+- **Frequent Notification Onboarding Prompt (`WEBSITE/app/components/notificationprompt.js`)**:
+  - Never auto-enabled (default is off!).
+  - If notifications are off or permission is not granted, gracefully prompts the user with `[Turn On]` or `[Later]` (with a recurring 45-minute reminder cooldown).
+
+---
+
 <!-- Updated for Silent Key v14.2.23 -->
 ## Release v14.2.23 (October 31, 2026) — Complete Architectural & Feature Handover
 - **Interactive Voice Note Waveforms & Multi-Speed Audio Controls**:

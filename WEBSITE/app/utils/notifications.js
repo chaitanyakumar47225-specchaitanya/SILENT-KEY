@@ -1,5 +1,5 @@
 /**
- * Silent Key — Web & Background Push Notification Engine (v14.2.23)
+ * Silent Key — Web & Background Push Notification Engine (v14.9.788)
  * Supports:
  * 1. Standard HTML5 Notification API when window/tab is active.
  * 2. Background Web Push notifications via Service Worker (sw.js) when tab/phone is asleep.
