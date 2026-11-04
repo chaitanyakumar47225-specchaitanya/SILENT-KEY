@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="#0b0e0d" name="theme-color"/><title>Zero-Knowledge Architecture in Web Messaging | Silent Key</title><meta content="An engineering guide to zero-knowledge web messaging architecture, threat modeling, separating identity from telecommunications infrastructure, and metadata minimization." name="description"/><meta content="index, follow" name="robots"/><link href="https://silent-key.in/zero-knowledge-messaging-architecture.html" rel="canonical"/><meta content="Zero-Knowledge Architecture in Web Messaging | Silent Key" property="og:title"/><meta content="An engineering guide to zero-knowledge web messaging architecture, threat modeling, separating identity from telecommunications infrastructure, and metadata minimization." property="og:description"/><meta content="article" property="og:type"/><meta content="https://silent-key.in/zero-knowledge-messaging-architecture.html" property="og:url"/><meta content="Silent Key" property="og:site_name"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" name="twitter:image"/><link href="/favicon.ico" rel="icon" sizes="any"/><link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/><link href="/favicon-16.png" rel="icon" sizes="16x16" type="image/png"/><link href="/apple-touch-icon.png" rel="apple-touch-icon"/><link href="/site.webmanifest" rel="manifest"/><link href="/public-v5.10.12.min.css?v=14.9.788" rel="stylesheet"/>
+<style data-brand="v5.10.12">
+.brand-mark{background:none!important;box-shadow:none!important;overflow:visible!important}.brand-mark img{width:100%;height:100%;object-fit:contain}.footer-brand{display:flex;align-items:center;gap:10px}.footer-brand img{width:36px;height:36px;object-fit:contain}.hero-brand-logo{display:block;width:min(240px,60vw);height:auto;margin:0 0 16px;filter:none}.article-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--subtle);font-size:.88rem;margin:12px 0 0}.article-meta span{display:inline-flex;align-items:center;gap:6px}.article-lead{font-size:1.05rem;color:#e4e4e7!important}.article-toc{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:18px 20px;margin:24px 0}.article-toc strong{display:block;margin-bottom:8px;font-weight:600;color:var(--text)}.article-toc ul{margin:0;padding-left:20px}.related-guides{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.guide-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}.guide-card .button{margin-top:auto;align-self:flex-start}.guide-kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#34d399;font-weight:700}.footer-logo-copy{display:flex;gap:12px;align-items:flex-start}.footer-logo-copy img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}.auth-brand-note{font-size:.82rem;color:var(--muted)}
+.data-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:0.9rem;border:1px solid var(--line)}
+.data-table th{background:rgba(255,255,255,0.06);padding:10px 14px;text-align:left;border:1px solid var(--line);color:#f8fafc;font-weight:600}
+.data-table td{padding:10px 14px;border:1px solid var(--line);color:#cbd5e1;line-height:1.5}
+.code-inline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.85em;background:rgba(255,255,255,0.08);padding:2px 6px;border-radius:4px;color:#34d399}
+@media(max-width:520px){.footer-brand img{width:32px;height:32px}.hero-brand-logo{width:200px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Zero-Knowledge Architecture in Web Messaging","description":"An engineering guide to zero-knowledge web messaging architecture, threat modeling, separating identity from telecommunications infrastructure, and metadata minimization.","datePublished":"2026-11-03","dateModified":"2026-11-03","author":{"@type":"Organization","name":"Silent Key Security Architecture Team"},"publisher":{"@type":"Organization","name":"Silent Key","logo":{"@type":"ImageObject","url":"https://silent-key.in/icon-512.png"}},"mainEntityOfPage":"https://silent-key.in/zero-knowledge-messaging-architecture.html"}</script>
+<meta name="google-adsense-account" content="ca-pub-2926024962743772">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2926024962743772" crossorigin="anonymous"></script>
+</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="nav-wrap"><a class="brand" href="/"><span aria-hidden="true" class="brand-mark"><img alt="Silent Key Brand Mark" height="36" src="/assets/brand/silent-key-mark-160.png" width="36"/></span><span>Silent Key</span></a><nav aria-label="Primary navigation" class="main-nav"><a href="/">Home</a><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a aria-current="page" href="/guides.html">Guides</a><a href="/security.html">Security</a><a href="/safety.html">Safety</a><a href="/help.html">Help</a></nav><a class="nav-cta" href="/login">Open app</a></div></header><main id="main"><section class="page-hero"><span class="eyebrow">Threat Modeling & System Design</span><h1>Zero-Knowledge Architecture in Web Messaging</h1><p>A comprehensive architectural exploration of zero-knowledge privacy: threat modeling, decoupling digital identity from telecommunication networks, metadata leakage minimization, and client-side cryptographic isolation.</p><div class="article-meta"><span>By Silent Key Security Architecture Team</span><span>16 min read</span><span>Published 3 November 2026</span></div></section><article class="prose"><p class="article-lead">In cryptographic systems engineering, zero-knowledge architecture represents a design pattern where the central service operator holds zero technical ability to decrypt, read, or monetize user communications. This guide examines how Silent Key implements zero-knowledge messaging across web browsers, comparing our threat model to legacy mobile messengers.</p><nav aria-label="On this page" class="article-toc"><strong>On this page</strong><ul><li><a href="#s1">1. The Core Threat Model: Defining the Adversary</a></li><li><a href="#s2">2. The Telecom Vulnerability: Why Phone Numbers Destroy Anonymity</a></li><li><a href="#s3">3. Cryptographic Pseudonymity: The Mechanics of SK-IDs</a></li><li><a href="#s4">4. Metadata Leakage & Side-Channel Minimization</a></li><li><a href="#s5">5. Zero-Knowledge Ephemeral Media Retention & Storage Caps</a></li><li><a href="#s6">6. Comprehensive Threat Matrix: Silent Key vs. Industry Standards</a></li></ul></nav>
+
+<h2 id="s1">1. The Core Threat Model: Defining the Adversary</h2>
+<p>Modern security engineering begins with an explicit threat model. When designing Silent Key, we assume an active, capable adversary operating at multiple layers of the technology stack:</p>
+<ul>
+<li><strong>Compromised Cloud Infrastructure:</strong> We assume the cloud database host (Firestore), content delivery network, or hosting platform could suffer an unauthorized intrusion, malicious insider attack, or be subjected to secret extraterritorial legal orders.</li>
+<li><strong>Network Adversaries:</strong> We assume internet service providers, public Wi-Fi operators, and national state actors possess the capability to perform passive deep packet inspection (DPI) and capture all unencrypted packets.</li>
+<li><strong>Targeted Physical Seizure:</strong> We assume an adversary may obtain temporary physical custody of a user's device or compel inspection of browser history.</li>
+</ul>
+<p>To defend against this threat model, Silent Key enforces a fundamental rule: <strong>The server must be treated as untrusted.</strong> Every privacy guarantee must be enforced mathematically through client-side cryptography rather than through policy promises or server-side access controls.</p>
+
+<h2 id="s2">2. The Telecom Vulnerability: Why Phone Numbers Destroy Anonymity</h2>
+<p>Almost all mainstream messaging platforms—including WhatsApp, Signal, and Telegram—require a mobile telephone number (MSISDN) to register an account and locate contacts. While this provides convenient address-book onboarding, it fatally compromises privacy from day one:</p>
+<p>A phone number is inherently tied to a real-world legal identity. Under international Know-Your-Customer (KYC) regulations and national telecommunications laws, purchasing a SIM card requires government-issued identification, biometric registration, or credit card verification. Furthermore, cellular networks constantly track the geographical location of every active SIM card via cell-tower triangulation.</p>
+<p>When an app uses a phone number as your chat identity, your entire communication social graph is permanently linked to your real identity. Even if message contents are encrypted, an eavesdropper observing network metadata knows exactly who is talking to whom, when, and from what physical location. Furthermore, telecom networks are vulnerable to <strong>SIM-swap fraud</strong> and <strong>SS7 signaling exploits</strong>, allowing attackers to hijack SMS verification codes and register your account on an adversary's device.</p>
+
+<h2 id="s3">3. Cryptographic Pseudonymity: The Mechanics of SK-IDs</h2>
+<p>Silent Key completely decouples messaging identity from cellular telecommunications infrastructure. Instead of phone numbers, users communicate using deterministic, service-specific handles called <strong>SK-IDs</strong> (formatted as <span class="code-inline">SK-XXX000</span>).</p>
+<p>The security advantages of the SK-ID system are profound:</p>
+<ol>
+<li><strong>Zero Phone Number Association:</strong> Silent Key never requests, collects, verifies, or stores a mobile phone number. There is no SIM card required, making SIM-swap attacks completely impossible.</li>
+<li><strong>Contextual Compartmentalization:</strong> An SK-ID is isolated strictly to the Silent Key application. Unlike a personal phone number, sharing an SK-ID with a classmate, online seller, or professional collaborator does not reveal your personal telephone line, WhatsApp profile, banking recovery route, or social media accounts.</li>
+<li><strong>Zero Public Directory Scraping:</strong> Silent Key maintains no public directory of users. An account cannot be located unless the exact SK-ID is provided directly by the user, preventing bulk database scraping and automated spam solicitation.</li>
+</ol>
+
+<h2 id="s4">4. Metadata Leakage & Side-Channel Minimization</h2>
+<p>In secure communications, metadata—the information about who is speaking, when, for how long, and typing status—is frequently more revealing than the message payload itself. Silent Key implements specific technical controls to minimize metadata side-channels:</p>
+<ul>
+<li><strong>Typing Presence Ephemerality:</strong> Real-time typing indicators are stored in ephemeral subcollections (<span class="code-inline">/typing/{convoId}/users/{uid}</span>) that self-delete after a 2.5-second idle timeout and are immediately purged on component unmount, preventing persistent activity logging.</li>
+<li><strong>Seen-Time Decoupling:</strong> Message timestamps record transmission chronology, but read receipts are updated only within the encrypted session document, avoiding public broadcast of reading habits.</li>
+<li><strong>Stealth Lock & Double-Escape Decoy:</strong> For users in hostile physical environments, Silent Key includes an instant double-tap escape trigger (<span class="code-inline">Esc + Esc</span>) that instantly curtains the screen with a benign Wikipedia article, masking the messaging application within 50 milliseconds.</li>
+</ul>
+
+<h2 id="s5">5. Zero-Knowledge Ephemeral Media Retention & Storage Caps</h2>
+<p>A major vulnerability of traditional messengers is perpetual local and cloud storage bloat. Photos, video clips, and voice recordings linger indefinitely on device flash memory and cloud backup buckets, creating vast forensic targets.</p>
+<p>Silent Key implements an automated, zero-knowledge media lifecycle in v14.9.788:</p>
+<ul>
+<li><strong>25 MB Per-Chat Photo & Video Cap:</strong> Every conversation enforces a strict 25 MB media quota (<span class="code-inline">MAX_CHAT_MEDIA_BYTES = 26,214,400</span>). When new photos or videos are exchanged, the oldest media attachments are automatically evicted in FIFO order, deleting both the encrypted payload from Firestore and the storage object from Cloudflare KV/R2.</li>
+<li><strong>Permanent Text Retention:</strong> Text messages, encrypted polls, and locations do not expire by time, ensuring users retain conversation transcripts without losing historical context.</li>
+<li><strong>One-Time Burn Mode (🔥BURN1:):</strong> For sensitive credentials or temporary access codes, Burn-on-Read messages remain sealed in ciphertext until tapped, then initiate a local 10-second countdown before unrecoverable cryptographic destruction.</li>
+</ul>
+
+<h2 id="s6">6. Comprehensive Threat Matrix: Silent Key vs. Industry Standards</h2>
+<table class="data-table">
+<thead>
+<tr>
+<th>Threat Vector</th>
+<th>Silent Key (v14.9.788)</th>
+<th>Signal</th>
+<th>WhatsApp</th>
+<th>Telegram</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SIM-Swap Hijacking</strong></td>
+<td>Immune (Zero phone number required)</td>
+<td>Vulnerable (Requires SMS verification)</td>
+<td>Vulnerable (Requires SMS verification)</td>
+<td>Vulnerable (Requires SMS verification)</td>
+</tr>
+<tr>
+<td><strong>Server Compromise / Subpoena</strong></td>
+<td>Zero-Knowledge (Plaintext never leaves device)</td>
+<td>Zero-Knowledge (E2EE)</td>
+<td>Metadata logged; E2EE payload</td>
+<td>High Risk (Cloud chats stored in server plaintext)</td>
+</tr>
+<tr>
+<td><strong>Calling Wiretapping Risk</strong></td>
+<td>Zero (Peer-to-Peer DTLS-SRTP Mesh)</td>
+<td>Zero (P2P / Encrypted Relay)</td>
+<td>Low to Medium (Central relay servers)</td>
+<td>High (MTProto relay)</td>
+</tr>
+<tr>
+<td><strong>Media Storage Bloat</strong></td>
+<td>Automated 25 MB FIFO Eviction per chat</td>
+<td>Manual deletion required</td>
+<td>Manual deletion required</td>
+<td>Unlimited permanent cloud cache</td>
+</tr>
+<tr>
+<td><strong>Carrier Identity Tracking</strong></td>
+<td>Immune (No carrier SIM linkage)</td>
+<td>Linked to cellular subscriber ID</td>
+<td>Linked to cellular subscriber ID</td>
+<td>Linked to cellular subscriber ID</td>
+</tr>
+</tbody>
+</table>
+
+<section class="section" aria-label="Sponsored advertisement">
+<div class="section-head" style="margin-bottom:16px;"><span class="eyebrow" style="border-color:rgba(16,185,129,0.28);background:rgba(16,185,129,0.1);color:#34d399;">Sponsored Partner</span><h2>Workspace &amp; Creator Essentials</h2><p>Discover minimalist mechanical keyboards, artisan keycaps, and ergonomic desk accessories from our partner TwinCraft.</p></div>
+<div class="twincraft-ad-slot" data-twincraft-ad>
+<a class="twincraft-ad-link" href="https://twincraft.netlify.app/" target="_blank" rel="noopener noreferrer sponsored" aria-label="Sponsored advertisement by TwinCraft: Custom Keyboards and Minimalist Workspace Gear">
+<div class="twincraft-ad-header"><span class="twincraft-ad-badge">Sponsored</span><span class="twincraft-ad-advertiser">TwinCraft &bull; Partner Feature</span><span class="twincraft-ad-counter" aria-live="polite" aria-atomic="true">45s Video</span></div>
+<div class="twincraft-ad-body"><div class="twincraft-ad-media-container"><video class="twincraft-ad-image twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.9.788" poster="/assets/advertisements/twincraft/twincraft_banner.jpg?v=8.9.0" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video></div>
+<div class="twincraft-ad-details"><div class="twincraft-ad-kicker">Master Workspace Collection</div><h3 class="twincraft-ad-title">TwinCraft Studio</h3><p class="twincraft-ad-desc">Minimalist Custom Keyboards &amp; Artisan Creator Gear</p><div class="twincraft-ad-footer-bar"><span class="twincraft-ad-url">twincraft.netlify.app</span><span class="twincraft-ad-cta">Explore Collection &rarr;</span></div></div></div>
+</a></div></section>
+
+<div class="related-guides"><h2>Continue reading technical documentation</h2><ul><li><a href="/ecdh-aes-gcm-browser-cryptography.html">Client-Side Browser Cryptography: ECDH P-256 and AES-256-GCM</a></li><li><a href="/webrtc-p2p-video-audio-security.html">WebRTC Peer-to-Peer Video & Audio Security Architecture</a></li><li><a href="/sk-id-vs-phone-number.html">SK-ID vs phone-number discovery: what actually changes</a></li><li><a href="/guides.html">View all Silent Key architectural guides</a></li></ul></div></article></main><footer class="site-footer"><div class="footer-wrap">
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
+<div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
+<div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
+</div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer><script src="/assets/advertisements/twincraft/twincraft-ad.js?v=14.9.788" defer></script>
+</body></html>

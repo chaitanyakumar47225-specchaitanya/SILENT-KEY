@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><meta content="#0b0e0d" name="theme-color"/><title>Browser Cryptography: WebCrypto ECDH P-256 & AES-256-GCM | Silent Key</title><meta content="An exhaustive technical analysis of client-side browser cryptography, elliptic-curve Diffie-Hellman key exchange, authenticated AES-256-GCM cipher envelopes, and zero-knowledge database storage." name="description"/><meta content="index, follow" name="robots"/><link href="https://silent-key.in/ecdh-aes-gcm-browser-cryptography.html" rel="canonical"/><meta content="Browser Cryptography: WebCrypto ECDH P-256 & AES-256-GCM | Silent Key" property="og:title"/><meta content="An exhaustive technical analysis of client-side browser cryptography, elliptic-curve Diffie-Hellman key exchange, authenticated AES-256-GCM cipher envelopes, and zero-knowledge database storage." property="og:description"/><meta content="article" property="og:type"/><meta content="https://silent-key.in/ecdh-aes-gcm-browser-cryptography.html" property="og:url"/><meta content="Silent Key" property="og:site_name"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="summary_large_image" name="twitter:card"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" name="twitter:image"/><link href="/favicon.ico" rel="icon" sizes="any"/><link href="/favicon-32.png" rel="icon" sizes="32x32" type="image/png"/><link href="/favicon-16.png" rel="icon" sizes="16x16" type="image/png"/><link href="/apple-touch-icon.png" rel="apple-touch-icon"/><link href="/site.webmanifest" rel="manifest"/><link href="/public-v5.10.12.min.css?v=14.9.788" rel="stylesheet"/>
+<style data-brand="v5.10.12">
+.brand-mark{background:none!important;box-shadow:none!important;overflow:visible!important}.brand-mark img{width:100%;height:100%;object-fit:contain}.footer-brand{display:flex;align-items:center;gap:10px}.footer-brand img{width:36px;height:36px;object-fit:contain}.hero-brand-logo{display:block;width:min(240px,60vw);height:auto;margin:0 0 16px;filter:none}.article-meta{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--subtle);font-size:.88rem;margin:12px 0 0}.article-meta span{display:inline-flex;align-items:center;gap:6px}.article-lead{font-size:1.05rem;color:#e4e4e7!important}.article-toc{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:18px 20px;margin:24px 0}.article-toc strong{display:block;margin-bottom:8px;font-weight:600;color:var(--text)}.article-toc ul{margin:0;padding-left:20px}.related-guides{margin-top:40px;padding-top:24px;border-top:1px solid var(--line)}.guide-card{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:20px}.guide-card .button{margin-top:auto;align-self:flex-start}.guide-kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#34d399;font-weight:700}.footer-logo-copy{display:flex;gap:12px;align-items:flex-start}.footer-logo-copy img{width:40px;height:40px;object-fit:contain;flex:0 0 auto}.auth-brand-note{font-size:.82rem;color:var(--muted)}
+.data-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:0.9rem;border:1px solid var(--line)}
+.data-table th{background:rgba(255,255,255,0.06);padding:10px 14px;text-align:left;border:1px solid var(--line);color:#f8fafc;font-weight:600}
+.data-table td{padding:10px 14px;border:1px solid var(--line);color:#cbd5e1;line-height:1.5}
+.code-inline{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:0.85em;background:rgba(255,255,255,0.08);padding:2px 6px;border-radius:4px;color:#34d399}
+@media(max-width:520px){.footer-brand img{width:32px;height:32px}.hero-brand-logo{width:200px}}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Browser Cryptography: WebCrypto ECDH P-256 & AES-256-GCM","description":"An exhaustive technical analysis of client-side browser cryptography, elliptic-curve Diffie-Hellman key exchange, authenticated AES-256-GCM cipher envelopes, and zero-knowledge database storage.","datePublished":"2026-11-03","dateModified":"2026-11-03","author":{"@type":"Organization","name":"Silent Key Cryptography Research Group"},"publisher":{"@type":"Organization","name":"Silent Key","logo":{"@type":"ImageObject","url":"https://silent-key.in/icon-512.png"}},"mainEntityOfPage":"https://silent-key.in/ecdh-aes-gcm-browser-cryptography.html"}</script>
+<meta name="google-adsense-account" content="ca-pub-2926024962743772">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2926024962743772" crossorigin="anonymous"></script>
+</head><body><a class="skip-link" href="#main">Skip to content</a><header class="site-header"><div class="nav-wrap"><a class="brand" href="/"><span aria-hidden="true" class="brand-mark"><img alt="Silent Key Brand Mark" height="36" src="/assets/brand/silent-key-mark-160.png" width="36"/></span><span>Silent Key</span></a><nav aria-label="Primary navigation" class="main-nav"><a href="/">Home</a><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a aria-current="page" href="/guides.html">Guides</a><a href="/security.html">Security</a><a href="/safety.html">Safety</a><a href="/help.html">Help</a></nav><a class="nav-cta" href="/login">Open app</a></div></header><main id="main"><section class="page-hero"><span class="eyebrow">Cryptographic Engineering</span><h1>Browser Cryptography: WebCrypto ECDH P-256 & AES-256-GCM</h1><p>A rigorous examination of end-to-end encryption executed entirely inside the browser: asymmetric key exchange, symmetric Galois/Counter Mode authentication, cryptographic initialization vectors, and zero-knowledge data pipelines.</p><div class="article-meta"><span>By Silent Key Cryptography Research Group</span><span>15 min read</span><span>Published 3 November 2026</span></div></section><article class="prose"><p class="article-lead">True end-to-end encryption requires that plaintext never exists outside of the user's local hardware boundary. In Silent Key, all cryptographic key generation, asymmetric key derivation, and authenticated encryption are executed natively within the browser using the W3C Web Cryptography API (<span class="code-inline">window.crypto.subtle</span>). Cloud Firestore and backend infrastructure operate strictly as blind storage relays for impenetrable ciphertext envelopes.</p><nav aria-label="On this page" class="article-toc"><strong>On this page</strong><ul><li><a href="#s1">1. The Fallacy of "Server-Side Encryption" vs. Client-Side E2EE</a></li><li><a href="#s2">2. Key Pair Generation and Storage via W3C WebCrypto</a></li><li><a href="#s3">3. Asymmetric Shared Secret Derivation via ECDH P-256</a></li><li><a href="#s4">4. Authenticated Encryption with AES-256-GCM</a></li><li><a href="#s5">5. Initialization Vectors (IVs) and Replay Attack Prevention</a></li><li><a href="#s6">6. Cryptographic Envelope Anatomy & Firestore Zero-Knowledge Storage</a></li></ul></nav>
+
+<h2 id="s1">1. The Fallacy of "Server-Side Encryption" vs. Client-Side E2EE</h2>
+<p>Many commercial web applications advertise "Encryption at Rest" and "Encryption in Transit" as evidence of user privacy. From an adversarial threat-modeling perspective, these mechanisms offer zero protection against the service provider itself. When an application encrypts messages on the server using keys managed by AWS KMS, Google Cloud KMS, or database-level transparent data encryption (TDE), the application server still decrypts and holds plaintext in memory during processing.</p>
+<p>Consequently, the following vectors remain fully exposed:</p>
+<ul>
+<li><strong>Insider Threats & Malicious Administrators:</strong> Database operators, cloud infrastructure administrators, and compromised support accounts can inspect plaintext records at will.</li>
+<li><strong>SQL Injection & Query Leakage:</strong> Application vulnerabilities allow attackers to extract plaintext records directly from the database layer.</li>
+<li><strong>Government Warrants & Third-Party Demands:</strong> Service providers can be legally compelled to hand over user messages because they hold the private cryptographic keys.</li>
+</ul>
+<p>Silent Key eliminates these vectors by enforcing <strong>Client-Side End-to-End Encryption (E2EE)</strong>. In Silent Key, encryption occurs on Participant A’s device before any network packet is dispatched. Decryption occurs only on Participant B’s device after packet delivery. The database host (Google Firebase Firestore) receives only randomized, high-entropy binary ciphertext that cannot be decrypted without the private keys residing exclusively on the participants' devices.</p>
+
+<h2 id="s2">2. Key Pair Generation and Storage via W3C WebCrypto</h2>
+<p>Silent Key implements the W3C Web Cryptography API (<span class="code-inline">crypto.subtle</span>), an audited, hardware-accelerated cryptographic standard natively implemented in all modern browser engines (Blink, Gecko, WebKit). Unlike untrusted third-party JavaScript crypto libraries, <span class="code-inline">crypto.subtle</span> executes within the browser's protected C++ runtime and leverages CPU instructions (such as Intel AES-NI and ARMv8 Cryptography Extensions) to prevent timing-attack side channels.</p>
+<p>When an account is initialized, Silent Key generates an asymmetric keypair:</p>
+<pre><code class="code-inline">const keyPair = await window.crypto.subtle.generateKey(
+  { name: "ECDH", namedCurve: "P-256" },
+  false, // Private key is NON-EXTRACTABLE
+  ["deriveKey", "deriveBits"]
+);</code></pre>
+<p>Setting <span class="code-inline">extractable: false</span> is an essential architectural safeguard. It instructs the browser’s cryptographic subsystem never to expose the raw private key bytes to JavaScript runtime memory or browser extensions. The private key remains locked inside the browser's secure key store (persisted locally across sessions via encrypted IndexedDB), while the public key is exported in JWK (JSON Web Key) format and published to the user’s public profile document in Firestore so contacts can initiate encrypted sessions.</p>
+
+<h2 id="s3">3. Asymmetric Shared Secret Derivation via ECDH P-256</h2>
+<p>To establish a private communication channel between two users who have never met, Silent Key utilizes <strong>Elliptic Curve Diffie-Hellman (ECDH)</strong> over the NIST P-256 (secp256r1) elliptic curve. Elliptic curve cryptography provides 128-bit symmetric security equivalent to a 3072-bit legacy RSA key, while requiring a fraction of the computational overhead and bandwidth.</p>
+<p>The mathematical operation works as follows:</p>
+<ol>
+<li>User A possesses private key <span class="code-inline">d_A</span> and public key <span class="code-inline">Q_A = d_A * G</span> (where <span class="code-inline">G</span> is the P-256 generator base point).</li>
+<li>User B possesses private key <span class="code-inline">d_B</span> and public key <span class="code-inline">Q_B = d_B * G</span>.</li>
+<li>When User A wants to send a message to User B, User A fetches User B’s public key <span class="code-inline">Q_B</span> from Firestore and executes:
+<pre><code class="code-inline">const sharedKey = await window.crypto.subtle.deriveKey(
+  { name: "ECDH", public: peerPublicKey },
+  myPrivateKey,
+  { name: "AES-GCM", length: 256 },
+  false,
+  ["encrypt", "decrypt"]
+);</code></pre>
+</li>
+<li>Mathematically, both parties calculate the exact same elliptic curve point: <span class="code-inline">S = d_A * Q_B = d_A * (d_B * G) = d_B * (d_A * G) = d_B * Q_A</span>.</li>
+</ol>
+<p>This shared point <span class="code-inline">S</span> is passed through a key derivation function to yield an ephemeral 256-bit symmetric key. An eavesdropper observing the public keys <span class="code-inline">Q_A</span> and <span class="code-inline">Q_B</span> cannot compute <span class="code-inline">S</span> without solving the Elliptic Curve Discrete Logarithm Problem (ECDLP), which is mathematically intractable with modern computing power.</p>
+
+<h2 id="s4">4. Authenticated Encryption with AES-256-GCM</h2>
+<p>Deriving a shared key is only half the battle. Plain encryption algorithms (such as AES-CBC or AES-CTR) only guarantee confidentiality; they do not guarantee data integrity or authenticity. Without authenticity, an attacker with network access could flip bits in transit to alter message contents (padding oracle attacks or malleable ciphertext injection).</p>
+<p>Silent Key strictly employs <strong>AES-256-GCM (Galois/Counter Mode)</strong>. AES-GCM is an authenticated encryption with associated data (AEAD) cipher suite. In addition to encrypting the plaintext payload, it computes an authentication tag (MAC) using universal hashing over a binary Galois field (GF(2^128)):</p>
+<pre><code class="code-inline">const ciphertext = await window.crypto.subtle.encrypt(
+  { name: "AES-GCM", iv: randomIv, tagLength: 128 },
+  sharedKey,
+  encodedPlaintext
+);</code></pre>
+<p>If even a single bit of the ciphertext or IV is modified in transit—or if an unauthorized party attempts to tamper with the message in Firestore—the decryption operation fails automatically with a cryptographic authentication exception. The recipient’s browser immediately rejects the corrupted payload without executing any logic.</p>
+
+<h2 id="s5">5. Initialization Vectors (IVs) and Replay Attack Prevention</h2>
+<p>In AES-GCM, reusing an Initialization Vector (IV) with the same encryption key completely compromises the authentication security of the cipher, allowing an attacker to recover the authentication hash key. Silent Key enforces strict IV uniqueness rules:</p>
+<ul>
+<li><strong>Cryptographically Secure Random Generation:</strong> Every single message, edit, reaction, and voice note generates a fresh, cryptographically unpredictable 96-bit (12-byte) initialization vector using <span class="code-inline">window.crypto.getRandomValues(new Uint8Array(12))</span>.</li>
+<li><strong>Zero Static IV Re-Use:</strong> No IV is ever recycled, hardcoded, or derived from message sequence counters.</li>
+<li><strong>Atomic Envelope Bundling:</strong> The 12-byte IV is prepended to the ciphertext and transmitted inside an immutable envelope so the receiver uses the exact matching IV for single-shot authenticated decryption.</li>
+</ul>
+
+<h2 id="s6">6. Cryptographic Envelope Anatomy & Firestore Zero-Knowledge Storage</h2>
+<p>When an encrypted packet is posted to Firestore (<span class="code-inline">/conversations/{id}/messages/{msgId}</span>), the payload stored in the database has the following structure:</p>
+<table class="data-table">
+<thead>
+<tr>
+<th>Field Name</th>
+<th>Data Type</th>
+<th>Contents Visible to Database / Network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="code-inline">text</span></td>
+<td>String (Base64)</td>
+<td>High-entropy ciphertext envelope (<span class="code-inline">ENC1:{"iv":"...","ct":"..."}</span>). Indistinguishable from random noise.</td>
+</tr>
+<tr>
+<td><span class="code-inline">conversationId</span></td>
+<td>String</td>
+<td>Deterministic conversation identifier routing the message between participants.</td>
+</tr>
+<tr>
+<td><span class="code-inline">senderId</span></td>
+<td>String</td>
+<td>Participant UID verified by Firebase Security Rules (<span class="code-inline">senderId == request.auth.uid</span>).</td>
+</tr>
+<tr>
+<td><span class="code-inline">createdAt</span></td>
+<td>Timestamp</td>
+<td>Server-assigned timestamp tracking message chronology.</td>
+</tr>
+<tr>
+<td><span class="code-inline">expiresAt</span></td>
+<td>Timestamp | null</td>
+<td>Permanent retention indicator (<span class="code-inline">null</span> in v14.9.788).</td>
+</tr>
+</tbody>
+</table>
+<p>Because the database holds only the ciphertext and public metadata required for routing, a catastrophic breach of Firebase infrastructure would yield zero plaintext data. Even if millions of message documents were leaked, attackers would hold only cryptographic noise without the private P-256 keys residing on users' individual devices.</p>
+
+<section class="section" aria-label="Sponsored advertisement">
+<div class="section-head" style="margin-bottom:16px;"><span class="eyebrow" style="border-color:rgba(16,185,129,0.28);background:rgba(16,185,129,0.1);color:#34d399;">Sponsored Partner</span><h2>Workspace &amp; Creator Essentials</h2><p>Discover minimalist mechanical keyboards, artisan keycaps, and ergonomic desk accessories from our partner TwinCraft.</p></div>
+<div class="twincraft-ad-slot" data-twincraft-ad>
+<a class="twincraft-ad-link" href="https://twincraft.netlify.app/" target="_blank" rel="noopener noreferrer sponsored" aria-label="Sponsored advertisement by TwinCraft: Custom Keyboards and Minimalist Workspace Gear">
+<div class="twincraft-ad-header"><span class="twincraft-ad-badge">Sponsored</span><span class="twincraft-ad-advertiser">TwinCraft &bull; Partner Feature</span><span class="twincraft-ad-counter" aria-live="polite" aria-atomic="true">45s Video</span></div>
+<div class="twincraft-ad-body"><div class="twincraft-ad-media-container"><video class="twincraft-ad-image twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.9.788" poster="/assets/advertisements/twincraft/twincraft_banner.jpg?v=8.9.0" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video></div>
+<div class="twincraft-ad-details"><div class="twincraft-ad-kicker">Master Workspace Collection</div><h3 class="twincraft-ad-title">TwinCraft Studio</h3><p class="twincraft-ad-desc">Minimalist Custom Keyboards &amp; Artisan Creator Gear</p><div class="twincraft-ad-footer-bar"><span class="twincraft-ad-url">twincraft.netlify.app</span><span class="twincraft-ad-cta">Explore Collection &rarr;</span></div></div></div>
+</a></div></section>
+
+<div class="related-guides"><h2>Continue reading technical documentation</h2><ul><li><a href="/webrtc-p2p-video-audio-security.html">WebRTC Peer-to-Peer Video & Audio Security Architecture</a></li><li><a href="/zero-knowledge-messaging-architecture.html">Zero-Knowledge Architecture in Modern Web Messengers</a></li><li><a href="/sk-id-vs-phone-number.html">SK-ID vs phone-number discovery: what actually changes</a></li><li><a href="/guides.html">View all Silent Key architectural guides</a></li></ul></div></article></main><footer class="site-footer"><div class="footer-wrap">
+<div><div class="footer-title footer-brand"><img alt="Silent Key Brand Mark" height="42" src="/assets/brand/silent-key-mark-160.png" width="42"/><span>Silent Key</span></div><div class="footer-copy">A web-based SK-ID messaging service built around client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), temporary messages, and user safety controls.</div></div>
+<div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
+<div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
+</div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer><script src="/assets/advertisements/twincraft/twincraft-ad.js?v=14.9.788" defer></script>
+</body></html>
