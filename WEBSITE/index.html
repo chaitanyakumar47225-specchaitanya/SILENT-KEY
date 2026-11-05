@@ -277,14 +277,11 @@ main, header, footer, .hero, .section, .page-hero, .prose, .twincraft-ad-wrapper
 <script src="/assets/advertisements/twincraft/twincraft-ad.js?v=14.11.20" defer></script>
 <script>
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.getRegistrations().then(function(regs) {
-    for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
-  }).catch(function(){});
-  if (window.caches) {
-    caches.keys().then(function(keys) {
-      for (var j = 0; j < keys.length; j++) { caches.delete(keys[j]); }
-    }).catch(function(){});
-  }
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("/sw.js").catch(function(err) {
+      console.warn("Service Worker registration skipped:", err);
+    });
+  });
 }
 </script>
 </body>

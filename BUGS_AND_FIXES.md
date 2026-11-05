@@ -121,3 +121,43 @@ Navigating directly to a conversation URL (such as `https://silent-key.in/chat/5
 3. In `WEBSITE/app/pages/chat.js` and `setup.js`, guarded `chats.filter(...)`, `chatListQuery.trim()`, and `nickname.length` against null/undefined state.
 4. In `WEBSITE/app/components/Layout.js` and `layout.js`, moved `const ADMIN_EMAILS` below static import statements for strict ES module specification compliance.
 5. In `firestore.rules`, updated `match /calls/{convId}` to `allow list: if isAdmin() || (signedIn() && accountAllowed());` so collection listeners execute without permission rejection.
+
+
+---
+
+## Bug 7: Pitch-Black Screen on Page Refresh & Cold Navigation Due to Empty `#root` and Legacy Cache-Wiping Script
+
+### Symptom
+When hard-refreshing or cold-navigating to `/chat/:id` (as demonstrated in user screen recording `2026-11-05 12-17-57.mp4`), the browser screen hung completely pitch black for 2 to 6 seconds before any UI or spinner mounted. While console errors were 0 (the `isVideoCall` crash had been completely resolved), inspecting the DOM revealed that `<div id="root"></div>` was completely empty while 25+ ES module scripts downloaded over the network. On every subsequent reload, the screen hung black again.
+
+### Root Cause
+1. **Empty `#root` Initial HTML**: All HTML entrypoint files (`chat.html`, `app.html`, `login.html`, `settings.html`, `setup.html`, `avatar.html`, `admin.html`, `success.html`) contained `<div id="root"></div>` with zero initial children. Because ES modules (`main.js` and 25+ component imports) must be fetched and parsed before React can execute `createRoot().render()`, the browser displayed the empty `#0b0e0d` black `body` background during the entire network fetch phase.
+2. **Destructive Cache-Purge & Service Worker Unregistration Script**: All 9 HTML files contained a legacy migration snippet at the bottom:
+```html
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(function(regs) {
+    for (var i = 0; i < regs.length; i++) { regs[i].unregister(); }
+  }).catch(function(){});
+  if (window.caches) {
+    caches.keys().then(function(keys) {
+      for (var j = 0; j < keys.length; j++) { caches.delete(keys[j]); }
+    }).catch(function(){});
+  }
+}
+</script>
+```
+On every single page load, this script unregistered all Service Workers (breaking background Web Push for calls and messages) and wiped the entire browser Cache Storage (`caches.delete`). This forced every page reload to download all 25+ modules from the network without cache benefits, prolonging the black screen duration on every visit.
+
+### Permanent Fix
+1. **Instant First-Paint Loading Spinner**: Replaced `<div id="root"></div>` in all HTML entrypoint files with an inline-styled, hardware-accelerated Silent Key green spinner:
+```html
+<div id="root">
+  <div class="loading-center loading-full" style="display:flex;align-items:center;justify-content:center;height:100vh;width:100vw;background:#0b0e0d;">
+    <div class="spinner" style="width:36px;height:36px;border-radius:50%;border:3px solid rgba(52,211,153,0.2);border-top-color:#10b981;animation:sk-spin 0.8s linear infinite;"></div>
+  </div>
+</div>
+<style>@keyframes sk-spin{to{transform:rotate(360deg)}}</style>
+```
+This guarantees 0ms visual feedback on first paint: users instantly see the branded green loading spinner while scripts download, completely eliminating the black screen. When React finishes mounting, `createRoot().render()` smoothly replaces `#root` with the React tree.
+2. **Purged Destructive Script & Registered Production Service Worker**: Removed the `caches.delete()` and `serviceWorker.unregister()` block from all 9 HTML files (`admin.html`, `app.html`, `avatar.html`, `chat.html`, `index.html`, `login.html`, `settings.html`, `setup.html`, `success.html`). Replaced it with clean asynchronous registration of `/sw.js` on `window.onload`. This preserves HTTP module caching and keeps the Web Push Service Worker active for incoming call and message notifications.

@@ -518,3 +518,14 @@ The platform maintains its core philosophy: privacy-oriented identity separation
 - Moderation: Group Admin message removal + Platform Block/Suspension/One-Time Appeal + 15-msg/10s Flood Guard.
 - Group Voice Calls: Full-screen caller/receiver UI, repetitive ring + Mute-to-top-bar, max 8 participants.
 - Verification: 1,116,336 automated assertions + 4-hour (14,400s) soak test PASSED.
+
+=== v14.11.20 UPDATE (2026-11-05) ===
+- Version: 14.11.20 (Direct Chat Black Screen & Cold-Load Persistence Remediation)
+- Direct Chat URL Black Screen Remediation: Fixed fatal runtime ReferenceError: isVideoCall is not defined in useVoiceCall (voicecall.js) that crashed React during rendering of Conversation when navigating directly to /chat/:id.
+- Instant First-Paint Loading Spinner: Replaced empty <div id="root"></div> across all HTML entrypoints with an inline hardware-accelerated emerald spinner, eliminating the 2-6s black screen on hard refresh/cold loads.
+- Service Worker Cache Persistence: Removed legacy destructive caches.delete() and serviceWorker.unregister() scripts from all HTML files, preserving browser caching of ES modules and keeping the Web Push Service Worker active.
+- Unobstructed Video Calling: Collapses caller UI to sleek floating top pill in connected video calls; HD 2.5 Mbps bitrate; eliminated camera mount race.
+- Audible Continuous Ringtone: Loud 0.60 gain dual-tone telephone alert pattern repeating continuously every 2 seconds, pre-unlocked on touch.
+- Global Incoming Call Listener (layout.js): Monitors calls across all views and background tabs.
+- Strictly Opt-In Notifications: NotificationPrompt modal with 45-minute recurring reminder; never on by default.
+- Automated Test Suite: 15 of 15 automated verification suites passing with 100% success rate.

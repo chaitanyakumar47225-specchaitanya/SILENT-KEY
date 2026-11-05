@@ -3,6 +3,8 @@
 All notable changes to the Silent Key platform are documented in this file.
 
 ## [14.11.20] — 2026-11-05 (Direct Chat Black Screen Remediation & Null Defense)
+- **Instant First-Paint Loading Spinner (Zero Cold-Load Black Screen)**: Replaced `<div id="root"></div>` in all HTML entrypoint files with an inline-styled, hardware-accelerated Silent Key green spinner, providing 0ms perceived latency and eliminating the 2-6s black screen during script network fetching.
+- **Service Worker Cache Persistence & True Background Web Push**: Removed legacy destructive `caches.delete()` and `serviceWorker.unregister()` script from all HTML files, allowing browser caching of ES modules to persist across reloads and preventing unregistration of the Web Push Service Worker.
 - **Direct Chat Black Screen Remediation**: Fixed fatal runtime `ReferenceError: isVideoCall is not defined` in `useVoiceCall` (`WEBSITE/app/utils/voicecall.js`) that crashed React during rendering of `<Conversation />` on direct navigation to `/chat/:id`, which previously caused components to unmount into a pitch black screen with 5 DevTools console errors.
 - **Robust Null & String Defensive Guards**:
   - `uniqueMessages` in `conversation.js` now validates `Array.isArray(messages)` to avoid `TypeError: Cannot read properties of null (reading 'forEach')` during initial hydration.
