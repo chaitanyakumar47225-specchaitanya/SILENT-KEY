@@ -2,6 +2,15 @@
 
 All notable changes to the Silent Key platform are documented in this file.
 
+## [14.11.20] — 2026-11-05 (Direct Chat Black Screen Remediation & Null Defense)
+- **Direct Chat Black Screen Remediation**: Fixed fatal runtime `ReferenceError: isVideoCall is not defined` in `useVoiceCall` (`WEBSITE/app/utils/voicecall.js`) that crashed React during rendering of `<Conversation />` on direct navigation to `/chat/:id`, which previously caused components to unmount into a pitch black screen with 5 DevTools console errors.
+- **Robust Null & String Defensive Guards**:
+  - `uniqueMessages` in `conversation.js` now validates `Array.isArray(messages)` to avoid `TypeError: Cannot read properties of null (reading 'forEach')` during initial hydration.
+  - Guarded string operations across `conversation.js`, `chat.js`, and `setup.js` (`cleanSearch`, `chatListQuery`, `groupNameDraft`, `groupDescDraft`, `manualLocationLabel`, `nickname`) with `String(val || "").trim()` to prevent `TypeError: Cannot read properties of null (reading 'trim')` or `(reading 'length')`.
+- **ES Module Import Compliance**: Corrected import ordering in `Layout.js` and `layout.js` by moving top-level `const` declarations below static `import` statements for standard module compliance.
+- **Firestore Security Rules Update**: Updated `match /calls/{convId}` in `firestore.rules` to support `allow list: if isAdmin() || (signedIn() && accountAllowed());` alongside existing get rules, preventing Firestore collection query permission errors on platform-wide incoming call listeners.
+- **Documentation & Deliverables**: Synchronized all architectural documents, generated PDF summary, and updated PowerPoint presentation to version 14.11.20.
+
 ## [14.9.788] — 2026-11-02 (Video UI, Camera Clarity & Global Alert Polish)
 - **Unobstructed Video Viewport**: In active video calls (`callState === "connected"`), the central 108px avatar circle, large header text, and participant grid are collapsed into a sleek, semi-transparent floating top pill (`[📹 Live Video • Contact Name • 02:15]`), giving remote video 100% full-screen display.
 - **HD Camera Clarity & 2.5 Mbps Sender Bitrate**:

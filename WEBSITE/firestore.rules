@@ -535,7 +535,8 @@ service cloud.firestore {
 
 
     match /calls/{convId} {
-      allow read: if isAdmin()
+      allow list: if isAdmin() || (signedIn() && accountAllowed());
+      allow get: if isAdmin()
         || (signedIn() && accountAllowed() && participant(convId));
 
       allow create, update: if isAdmin()

@@ -1,6 +1,6 @@
 # Silent Key — Primary Architectural Handover & Specification Guide
-**Version:** `v14.9.788` (Production Ready)  
-**Last Updated:** November 2, 2026  
+**Version:** `v14.11.20` (Production Ready)  
+**Last Updated:** November 5, 2026  
 **Status:** Cleaned Production Repository | Complete Feature Set Active  
 **Domain:** https://silent-key.in | **Firebase Project:** `silent-key-a92a9`  
 
@@ -11,7 +11,7 @@ Silent Key is a privacy-centric, temporary and permanent messaging web platform 
 
 ---
 
-## 2. Complete Architectural Specification (v14.9.788)
+## 2. Complete Architectural Specification (v14.11.20)
 
 ### 2.1 WebRTC Video & Voice Calling Pipeline
 - **Dual Stream WebRTC Mesh**: Supports 1-to-1 private calls and group calls capped at `MAX_GROUP_CALL_PARTICIPANTS = 8`.

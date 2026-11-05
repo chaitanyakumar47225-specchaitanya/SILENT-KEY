@@ -3,9 +3,9 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=14.9.788";
-import Toast from "../components/toast.js?v=14.9.788";
-import withTimeout from "../utils/withtimeout.js?v=14.9.788";
+import { auth, db } from "../firebase.js?v=14.11.20";
+import Toast from "../components/toast.js?v=14.11.20";
+import withTimeout from "../utils/withtimeout.js?v=14.11.20";
 
 function friendlySignInMessage(error) {
     const code = String(error?.code || "");

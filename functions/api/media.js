@@ -316,7 +316,7 @@ export async function onRequest(context) {
     if (kv) {
       const { value, metadata } = await kv.getWithMetadata(key, { type: "arrayBuffer" });
       if (value) {
-        // v14.9.788: Photos & videos do not expire by time; they only expire when a chat exceeds its 25 MB per-chat media limit.
+        // v14.11.20: Photos & videos do not expire by time; they only expire when a chat exceeds its 25 MB per-chat media limit.
         const safeMime = metadata?.contentType || "application/octet-stream";
         const ext = metadata?.ext || "bin";
         return new Response(value, {
@@ -334,7 +334,7 @@ export async function onRequest(context) {
     if (bucket) {
       const obj = await bucket.get(key);
       if (obj) {
-        // v14.9.788: Photos & videos in R2 do not expire by time; they only expire when evicted by the 25 MB per-chat limit.
+        // v14.11.20: Photos & videos in R2 do not expire by time; they only expire when evicted by the 25 MB per-chat limit.
         const safeMime = obj.httpMetadata?.contentType || "application/octet-stream";
         const ext = obj.customMetadata?.ext || "bin";
         return new Response(obj.body, {
@@ -413,7 +413,7 @@ export async function onRequest(context) {
     // Generate cryptographically unpredictable object key
     const uuid = crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Array.from(crypto.getRandomValues(new Uint8Array(16))).map((b) => b.toString(16).padStart(2, "0")).join("");
     const key = `sk_${uuid}`;
-    const expiresAtMs = null; // v14.9.788: No time-based media expiry; only evicted after 25 MB per chat
+    const expiresAtMs = null; // v14.11.20: No time-based media expiry; only evicted after 25 MB per chat
 
     if (kv) {
       await kv.put(key, bodyBuf, {

@@ -2,17 +2,17 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, addDoc, updateDoc, collection, getDocs, query, where, arrayRemove, setDoc, Timestamp, serverTimestamp, } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=14.9.788";
-import withTimeout from "../utils/withtimeout.js?v=14.9.788";
-import Avatar from "../components/avatar.js?v=14.9.788";
-import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=14.9.788";
-import Toast from "../components/toast.js?v=14.9.788";
-import ConfirmModal from "../components/confirmmodal.js?v=14.9.788";
-import { SidebarAdCard } from "../components/sidebar.js?v=14.9.788";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.9.788";
-import { toMillis } from "../utils/time.js?v=14.9.788";
-import { compressAvatar } from "../utils/avatarimage.js?v=14.9.788";
-import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=14.9.788";
+import { auth, db } from "../firebase.js?v=14.11.20";
+import withTimeout from "../utils/withtimeout.js?v=14.11.20";
+import Avatar from "../components/avatar.js?v=14.11.20";
+import ChatCard, { formatCleanPreviewText } from "../components/chatcard.js?v=14.11.20";
+import Toast from "../components/toast.js?v=14.11.20";
+import ConfirmModal from "../components/confirmmodal.js?v=14.11.20";
+import { SidebarAdCard } from "../components/sidebar.js?v=14.11.20";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.11.20";
+import { toMillis } from "../utils/time.js?v=14.11.20";
+import { compressAvatar } from "../utils/avatarimage.js?v=14.11.20";
+import { decryptChatPayload, ensureUserCryptoKey } from "../utils/crypto.js?v=14.11.20";
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_GROUP_MEMBERS = 30;
@@ -141,7 +141,7 @@ export default function Chat() {
                 const clearedAtMs = toMillis(convo.clearedAt?.[user.uid]);
                 const lastMessageAtMs = toMillis(convo.lastMessageAt);
                 const historyCleared = Boolean(clearedAtMs && (!lastMessageAtMs || lastMessageAtMs <= clearedAtMs));
-                const previewExpired = false; // v14.9.788: Messages never expire by time
+                const previewExpired = false; // v14.11.20: Messages never expire by time
                 const hidePreview = historyCleared;
                 if (isGroup) {
                     return {
@@ -552,12 +552,12 @@ export default function Chat() {
         setGroupMembers([]);
         setGroupPhotoURL("");
     };
-    const unreadTotal = chats.filter((x) => (x.unreadCount || 0) > 0).length;
-    const filteredChats = chats.filter((chat) => {
+    const unreadTotal = (chats || []).filter((x) => (x.unreadCount || 0) > 0).length;
+    const filteredChats = (chats || []).filter((chat) => {
         if (activeFilter === "unread" && !(chat.unreadCount > 0)) return false;
         if (activeFilter === "favourites" && !favChatIds[chat.conversationId]) return false;
         if (activeFilter === "groups" && chat.type !== "group") return false;
-        const q = chatListQuery.trim().toLowerCase();
+        const q = String(chatListQuery || "").trim().toLowerCase();
         if (!q) return true;
         return (
             (chat.nickname || "").toLowerCase().includes(q) ||
@@ -604,7 +604,7 @@ export default function Chat() {
                                 },
                                 onKeyDown: (e) => {
                                     if (e.key === "Enter") {
-                                        const trimmed = chatListQuery.trim().toUpperCase();
+                                        const trimmed = String(chatListQuery || "").trim().toUpperCase();
                                         if (trimmed.startsWith("SK-") || /^[A-Z]{3}[0-9]{3}$/.test(trimmed)) {
                                             const norm = normalizeSkId(trimmed);
                                             setSearchId(norm);
@@ -620,12 +620,12 @@ export default function Chat() {
                                 onClick: () => { setChatListQuery(""); setFoundUser(null); },
                                 children: "×"
                             }),
-                            (chatListQuery.trim().toUpperCase().startsWith("SK-") || /^[A-Z]{3}[0-9]{3}$/i.test(chatListQuery.trim())) && _jsx("button", {
+                            (String(chatListQuery || "").trim().toUpperCase().startsWith("SK-") || /^[A-Z]{3}[0-9]{3}$/i.test(String(chatListQuery || "").trim())) && _jsx("button", {
                                 type: "button",
                                 className: "xs",
                                 disabled: searching,
                                 onClick: () => {
-                                    const norm = normalizeSkId(chatListQuery.trim());
+                                    const norm = normalizeSkId(String(chatListQuery || "").trim());
                                     setSearchId(norm);
                                     connectWithSkId(norm);
                                 },
@@ -703,10 +703,10 @@ export default function Chat() {
                         className: "chat-empty",
                         children: [
                             _jsx("div", { className: "chat-empty-icon", children: "💬" }),
-                            _jsx("div", { className: "chat-empty-title", children: chatListQuery.trim() ? "No matching chats found" : "No connections in this view" }),
+                            _jsx("div", { className: "chat-empty-title", children: String(chatListQuery || "").trim() ? "No matching chats found" : "No connections in this view" }),
                             _jsx("div", {
                                 className: "chat-empty-sub",
-                                children: chatListQuery.trim()
+                                children: String(chatListQuery || "").trim()
                                     ? "Type a full SK-ID (like SK-ABC123) above and press Enter to connect with a new user."
                                     : "Enter a friend's SK-ID in the search bar above or create a group to start."
                             })

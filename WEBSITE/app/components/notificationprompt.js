@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect } from "react";
-import { getNotificationsEnabled, enableNotifications } from "../utils/notifications.js?v=14.9.788";
+import { getNotificationsEnabled, enableNotifications } from "../utils/notifications.js?v=14.11.20";
 
 export default function NotificationPrompt() {
     const [visible, setVisible] = useState(false);

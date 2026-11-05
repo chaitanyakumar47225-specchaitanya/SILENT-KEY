@@ -1,5 +1,5 @@
-# Silent Key — Silent Key Complete Project Summary (v14.9.788)
-**Active Build:** `v14.9.788` | **Domain:** https://silent-key.in | **Status:** Production Verified
+# Silent Key — Silent Key Complete Project Summary (v14.11.20)
+**Active Build:** `v14.11.20` | **Domain:** https://silent-key.in | **Status:** Production Verified
 
 SILENT KEY — COMPLETE PROJECT HISTORY & TECHNICAL SUMMARY
 Compiled: 25 September 2026 (Updated to v5.10.14)

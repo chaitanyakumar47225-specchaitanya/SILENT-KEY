@@ -1,28 +1,28 @@
-import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=14.9.788";
+import { useVoiceCall, VoiceCallBanner, parseCallLogMessage } from "../utils/voicecall.js?v=14.11.20";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { addDoc, collection, onSnapshot, query, where, serverTimestamp, doc, setDoc, deleteDoc, updateDoc, getDoc, arrayUnion, arrayRemove, increment, Timestamp, writeBatch, deleteField, } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=14.9.788";
-import withTimeout from "../utils/withtimeout.js?v=14.9.788";
-import { showMessageNotification } from "../utils/notifications.js?v=14.9.788";
-import Avatar from "../components/avatar.js?v=14.9.788";
-import Toast from "../components/toast.js?v=14.9.788";
-import ConfirmModal from "../components/confirmmodal.js?v=14.9.788";
-import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.9.788";
-import MessageMenu from "../components/messagemenu.js?v=14.9.788";
-import ReportModal from "../components/reportmodal.js?v=14.9.788";
-import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.9.788";
-import { formatMessageDateTime, toMillis } from "../utils/time.js?v=14.9.788";
-import { compressAvatar } from "../utils/avatarimage.js?v=14.9.788";
-import EmojiPicker from "../components/emojipicker.js?v=14.9.788";
-import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=14.9.788";
-import CustomNicknameModal from "../components/customnicknamemodal.js?v=14.9.788";
-import { getEffectiveNickname } from "../utils/customnicknames.js?v=14.9.788";
-import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=14.9.788";
-import { playMessageChime } from "../utils/sound.js?v=14.9.788";
-import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=14.9.788";
+import { auth, db } from "../firebase.js?v=14.11.20";
+import withTimeout from "../utils/withtimeout.js?v=14.11.20";
+import { showMessageNotification } from "../utils/notifications.js?v=14.11.20";
+import Avatar from "../components/avatar.js?v=14.11.20";
+import Toast from "../components/toast.js?v=14.11.20";
+import ConfirmModal from "../components/confirmmodal.js?v=14.11.20";
+import { fetchAdsForPlacement } from "../utils/campaigns.js?v=14.11.20";
+import MessageMenu from "../components/messagemenu.js?v=14.11.20";
+import ReportModal from "../components/reportmodal.js?v=14.11.20";
+import { normalizeSkId, isValidSkId } from "../utils/skid.js?v=14.11.20";
+import { formatMessageDateTime, toMillis } from "../utils/time.js?v=14.11.20";
+import { compressAvatar } from "../utils/avatarimage.js?v=14.11.20";
+import EmojiPicker from "../components/emojipicker.js?v=14.11.20";
+import ChatWallpaperModal, { getChatWallpaperConfig } from "../components/chatwallpapermodal.js?v=14.11.20";
+import CustomNicknameModal from "../components/customnicknamemodal.js?v=14.11.20";
+import { getEffectiveNickname } from "../utils/customnicknames.js?v=14.11.20";
+import { uploadChatMedia, formatMediaMessage, parseMediaMessage, saveStickerToTray, isJumboEmojiMessage, evaluateChatMediaQuota, getPhotoVideoByteSize, deleteRemoteMediaIfNeeded, MAX_CHAT_MEDIA_BYTES } from "../utils/media.js?v=14.11.20";
+import { playMessageChime } from "../utils/sound.js?v=14.11.20";
+import { ensureUserCryptoKey, encryptChatPayload, decryptChatPayload, getKeyFingerprint, getOrGenerateKeyPair, isEncryptedEnvelope } from "../utils/crypto.js?v=14.11.20";
 
 const ACTIVE_WINDOW_MS = 12 * 60 * 1000;
 const MESSAGE_RETENTION_DAYS = 7;
@@ -33,8 +33,8 @@ const TYPING_IDLE_CLEAR_MS = 2500;
 const ALLOWED_REACTIONS = new Set(["👍", "❤️", "😂", "😮", "😢"]);
 const toMs = toMillis;
 const isActiveNow = (profile) => Date.now() - toMs(profile?.lastSeen) < ACTIVE_WINDOW_MS;
-const getMessageExpiry = () => null; // v14.9.788: Messages never expire by time
-const isExpiredMessage = () => false; // v14.9.788: Text messages never expire
+const getMessageExpiry = () => null; // v14.11.20: Messages never expire by time
+const isExpiredMessage = () => false; // v14.11.20: Text messages never expire
 function sortMessagesAsc(arr) {
     return [...arr].sort((a, b) => {
         const aTime = toMs(a.createdAt) || 0;
@@ -45,8 +45,11 @@ function sortMessagesAsc(arr) {
     });
 }
 function uniqueMessages(messages) {
+    if (!Array.isArray(messages)) return [];
     const map = new Map();
-    messages.forEach((m) => map.set(m.id, m));
+    messages.forEach((m) => {
+        if (m && m.id) map.set(m.id, m);
+    });
     return sortMessagesAsc([...map.values()]);
 }
 function ConversationAdStrip() {
@@ -2215,7 +2218,7 @@ ${cleanBody}`;
     const saveGroupDescriptionAndRules = async (patchRules = {}) => {
         if (!canEditGroupInfo) return;
         setGroupBusy(true);
-        const nextDesc = patchRules.description !== undefined ? patchRules.description : groupDescDraft.trim().slice(0, 400);
+        const nextDesc = patchRules.description !== undefined ? patchRules.description : String(groupDescDraft || "").trim().slice(0, 400);
         const nextSend = patchRules.onlyAdminsCanSend !== undefined ? patchRules.onlyAdminsCanSend : syncedGroupConfig.onlyAdminsCanSend;
         const nextEdit = patchRules.onlyAdminsCanEditInfo !== undefined ? patchRules.onlyAdminsCanEditInfo : syncedGroupConfig.onlyAdminsCanEditInfo;
         const nextAdd = patchRules.onlyAdminsCanAddMembers !== undefined ? patchRules.onlyAdminsCanAddMembers : syncedGroupConfig.onlyAdminsCanAddMembers;
@@ -2528,9 +2531,9 @@ ${cleanBody}`;
             : "Sent";
     };
     const clearedAtMs = toMs(conversation?.clearedAt?.[myUid]);
-    const cleanSearch = searchQuery.trim().toLowerCase();
+    const cleanSearch = String(searchQuery || "").trim().toLowerCase();
 
-    // v14.9.788: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
+    // v14.11.20: Messages never expire by time. Only photos & videos expire when exceeding the 25 MB per-chat media cap.
     const visibleMessages = allMessages.filter((m) => {
         if (typeof m.text === "string" && (m.text.startsWith("📊VOTE1:") || m.text.startsWith("⚙️GCFG1:"))) return false;
         if (revealedBurns[m.id] === 0) return false;
@@ -3056,7 +3059,7 @@ ${cleanBody}`;
                                     maxLength: 4000,
                                     disabled: chatBlocked
                                 }),
-                                text.trim() ? (
+                                String(text || "").trim() ? (
                                     _jsx("button", {
                                         className: "conv-send-btn",
                                         onClick: sendMessage,
@@ -3081,7 +3084,7 @@ ${cleanBody}`;
             })
         ), pendingDelete && (_jsx(ConfirmModal, { title: pendingDelete.mode === "unsend" ? "Unsend this message?" : "Delete for you?", body: pendingDelete.mode === "unsend"
                     ? "This replaces the message with an unsent notice for everyone. This is available only for 15 minutes after sending."
-                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !editText.trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", {
+                    : "This message will be hidden from your view only. Other group members may still see it.", confirmText: pendingDelete.mode === "unsend" ? "Unsend" : "Delete", danger: true, onConfirm: confirmDelete, onCancel: () => setPendingDelete(null) })), editTarget && (_jsx("div", { className: "modal-overlay", onClick: () => !savingEdit && setEditTarget(null), children: _jsxs("div", { className: "modal", onClick: (e) => e.stopPropagation(), children: [_jsx("div", { className: "modal-title", children: "Edit message" }), _jsxs("div", { className: "modal-body", children: [_jsx("textarea", { className: "settings-textarea", value: editText, onChange: (e) => setEditText(e.target.value), maxLength: 4000, rows: 4 }), _jsx("div", { className: "settings-note", children: "Messages can be edited only within 15 minutes." })] }), _jsxs("div", { className: "modal-actions", children: [_jsx("button", { className: "ghost", disabled: savingEdit, onClick: () => setEditTarget(null), children: "Cancel" }), _jsx("button", { disabled: savingEdit || !String(editText || "").trim(), onClick: saveEdit, children: savingEdit ? "Saving…" : "Save Edit" })] })] }) })), groupInfoOpen && isGroup && (_jsx("div", {
             className: "modal-overlay",
             onClick: closeGroupInfo,
             children: _jsxs("div", {
@@ -3130,7 +3133,7 @@ ${cleanBody}`;
                                         className: "search-row compact",
                                         children: [
                                             _jsx("input", { value: groupNameDraft, onChange: (e) => setGroupNameDraft(e.target.value), maxLength: 32, disabled: !canEditGroupInfo || groupBusy }),
-                                            canEditGroupInfo && _jsx("button", { onClick: saveGroupName, disabled: groupBusy || groupNameDraft.trim().length < 3, children: "Rename" })
+                                            canEditGroupInfo && _jsx("button", { onClick: saveGroupName, disabled: groupBusy || String(groupNameDraft || "").trim().length < 3, children: "Rename" })
                                         ]
                                     })
                                 ]
@@ -3152,7 +3155,7 @@ ${cleanBody}`;
                                         className: "ghost sm",
                                         style: { marginTop: "6px" },
                                         disabled: groupBusy,
-                                        onClick: () => saveGroupDescriptionAndRules({ description: groupDescDraft.trim().slice(0, 400) }),
+                                        onClick: () => saveGroupDescriptionAndRules({ description: String(groupDescDraft || "").trim().slice(0, 400) }),
                                         children: "Save Group Rules"
                                     })
                                 ]
@@ -3576,7 +3579,7 @@ ${cleanBody}`;
                         className: "modal-actions",
                         children: [
                             _jsx("button", { type: "button", className: "ghost", onClick: () => setShowManualLocationModal(false), children: "Cancel" }),
-                            _jsx("button", { type: "button", onClick: sendManualStaticLocation, disabled: !manualLocationLabel.trim() || sharingLocation, children: "Share Location" })
+                            _jsx("button", { type: "button", onClick: sendManualStaticLocation, disabled: !String(manualLocationLabel || "").trim() || sharingLocation, children: "Share Location" })
                         ]
                     })
                 ]

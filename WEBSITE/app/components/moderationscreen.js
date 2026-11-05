@@ -2,9 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useState } from "react";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { signOut } from "firebase/auth";
-import { auth, db } from "../firebase.js?v=14.9.788";
-import withTimeout from "../utils/withtimeout.js?v=14.9.788";
-import { formatDateTime } from "../utils/time.js?v=14.9.788";
+import { auth, db } from "../firebase.js?v=14.11.20";
+import withTimeout from "../utils/withtimeout.js?v=14.11.20";
+import { formatDateTime } from "../utils/time.js?v=14.11.20";
 const MIN_APPEAL_LENGTH = 20;
 const MAX_APPEAL_LENGTH = 1000;
 function AppealSection({ actionId }) {

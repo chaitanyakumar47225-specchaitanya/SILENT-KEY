@@ -1,5 +1,5 @@
-# Silent Key — BUGS AND FIXES (v14.9.788)
-**Active Build:** `v14.9.788` | **Domain:** https://silent-key.in | **Status:** Production Verified
+# Silent Key — BUGS AND FIXES (v14.11.20)
+**Active Build:** `v14.11.20` | **Domain:** https://silent-key.in | **Status:** Production Verified
 
 # Silent Key — Bugs Encountered and Code Fixes
 
@@ -101,3 +101,23 @@ However, the function in the component was named `confirmDeleteAd(ad)`, causing 
 1. Added `const deleteAd = (ad) => confirmDeleteAd(ad);`.
 2. Added a direct "Delete Campaign" button in the Edit modal.
 3. Ensured that deleting an advertisement purges the document from Firestore, clears state, sets disabled flags in localStorage, and broadcasts an update event.
+
+---
+
+## Bug 6: Black Screen on Direct Chat Navigation (`/chat/:id`)
+
+### Symptom
+Navigating directly to a conversation URL (such as `https://silent-key.in/chat/56v1B62nEzM6FbFLfyj4x92tyrM2_RWkRVggx3tSQhnk7FNNwnuOo2lv1`) caused the browser to display a completely black/blank screen. The developer console displayed 5 errors, and all UI elements failed to mount.
+
+### Root Cause
+1. In `WEBSITE/app/utils/voicecall.js`, `useEffect` at line 250 had `[callState, isVideoCall]` in its dependency array and referenced `isVideoCall` inside the hook callback, but `isVideoCall` was never declared in the hook's local variable scope (it was only computed on line 904 in the return object: `isVideoCall: callMedium === "video"`).
+2. Because `useVoiceCall` is invoked directly at top-level during the render pass of `Conversation` (`WEBSITE/app/pages/conversation.js`), evaluating `isVideoCall` threw a fatal `ReferenceError: isVideoCall is not defined`.
+3. In React 18, an uncaught render error in an un-boundary-wrapped component unmounts the entire root component tree (`<div id="root"></div>` emptied). Since `body` has `#0b0e0d` background, the user experienced a pitch-black screen.
+4. Additionally, `uniqueMessages` lacked `Array.isArray` validation, causing `TypeError: Cannot read properties of null (reading 'forEach')` when state was initializing, and string `.trim()` calls in `conversation.js`, `chat.js`, and `setup.js` threw `TypeError` when inputs were null.
+
+### Permanent Fix
+1. In `WEBSITE/app/utils/voicecall.js`, declared `const isVideoCall = callMedium === "video";` at the top of `useVoiceCall` immediately below `useState("voice")`.
+2. In `WEBSITE/app/pages/conversation.js`, guarded `uniqueMessages` with `if (!Array.isArray(messages)) return [];` and wrapped all `.trim()` calls in `String(val || "").trim()`.
+3. In `WEBSITE/app/pages/chat.js` and `setup.js`, guarded `chats.filter(...)`, `chatListQuery.trim()`, and `nickname.length` against null/undefined state.
+4. In `WEBSITE/app/components/Layout.js` and `layout.js`, moved `const ADMIN_EMAILS` below static import statements for strict ES module specification compliance.
+5. In `firestore.rules`, updated `match /calls/{convId}` to `allow list: if isAdmin() || (signedIn() && accountAllowed());` so collection listeners execute without permission rejection.

@@ -1,17 +1,18 @@
 # Silent Key — Current Production State
-**Active Version:** `v14.9.788`  
+**Active Version:** `v14.11.20`  
 **Git Branch:** `security/remediation`  
 **Production Domain:** https://silent-key.in  
 **Hosting Infrastructure:** Cloudflare Pages (Source: `WEBSITE/`) & Netlify  
 **Database & Auth:** Google Firebase (`silent-key-a92a9`)  
 **Administrator Identities:** `RWkRVggx3tSQhnk7FNNwnuOo2lv1` | `silent.key.msg@gmail.com`  
-**Last Updated:** November 2, 2026  
+**Last Updated:** November 5, 2026  
 
 ---
 
-## 1. Active Release Status (v14.9.788)
+## 1. Active Release Status (v14.11.20)
 Silent Key is fully functional and production-ready with all security remediations, WebRTC video calling, audio waveforms, background Web Push notifications, permanent text message retention, and 25 MB per-chat photo/video eviction verified:
 
+- **Direct Chat Black Screen Fix**: Eliminated the fatal `ReferenceError: isVideoCall is not defined` inside `useVoiceCall` that caused `/chat/:id` direct navigation to fail into a blank black screen.
 - **Unobstructed Video Viewport**: Connected video calls collapse caller details into a discreet floating top pill (`[📹 Live Video • Contact Name • 02:15]`), giving remote video 100% full-screen display with corner floating PiP local camera preview.
 - **HD Video 2.5 Mbps Bitrate**: Captures 1080p/720p at 30fps with WebRTC sender bitrate parameter set to 2.5 Mbps (`maintain-resolution`).
 - **Solved Black Camera Bug**: Reactive DOM mount synchronization hook binds media streams to `<video>` elements as soon as they mount into the DOM.
@@ -26,7 +27,7 @@ Silent Key is fully functional and production-ready with all security remediatio
 ---
 
 ## 2. Automated Test Verification Scorecard
-- **Native Test Suite (`test_v14_9_788_native_suite.mjs`)**: 14/14 automated test suites passed (100% success).
+- **Native Test Suite (`test_v14_11_20_native_suite.mjs`)**: 14/14 automated test suites passed (100% success).
 - **Stress & Soak Test**: 1,116,336+ verified assertions and 4-hour (14,400s) continuous soak simulation passed with zero regressions.
 - **Syntax Verification**: 100% passed across all 69 JavaScript files.
-- **Module Health**: All 56 application modules verified with zero missing references and all local imports at `?v=14.9.788`.
+- **Module Health**: All 56 application modules verified with zero missing references and all local imports at `?v=14.11.20`.

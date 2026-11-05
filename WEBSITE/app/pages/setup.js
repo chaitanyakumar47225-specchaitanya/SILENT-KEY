@@ -2,12 +2,12 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { doc, getDoc, serverTimestamp, writeBatch } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=14.9.788";
-import withTimeout from "../utils/withtimeout.js?v=14.9.788";
-import generateSkId from "../utils/generateid.js?v=14.9.788";
-import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js?v=14.9.788";
-import Avatar from "../components/avatar.js?v=14.9.788";
-import { ensureUserCryptoKey } from "../utils/crypto.js?v=14.9.788";
+import { auth, db } from "../firebase.js?v=14.11.20";
+import withTimeout from "../utils/withtimeout.js?v=14.11.20";
+import generateSkId from "../utils/generateid.js?v=14.11.20";
+import { getGoogleProfilePhoto } from "../utils/googleprofilephoto.js?v=14.11.20";
+import Avatar from "../components/avatar.js?v=14.11.20";
+import { ensureUserCryptoKey } from "../utils/crypto.js?v=14.11.20";
 
 function normalizeNickname(value) {
     return String(value || "").replace(/\s+/g, " ").trim();
@@ -170,12 +170,12 @@ export default function Setup() {
         _jsxs("div", { className: "auth-field", children: [
             _jsx("label", { htmlFor: "setup-nickname", children: "Nickname" }),
             _jsx("input", { id: "setup-nickname", type: "text", placeholder: "e.g. CryptoFox", value: nickname, onChange: (event) => setNickname(event.target.value), onKeyDown: handleKey, maxLength: 25, disabled: loading || checking, autoFocus: true, autoComplete: "nickname" }),
-            _jsxs("div", { className: "auth-char-count", children: [nickname.length, "/25"] }),
+            _jsxs("div", { className: "auth-char-count", children: [(nickname || "").length, "/25"] }),
         ] }),
         _jsxs("div", { className: "card auth-info-card", children: [
             _jsx("div", { className: "card-title", children: "What is an SK-ID?" }),
             _jsxs("div", { className: "auth-info-body", children: ["A unique private identifier like ", _jsx("strong", { children: "SK-ABC123" }), " is generated automatically. Share it only with people who should be able to find you. Your Google email is not shown to other users."] }),
         ] }),
-        _jsx("button", { className: "auth-submit", type: "button", onClick: save, disabled: loading || checking || normalizeNickname(nickname).length < 3, children: checking ? "Checking profile…" : loading ? "Creating profile…" : "Continue →" }),
+        _jsx("button", { className: "auth-submit", type: "button", onClick: save, disabled: loading || checking || normalizeNickname(nickname || "").length < 3, children: checking ? "Checking profile…" : loading ? "Creating profile…" : "Continue →" }),
     ] }) }));
 }

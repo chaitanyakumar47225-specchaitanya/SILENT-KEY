@@ -1,18 +1,19 @@
-const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
-const ADMIN_EMAIL = "silent.key.msg@gmail.com";
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import { doc, getDoc, updateDoc, serverTimestamp, collection, query, where, onSnapshot } from "firebase/firestore";
-import { auth, db } from "../firebase.js?v=14.9.788";
-import Sidebar from "./sidebar.js?v=14.9.788";
-import WelcomeTutorial from "./welcometutorial.js?v=14.9.788";
-import AnnouncementBar from "./announcementbar.js?v=14.9.788";
-import NotificationPrompt from "./notificationprompt.js?v=14.9.788";
-import TimedAd from "./timedad.js?v=14.9.788";
-import StealthLock from "./stealthlock.js?v=14.9.788";
-import { ensureUserCryptoKey } from "../utils/crypto.js?v=14.9.788";
-import { showMessageNotification } from "../utils/notifications.js?v=14.9.788";
+import { auth, db } from "../firebase.js?v=14.11.20";
+import Sidebar from "./sidebar.js?v=14.11.20";
+import WelcomeTutorial from "./welcometutorial.js?v=14.11.20";
+import AnnouncementBar from "./announcementbar.js?v=14.11.20";
+import NotificationPrompt from "./notificationprompt.js?v=14.11.20";
+import TimedAd from "./timedad.js?v=14.11.20";
+import StealthLock from "./stealthlock.js?v=14.11.20";
+import { ensureUserCryptoKey } from "../utils/crypto.js?v=14.11.20";
+import { showMessageNotification } from "../utils/notifications.js?v=14.11.20";
+
+const ADMIN_EMAILS = ["silent.key.msg@gmail.com", "chaitanyakumar47225@gmail.com"];
+const ADMIN_EMAIL = "silent.key.msg@gmail.com";
 
 const HEARTBEAT_MS = 10 * 60 * 1000;
 

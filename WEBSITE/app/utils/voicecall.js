@@ -1,5 +1,5 @@
 /**
- * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v14.9.788)
+ * Silent Key — Full-Screen 1-to-1 & Group Encrypted WebRTC Voice Call Engine (v14.11.20)
  * Features:
  * 1. Supports both 1-to-1 Private Voice Calls AND Group Voice Calls (strictly capped at MAX_GROUP_CALL_PARTICIPANTS = 8).
  * 2. Full-Screen Call Overlay when calling or connected.
@@ -12,9 +12,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { doc, getDoc, onSnapshot, setDoc, updateDoc, serverTimestamp, arrayUnion, arrayRemove } from "firebase/firestore";
-import { db } from "../firebase.js?v=14.9.788";
-import { toMillis } from "./time.js?v=14.9.788";
-import { showMessageNotification } from "./notifications.js?v=14.9.788";
+import { db } from "../firebase.js?v=14.11.20";
+import { toMillis } from "./time.js?v=14.11.20";
+import { showMessageNotification } from "./notifications.js?v=14.11.20";
 
 export const MAX_GROUP_CALL_PARTICIPANTS = 8;
 export const CALL_LOG_PREFIX = "📞CALL1:";
@@ -160,6 +160,7 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
   const [callState, setCallState] = useState("idle"); // "idle" | "calling" | "incoming" | "connected"
   const [incomingCallerName, setIncomingCallerName] = useState("");
   const [callMedium, setCallMedium] = useState("voice"); // "voice" | "video"
+  const isVideoCall = callMedium === "video";
   const [isMuted, setIsMuted] = useState(false);
   const [isCameraOff, setIsCameraOff] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(false);

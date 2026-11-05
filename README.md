@@ -1,10 +1,10 @@
-# Silent Key (v14.9.788)
+# Silent Key (v14.11.20)
 
 Silent Key is a privacy-first, zero-phone-number web messaging and peer-to-peer calling platform built on client-side end-to-end encryption (ECDH P-256 + AES-256-GCM), deterministic SK-ID handles (`SK-XXX000`), and strict client/edge data hygiene.
 
 **Production URL:** https://silent-key.in  
 **Firebase Project:** `silent-key-a92a9`  
-**Active Release:** `v14.9.788`  
+**Active Release:** `v14.11.20`  
 
 ---
 

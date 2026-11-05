@@ -18,7 +18,7 @@
 
 
 <link href="/site.webmanifest" rel="manifest"/>
-<link href="/public-v5.10.12.min.css?v=14.9.788" rel="stylesheet"/>
+<link href="/public-v5.10.12.min.css?v=14.11.20" rel="stylesheet"/>
 
 <meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" property="og:image"/><meta content="1200" property="og:image:width"/><meta content="630" property="og:image:height"/><meta content="https://silent-key.in/assets/brand/silent-key-social.jpg" name="twitter:image"/>
 <style data-brand="v5.10.12">
@@ -55,7 +55,7 @@
 </div>
 </header>
 <main id="main"><section class="page-hero"><span class="eyebrow">Data lifecycle</span><h1>Message retention and deletion</h1><p>Silent Key uses temporary message timestamps, defensive hiding and administrative cleanup. Those are related processes, not identical events.</p></section><article class="prose">
-<h2>Permanent Text Messages &amp; 25 MB Per-Chat Photo/Video Limit</h2><p>In Silent Key v14.9.788, text messages <strong>never expire by time</strong> (<code>expiresAt: null</code>). Instead, only uploaded photos and videos expire automatically in oldest-first (FIFO) order when a conversation exceeds its <strong>25 MB per-chat media limit</strong>.</p>
+<h2>Permanent Text Messages &amp; 25 MB Per-Chat Photo/Video Limit</h2><p>In Silent Key v14.11.20, text messages <strong>never expire by time</strong> (<code>expiresAt: null</code>). Instead, only uploaded photos and videos expire automatically in oldest-first (FIFO) order when a conversation exceeds its <strong>25 MB per-chat media limit</strong>.</p>
 <h2>Administrative cleanup</h2><p>The current maintenance design does not depend on paid Firestore TTL. An authorized administrator can query messages whose expiry time has passed and delete them in bounded batches. Running bounded operations reduces the chance that one huge cleanup exceeds browser, network or Firestore limits.</p>
 <h2>Conversation summaries after deletion</h2><p>A conversation document stores preview metadata so chat lists can show the latest message and unread state without loading every message. When cleanup or an admin deletes messages, Silent Key reloads the remaining messages and rebuilds that summary. If no active message remains, it clears the preview text, preview timestamp, last sender and unread counts.</p><p>The conversation document itself remains. Participants therefore continue to see an empty connection rather than losing the contact because the history expired.</p>
 <h2>Defensive preview hiding</h2><p>A stale preview can exist temporarily when cleanup has not run, a network request fails or an older deployment wrote incomplete metadata. The chat list performs an additional expiry check and hides previews that are known to be expired. This is a display safeguard, not a substitute for server deletion.</p>
@@ -65,7 +65,7 @@
 <h2>Device clocks, offline state and delayed writes</h2><p>The interface compares timestamps with the device clock, while Firestore also supplies server timestamps for important records. A badly incorrect device clock, a tab that remains offline or a delayed synchronization can make local timing appear unusual. Refreshing after network recovery lets the application reconcile with Firestore, but it cannot guarantee that every device shows the change simultaneously.</p><p>Persistent browser caching may keep locally synchronized data for offline use. Signing out and clearing site data can remove local application state from a device, but server records remain governed by the service’s deletion process. Shared or public computers should not be treated as private merely because a message has expired in the main view.</p>
 <h2 id="r1">The Architecture of FIFO Media Quotas</h2>
 <p>Modern mobile messaging applications frequently consume gigabytes of storage over time. High-resolution photos, uncompressed videos, and voice memos accumulate in hidden application directories, consuming device memory and creating massive forensic surfaces. When users back up their devices to iCloud or Google Drive, these unencrypted media caches are uploaded to corporate clouds, defeating the purpose of end-to-end encryption.</p>
-<p>Silent Key v14.9.788 implements an automated <strong>25 MB First-In, First-Out (FIFO) Media Eviction Engine</strong> (<span class="code-inline">MAX_CHAT_MEDIA_BYTES = 26,214,400</span>). In every direct and group conversation, the application continuously audits the binary byte footprint of active photos and video files. When the total media footprint exceeds 25 MB, the client automatically evicts the oldest media files in chronological order until the conversation fits within the 25 MB quota.</p>
+<p>Silent Key v14.11.20 implements an automated <strong>25 MB First-In, First-Out (FIFO) Media Eviction Engine</strong> (<span class="code-inline">MAX_CHAT_MEDIA_BYTES = 26,214,400</span>). In every direct and group conversation, the application continuously audits the binary byte footprint of active photos and video files. When the total media footprint exceeds 25 MB, the client automatically evicts the oldest media files in chronological order until the conversation fits within the 25 MB quota.</p>
 
 <h2 id="r2">Permanent Text Transcripts vs. Media Eviction</h2>
 <p>Earlier experimental releases of Silent Key applied a rolling 7-day deletion window across all messages. However, community feedback revealed that while users want ephemeral photo and video hygiene to prevent storage exhaustion, they require permanent text history to preserve business agreements, project links, and historical context.</p>
@@ -85,7 +85,7 @@
 </div>
 <div class="twincraft-ad-body">
 <div class="twincraft-ad-media-container">
-<video class="twincraft-ad-image twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.9.788" poster="/assets/advertisements/twincraft/twincraft_banner.jpg?v=8.9.0" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+<video class="twincraft-ad-image twincraft-ad-video" src="/assets/advertisements/twincraft/twincraft_studio_45s.mp4?v=14.11.20" poster="/assets/advertisements/twincraft/twincraft_banner.jpg?v=8.9.0" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
 </div>
 <div class="twincraft-ad-details">
 <div class="twincraft-ad-kicker">Master Workspace Collection</div>
@@ -106,6 +106,6 @@
 <div><div class="footer-title">Learn</div><div class="footer-links"><a href="/how-it-works.html">How it works</a><a href="/features.html">Features</a><a href="/guides.html">Guides</a><a href="/message-retention.html">Message retention</a><a href="/help.html">Help centre</a></div></div>
 <div><div class="footer-title">Policies</div><div class="footer-links"><a href="/community-guidelines.html">Community guidelines</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/account-deletion.html">Account deletion</a><a href="/advertise.html">Advertise</a><a href="/contact.html">Contact</a></div></div>
 </div><div class="copyright">© 2026 Silent Key. Use the service responsibly and never rely on temporary messaging as a substitute for your own backups.</div></footer>
-<script src="/assets/advertisements/twincraft/twincraft-ad.js?v=14.9.788" defer></script>
+<script src="/assets/advertisements/twincraft/twincraft-ad.js?v=14.11.20" defer></script>
 </body>
 </html>
