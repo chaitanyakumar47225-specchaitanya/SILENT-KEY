@@ -14,7 +14,7 @@ This document provides clear, definitive instructions for any subsequent AI assi
 ## 2. Development & Verification Commands
 - **Syntax Check All Modules:**
   ```bash
-  find WEBSITE functions -name "*.js" -exec node -c {} +
+  find WEBSITE functions -name "*.js" -exec node -c {} +.
   ```
 - **Execute Native Verification Suite:**
   ```bash
