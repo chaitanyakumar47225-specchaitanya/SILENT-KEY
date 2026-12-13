@@ -2,6 +2,11 @@
 
 All notable changes to the Silent Key platform are documented in this file.
 
+## [14.11.20 — Security Hardening Patch] — 2026-12-14
+- **Scoped `/calls` List Queries & Participant Validation**: Restricted `match /calls/{convId}` `allow list` to `uid() in resource.data.participants`, enforced `participants.toSet()` parity with `conversations/{convId}`, updated `voicecall.js` to write `participants`, updated `layout.js` `callsQuery` with `where("participants", "array-contains", user.uid)`, and added the required `calls` composite index in `firestore.indexes.json` and `WEBSITE/firestore.indexes.json`.
+- **Verified Admin Email & Message Integrity**: Enforced `request.auth.token.email_verified == true` in `isAdmin()`, required `createdAt == request.time` on message creation, and removed `'expiresAt'` from participant delivery/seen update rules.
+- **Dual-Host Cloudflare + Netlify Compatibility**: Configured `netlify.toml` to publish via `netlify-dist` (stripping Cloudflare-only `functions/` and proxying `/api/*` to `https://silent-key.in/api/:splat`), added `https://silent-key.netlify.app` to `ALLOWED_ORIGINS` in `/api/media` and `/api/notify`, and hardened `.gitignore` + `.env.example`.
+
 ## [14.11.20] — 2026-11-05 (Direct Chat Black Screen Remediation & Null Defense)
 - **Instant First-Paint Loading Spinner (Zero Cold-Load Black Screen)**: Replaced `<div id="root"></div>` in all HTML entrypoint files with an inline-styled, hardware-accelerated Silent Key green spinner, providing 0ms perceived latency and eliminating the 2-6s black screen during script network fetching.
 - **Service Worker Cache Persistence & True Background Web Push**: Removed legacy destructive `caches.delete()` and `serviceWorker.unregister()` script from all HTML files, allowing browser caching of ES modules to persist across reloads and preventing unregistration of the Web Push Service Worker.

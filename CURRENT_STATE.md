@@ -5,13 +5,14 @@
 **Hosting Infrastructure:** Cloudflare Pages (Source: `WEBSITE/`) & Netlify  
 **Database & Auth:** Google Firebase (`silent-key-a92a9`)  
 **Administrator Identities:** `RWkRVggx3tSQhnk7FNNwnuOo2lv1` | `silent.key.msg@gmail.com`  
-**Last Updated:** November 5, 2026  
+**Last Updated:** December 14, 2026  
 
 ---
 
 ## 1. Active Release Status (v14.11.20)
 Silent Key is fully functional and production-ready with all security remediations, WebRTC video calling, audio waveforms, background Web Push notifications, permanent text message retention, and 25 MB per-chat photo/video eviction verified:
 
+- **Dec 2026 Firestore Security Hardening & Dual-Host Deploy**: Scoped `/calls` list queries to `participants` with composite index, enforced `email_verified == true` on admin checks, enforced `createdAt == request.time` on message creation, locked `expiresAt` out of delivery receipt updates, hardened `.gitignore`, and configured dual Cloudflare (`WEBSITE`) + Netlify (`netlify-dist`) deployment.
 - **Zero Cold-Load Black Screen (First-Paint Spinner)**: Eliminated the 2-6s pitch black screen on page refresh/cold navigation by injecting an inline hardware-accelerated spinner inside `<div id="root">` across all HTML entrypoints, rendering instantly on first paint while scripts load.
 - **Service Worker Cache Persistence**: Removed legacy destructive `caches.delete()` and `serviceWorker.unregister()` scripts from all 9 HTML entrypoints, keeping HTTP module caches intact and preserving active Web Push Service Worker registrations.
 - **Direct Chat Black Screen Fix**: Eliminated the fatal `ReferenceError: isVideoCall is not defined` inside `useVoiceCall` that caused `/chat/:id` direct navigation to fail into a blank black screen.

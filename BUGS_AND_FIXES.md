@@ -161,3 +161,27 @@ On every single page load, this script unregistered all Service Workers (breakin
 ```
 This guarantees 0ms visual feedback on first paint: users instantly see the branded green loading spinner while scripts download, completely eliminating the black screen. When React finishes mounting, `createRoot().render()` smoothly replaces `#root` with the React tree.
 2. **Purged Destructive Script & Registered Production Service Worker**: Removed the `caches.delete()` and `serviceWorker.unregister()` block from all 9 HTML files (`admin.html`, `app.html`, `avatar.html`, `chat.html`, `index.html`, `login.html`, `settings.html`, `setup.html`, `success.html`). Replaced it with clean asynchronous registration of `/sw.js` on `window.onload`. This preserves HTTP module caching and keeps the Web Push Service Worker active for incoming call and message notifications.
+
+
+---
+
+## Bug 8: Cross-User Call Metadata Disclosure, Unverified Admin Email, Message Timestamp Spoofing & `expiresAt` Tampering (Dec 2026 Security Hardening)
+
+### Symptom
+A security audit of `firestore.rules` and real-time call listeners identified four authorization and integrity gaps:
+1. `match /calls/{convId}` allowed `allow list: if isAdmin() || (signedIn() && accountAllowed());`, permitting any authenticated user to query active call documents across unrelated conversations (exposing caller names, conversation IDs, WebRTC SDP offers/answers, and ICE candidates).
+2. `isAdmin()` checked `request.auth.token.email` without requiring `request.auth.token.email_verified == true`.
+3. `match /messages/{msgId}` on `create` did not enforce `request.resource.data.createdAt == request.time`, allowing client-side timestamp backdating/future-dating.
+4. `match /messages/{msgId}` delivery/seen receipt updates included `'expiresAt'` in `affectedKeys().hasOnly(...)`, permitting a recipient to alter a message's expiration during receipt updates.
+
+### Permanent Fix
+1. **Scoped Call Queries & Participant Validation (`firestore.rules`, `layout.js`, `voicecall.js`, `firestore.indexes.json`):**
+   - Restricted `/calls/{convId}` `allow list` to `uid() in resource.data.participants`.
+   - Enforced `request.resource.data.participants.toSet() == get(conversationPath(convId)).data.participants.toSet()` on call create/update and added `'participants'` to `keys().hasOnly([...])`.
+   - Updated `startVoiceCall()` in `WEBSITE/app/utils/voicecall.js` to fetch `conversations/{conversationId}` and write `participants: callParticipants`.
+   - Updated `callsQuery` in `WEBSITE/app/components/layout.js` to filter with `where("participants", "array-contains", user.uid)` and `where("status", "==", "ringing")`.
+   - Added the composite index `(participants CONTAINS, status ASCENDING)` on `calls` in both `firestore.indexes.json` and `WEBSITE/firestore.indexes.json`.
+2. **Verified Admin Email Enforcement**: Updated `isAdmin()` in `firestore.rules` to require `request.auth.token.email_verified == true` for admin email checks.
+3. **Server-Time Message Creation**: Added `request.resource.data.createdAt == request.time` on `messages/{msgId}` create.
+4. **Locked Delivery Receipt Updates**: Removed `'expiresAt'` from the participant delivery/seen update allowlist on `messages/{msgId}`.
+5. **Dual-Host Netlify & Cloudflare Parity + Secret Hygiene**: Configured `netlify.toml` to publish `netlify-dist` (keeping Cloudflare's `WEBSITE` untouched), added `https://silent-key.netlify.app` to `ALLOWED_ORIGINS` in `/api/media` and `/api/notify`, and hardened `.gitignore` to block `.env`, `not_to share.env`, `.dev.vars`, keystores, PEM keys, and Firebase Admin SDK JSON files.

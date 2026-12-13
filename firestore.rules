@@ -16,8 +16,10 @@ service cloud.firestore {
     function isAdmin() {
       return signedIn() && (
         request.auth.uid == "RWkRVggx3tSQhnk7FNNwnuOo2lv1"
-        || request.auth.token.email == "silent.key.msg@gmail.com"
-        || request.auth.token.email == "chaitanyakumar47225@gmail.com"
+        || (request.auth.token.email == "silent.key.msg@gmail.com"
+            && request.auth.token.email_verified == true)
+        || (request.auth.token.email == "chaitanyakumar47225@gmail.com"
+            && request.auth.token.email_verified == true)
         || (('admin' in request.auth.token) && request.auth.token.admin == true)
       );
     }
@@ -470,6 +472,7 @@ service cloud.firestore {
         && request.resource.data.reactions is map
         && request.resource.data.unsent == false
         && request.resource.data.editedAt == null
+        && request.resource.data.createdAt == request.time
         && validMessageExpiry()
         && validReplyReference()
         && request.resource.data.keys().hasOnly([
@@ -485,7 +488,7 @@ service cloud.firestore {
         && accountAllowed()
         && participant(resource.data.conversationId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status', 'deliveredTo', 'seenBy', 'deliveredAt', 'seenAt', 'expiresAt'
+          'status', 'deliveredTo', 'seenBy', 'deliveredAt', 'seenAt'
         ]);
 
       allow update: if signedIn()
@@ -535,7 +538,9 @@ service cloud.firestore {
 
 
     match /calls/{convId} {
-      allow list: if isAdmin() || (signedIn() && accountAllowed());
+      // Queries MUST filter with where('participants', 'array-contains', uid).
+      allow list: if isAdmin()
+        || (signedIn() && accountAllowed() && uid() in resource.data.participants);
       allow get: if isAdmin()
         || (signedIn() && accountAllowed() && participant(convId));
 
@@ -550,8 +555,13 @@ service cloud.firestore {
             request.resource.data.activeParticipants is list
             && request.resource.data.activeParticipants.size() <= 8
           ))
+          && (!('participants' in request.resource.data) || (
+            request.resource.data.participants is list
+            && request.resource.data.participants.toSet()
+               == get(conversationPath(convId)).data.participants.toSet()
+          ))
           && request.resource.data.keys().hasOnly([
-            'conversationId', 'type', 'callMedium', 'callerId', 'callerName', 'calleeId',
+            'conversationId', 'participants', 'type', 'callMedium', 'callerId', 'callerName', 'calleeId',
             'status', 'activeParticipants', 'participantNames', 'declinedBy',
             'offer', 'answer', 'callerCandidates', 'calleeCandidates',
             'createdAt', 'updatedAt'

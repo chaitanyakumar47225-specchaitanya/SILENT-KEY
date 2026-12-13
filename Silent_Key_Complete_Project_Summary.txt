@@ -529,3 +529,10 @@ The platform maintains its core philosophy: privacy-oriented identity separation
 - Global Incoming Call Listener (layout.js): Monitors calls across all views and background tabs.
 - Strictly Opt-In Notifications: NotificationPrompt modal with 45-minute recurring reminder; never on by default.
 - Automated Test Suite: 15 of 15 automated verification suites passing with 100% success rate.
+
+=== v14.11.20 SECURITY HARDENING & DUAL-HOST PATCH (2026-12-14) ===
+- Scoped /calls/{convId} allow list to uid() in resource.data.participants and enforced participants.toSet() parity with conversations/{convId}.
+- Updated voicecall.js (writes participants on call create), layout.js (filters callsQuery with where("participants", "array-contains", user.uid)), and firestore.indexes.json (added composite index on calls: participants CONTAINS + status ASCENDING).
+- Enforced request.auth.token.email_verified == true in isAdmin(), createdAt == request.time on message create, and removed expiresAt from delivery/seen update rules.
+- Configured dual Cloudflare Pages (WEBSITE) + Netlify (netlify-dist via netlify.toml) deployment with CORS support for silent-key.netlify.app in /api/media and /api/notify.
+- Hardened .gitignore and added .env.example for open-source readiness.

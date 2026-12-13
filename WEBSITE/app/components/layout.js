@@ -153,8 +153,10 @@ export default function Layout() {
         const user = auth.currentUser;
         if (!user) return;
 
+        // Only calls in conversations this user belongs to (enforced by Firestore rules too).
         const callsQuery = query(
             collection(db, "calls"),
+            where("participants", "array-contains", user.uid),
             where("status", "==", "ringing")
         );
 

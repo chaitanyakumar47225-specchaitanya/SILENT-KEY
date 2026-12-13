@@ -519,12 +519,24 @@ export function useVoiceCall({ conversationId, myUid, myName, otherUid, otherNam
 
       const initialParticipants = [myUid];
       const namesMap = { [myUid]: myName || "Silent Key User" };
+
+      // Everyone who may see/ring for this call = the conversation's members.
+      // Firestore rules require this to match the conversation's participants.
+      let callParticipants = isGroup ? [myUid] : [myUid, otherUid].filter(Boolean);
+      try {
+        const convSnap = await getDoc(doc(db, "conversations", conversationId));
+        const convParticipants = convSnap.exists() ? convSnap.data()?.participants : null;
+        if (Array.isArray(convParticipants) && convParticipants.length > 0) {
+          callParticipants = convParticipants;
+        }
+      } catch {}
       callArrivedAtRef.current = Date.now();
       connectedAtRef.current = 0;
       callInitiatorRef.current = { uid: myUid, name: myName || "Silent Key User" };
 
       await setDoc(callDocRef, {
         conversationId,
+        participants: callParticipants,
         type: isGroup ? "group" : "private",
         callMedium: medium,
         callerId: myUid,

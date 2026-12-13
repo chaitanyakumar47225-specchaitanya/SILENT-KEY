@@ -17,6 +17,7 @@ const GOOGLE_JWK_URL =
 const ALLOWED_ORIGINS = new Set([
   "https://silent-key.in",
   "https://www.silent-key.in",
+  "https://silent-key.netlify.app",
   "http://localhost:5500",
   "http://127.0.0.1:5500",
   "http://localhost:3000"

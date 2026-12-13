@@ -1,6 +1,6 @@
 # Silent Key — Primary Architectural Handover & Specification Guide
 **Version:** `v14.11.20` (Production Ready)  
-**Last Updated:** November 5, 2026  
+**Last Updated:** December 14, 2026  
 **Status:** Cleaned Production Repository | Complete Feature Set Active  
 **Domain:** https://silent-key.in | **Firebase Project:** `silent-key-a92a9`  
 
@@ -45,3 +45,18 @@ Silent Key is a privacy-centric, temporary and permanent messaging web platform 
 - **Deterministic Status**: Automatic expiration for suspensions (`suspendedUntil`).
 - **One-Time Appeals**: One appeal (20-1000 chars) per moderation action ID.
 - **15-Msg Anti-Flood Guard**: Blocks spam bursts exceeding 15 messages in 10 seconds.
+
+
+---
+
+## December 2026 Security Hardening & Dual-Host Deployment Addendum
+- **Firestore Rules (`firestore.rules` & `WEBSITE/firestore.rules`)**:
+  - `isAdmin()` requires `request.auth.token.email_verified == true`.
+  - `messages/{msgId}` enforces `createdAt == request.time` on create and removes `expiresAt` from delivery/seen update keys.
+  - `calls/{convId}` restricts `allow list` to `uid() in resource.data.participants` and enforces `participants.toSet()` parity with `conversations/{convId}`.
+- **Firestore Indexes (`firestore.indexes.json` & `WEBSITE/firestore.indexes.json`)**:
+  - Added composite index on `calls`: `participants` (`CONTAINS`) + `status` (`ASCENDING`). Deploy via `firebase deploy --only firestore:rules,firestore:indexes`.
+- **Dual-Host Deployment**:
+  - **Cloudflare Pages**: Publish directory `WEBSITE` (serves site + `/functions/api/media.js` and `/functions/api/notify.js`).
+  - **Netlify**: Uses `netlify.toml` (`publish = "netlify-dist"`, strips `functions/`, proxies `/api/*` to `https://silent-key.in/api/:splat`). Both `media.js` and `notify.js` allow `https://silent-key.netlify.app` in `ALLOWED_ORIGINS`.
+- **Repository Hygiene**: Hardened `.gitignore` (blocks `.env`, `not_to share.env`, `.dev.vars`, `netlify-dist/`, keystores, PEMs, Admin SDK JSON) and added `.env.example`.

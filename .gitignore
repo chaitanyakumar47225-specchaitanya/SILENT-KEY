@@ -1,0 +1,22 @@
+# Dependencies / build output
+node_modules/
+netlify-dist/
+
+# Secrets & local config - never commit
+.env
+.env.*
+*.env
+not_to share.env
+.dev.vars
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+service-account*.json
+*-adminsdk-*.json
+
+# Logs & OS junk
+*.log
+.DS_Store
+Thumbs.db
