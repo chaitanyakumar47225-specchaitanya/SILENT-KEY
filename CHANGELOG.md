@@ -2,6 +2,11 @@
 
 All notable changes to the Silent Key platform are documented in this file.
 
+## [14.11.20 — Service Worker 308 / ERR_FAILED Hotfix (`sw.js v14.11.21`)] — 2026-12-14
+- **Fixed Brave/Chromium `ERR_FAILED` on `/chat` & SPA Routes (`sw.js`, `WEBSITE/sw.js`)**: Bumped Service Worker cache to `silent-key-v14.11.21` and removed `fetch('/app.html')` SPA interception (which hit Cloudflare Pages `308` Pretty-URL redirect and returned `redirected: true` to `navigate` requests). All SPA routes now pass through natively to Cloudflare Pages / Netlify.
+- **Redirect-Safe Public Navigation (`cleanNavigationResponse`)**: Unwraps `res.redirected === true` responses for public `.html` navigations and `/404.html` fallbacks so Chromium never aborts redirected page loads.
+- **No-Cache `/sw.js` & Extensionless SPA `_redirects`**: Added `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` for `/sw.js` in `WEBSITE/_headers` and `WEBSITE/netlify.toml`, and added extensionless `200` rewrites for `/login/*`, `/setup/*`, `/success/*`, `/settings/*`, `/avatar/*`, and `/admin/*` in `_redirects` and `WEBSITE/_redirects`.
+
 ## [14.11.20 — Security Hardening Patch] — 2026-12-14
 - **Scoped `/calls` List Queries & Participant Validation**: Restricted `match /calls/{convId}` `allow list` to `uid() in resource.data.participants`, enforced `participants.toSet()` parity with `conversations/{convId}`, updated `voicecall.js` to write `participants`, updated `layout.js` `callsQuery` with `where("participants", "array-contains", user.uid)`, and added the required `calls` composite index in `firestore.indexes.json` and `WEBSITE/firestore.indexes.json`.
 - **Verified Admin Email & Message Integrity**: Enforced `request.auth.token.email_verified == true` in `isAdmin()`, required `createdAt == request.time` on message creation, and removed `'expiresAt'` from participant delivery/seen update rules.

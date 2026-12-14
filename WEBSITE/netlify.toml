@@ -199,6 +199,12 @@ for = "/googled1266d8586be6793.html"
   [headers.values]
   X-Robots-Tag = "noindex, nofollow, noarchive"
 
+[[headers]]
+for = "/sw.js"
+
+  [headers.values]
+  Cache-Control = "no-store, no-cache, must-revalidate, max-age=0"
+
 [[redirects]]
 from = "/contact"
 to = "/contact.html"

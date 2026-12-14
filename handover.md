@@ -60,3 +60,13 @@ Silent Key is a privacy-centric, temporary and permanent messaging web platform 
   - **Cloudflare Pages**: Publish directory `WEBSITE` (serves site + `/functions/api/media.js` and `/functions/api/notify.js`).
   - **Netlify**: Uses `netlify.toml` (`publish = "netlify-dist"`, strips `functions/`, proxies `/api/*` to `https://silent-key.in/api/:splat`). Both `media.js` and `notify.js` allow `https://silent-key.netlify.app` in `ALLOWED_ORIGINS`.
 - **Repository Hygiene**: Hardened `.gitignore` (blocks `.env`, `not_to share.env`, `.dev.vars`, `netlify-dist/`, keystores, PEMs, Admin SDK JSON) and added `.env.example`.
+
+
+---
+
+## Service Worker `308` / `ERR_FAILED` Fix (`sw.js v14.11.21` — Dec 14, 2026)
+- **Root Cause**: `sw.js:126` intercepted SPA routes with `fetch('/app.html')`, hitting Cloudflare Pages Pretty URL `308 -> /app` and returning a `redirected: true` `Response` that Chromium/Brave rejects with `ERR_FAILED`.
+- **Fix Applied**:
+  - `sw.js` & `WEBSITE/sw.js`: Bumped `CACHE_NAME` to `silent-key-v14.11.21`, bypassed all SPA routes so Cloudflare/Netlify serve them natively, and added `cleanNavigationResponse(res)` for public HTML navigations & `/404.html`.
+  - `WEBSITE/_headers` & `WEBSITE/netlify.toml`: Added `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` on `/sw.js`.
+  - `_redirects` & `WEBSITE/_redirects`: Added extensionless `200` rewrites for `/login/*`, `/setup/*`, `/success/*`, `/settings/*`, `/avatar/*`, `/admin/*` alongside `/chat/*` and `/conversation/*`.

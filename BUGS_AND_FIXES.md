@@ -185,3 +185,25 @@ A security audit of `firestore.rules` and real-time call listeners identified fo
 3. **Server-Time Message Creation**: Added `request.resource.data.createdAt == request.time` on `messages/{msgId}` create.
 4. **Locked Delivery Receipt Updates**: Removed `'expiresAt'` from the participant delivery/seen update allowlist on `messages/{msgId}`.
 5. **Dual-Host Netlify & Cloudflare Parity + Secret Hygiene**: Configured `netlify.toml` to publish `netlify-dist` (keeping Cloudflare's `WEBSITE` untouched), added `https://silent-key.netlify.app` to `ALLOWED_ORIGINS` in `/api/media` and `/api/notify`, and hardened `.gitignore` to block `.env`, `not_to share.env`, `.dev.vars`, keystores, PEM keys, and Firebase Admin SDK JSON files.
+
+
+---
+
+## Bug 9: `ERR_FAILED` on `/chat` & SPA Routes Due to Service Worker `308` Pretty-URL Redirect (`sw.js:126`)
+
+### Symptom
+Navigating directly to `https://silent-key.in/chat` (or any SPA route) in Brave/Chromium failed with **"This site can't be reached — `ERR_FAILED`"**. DevTools Network showed:
+- `chat` (`document`) → `(failed)` / `(canceled)`
+- `app.html` (`fetch`, Initiator `sw.js:126`) → **`308 Permanent Redirect`** → `app` (`200`)
+
+### Root Cause
+1. `WEBSITE/sw.js` intercepted all SPA client routes (`/chat`, `/conversation`, `/admin`, `/settings`, `/setup`, `/success`, `/avatar`) with `event.respondWith(fetch('/app.html'))`.
+2. Cloudflare Pages Pretty URLs permanently redirects `/app.html` → `/app` with HTTP **`308`**.
+3. `fetch('/app.html')` followed the `308` and produced a `Response` with `res.redirected === true`. Chromium/Brave strictly rejects any `redirected: true` `Response` passed to `event.respondWith()` for a `navigate` request (`redirect: 'manual'`), aborting navigation with `ERR_FAILED`.
+4. `WEBSITE/_headers` did not set `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` on `/sw.js`, allowing browsers/edges to hold onto stale Service Worker scripts.
+
+### Permanent Fix
+1. **Bypass SPA Routes in `WEBSITE/sw.js` & `sw.js` (Cache bumped to `silent-key-v14.11.21`)**: Removed the `fetch('/app.html')` SPA interception completely. All SPA routes (`/chat`, `/conversation`, `/login`, `/setup`, `/success`, `/settings`, `/avatar`, `/admin`, `/app`, `/app.html`, `/app/*`, `/assets/*`, `/api/*`, `/sw.js`) now return immediately from the `fetch` listener so Cloudflare Pages (`_redirects` + Pretty URLs) and Netlify (`netlify.toml`) serve them natively with HTTP 200.
+2. **Redirect-Safe Public HTML Helper (`cleanNavigationResponse`)**: Added `cleanNavigationResponse(res)` in `sw.js` to reconstruct any `res.redirected === true` response into a clean non-redirected `Response` for public `.html` navigations and `/404.html` fallbacks.
+3. **Zero-Cache `/sw.js` Header (`WEBSITE/_headers` & `WEBSITE/netlify.toml`)**: Added `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` for `/sw.js` so browsers immediately pick up Service Worker updates.
+4. **Extensionless SPA Rewrites (`_redirects` & `WEBSITE/_redirects`)**: Added extensionless `200` rewrites for `/login/*`, `/setup/*`, `/success/*`, `/settings/*`, `/avatar/*`, and `/admin/*` alongside `/chat/*` and `/conversation/*` to prevent `308` redirects on nested SPA paths.

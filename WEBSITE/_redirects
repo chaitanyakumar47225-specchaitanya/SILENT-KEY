@@ -11,3 +11,9 @@ http://silent-key.netlify.app/*   https://silent-key.in/:splat       301
 # ==============================================================================
 /chat/*                           /chat                              200
 /conversation/*                   /chat                              200
+/login/*                          /login                             200
+/setup/*                          /setup                             200
+/success/*                        /success                           200
+/settings/*                       /settings                          200
+/avatar/*                         /avatar                            200
+/admin/*                          /admin                             200

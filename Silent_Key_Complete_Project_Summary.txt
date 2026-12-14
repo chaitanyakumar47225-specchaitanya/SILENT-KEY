@@ -536,3 +536,18 @@ The platform maintains its core philosophy: privacy-oriented identity separation
 - Enforced request.auth.token.email_verified == true in isAdmin(), createdAt == request.time on message create, and removed expiresAt from delivery/seen update rules.
 - Configured dual Cloudflare Pages (WEBSITE) + Netlify (netlify-dist via netlify.toml) deployment with CORS support for silent-key.netlify.app in /api/media and /api/notify.
 - Hardened .gitignore and added .env.example for open-source readiness.
+
+
+================================================================================
+SERVICE WORKER 308 / ERR_FAILED HOTFIX (sw.js v14.11.21 — DEC 14, 2026)
+================================================================================
+- Fixed Brave/Chromium 'This site can't be reached (ERR_FAILED)' on https://silent-key.in/chat.
+- Root Cause: sw.js:126 called fetch('/app.html'), hitting Cloudflare Pretty URL 308 -> /app
+  and passing a redirected=true Response to event.respondWith() on a navigate request.
+- Resolution:
+  1. WEBSITE/sw.js & sw.js: Bumped CACHE_NAME to 'silent-key-v14.11.21', bypassed SW fetch
+     for all SPA routes (/chat, /conversation, /login, /setup, /success, /settings, /avatar,
+     /admin, /app, /app.html, /app/*, /assets/*, /api/*, /sw.js), and added cleanNavigationResponse()
+     to unwrap redirected public HTML and /404.html responses.
+  2. WEBSITE/_headers & WEBSITE/netlify.toml: Added no-store/no-cache header for /sw.js.
+  3. _redirects & WEBSITE/_redirects: Added extensionless 200 rewrites for nested SPA paths.
